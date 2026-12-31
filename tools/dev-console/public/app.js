@@ -12,7 +12,7 @@ import {
   isRecord,
   list,
   replace,
-  setStatusBadge,
+  setStateText,
   str,
 } from './ui.js'
 import { createRenderer } from './render.js'
@@ -244,9 +244,9 @@ function selectJob(id, { force = false, expand = true, auto = false } = {}) {
     app.selectedJob = findKnownJob(id)
     app.jobLoadError = null
   }
-  if (expand) {
+  if (expand && !auto) {
     app.activityExpanded = true
-    if (!auto) app.activityTouched = true
+    app.activityTouched = true
   }
   renderActivity()
   if (!app.selectedJob || !hasJobDetail(app.selectedJob) || force) fetchJob(id)
@@ -334,6 +334,7 @@ function adoptStartedJob(job) {
   app.selectedJobID = job.id
   app.jobLoadError = null
   app.activityExpanded = true
+  app.activityTouched = true
   renderActivity()
   ctx.syncActionAvailability()
   ctx.renderServices()
@@ -403,14 +404,12 @@ function updateActivityLive() {
 function renderActivity() {
   const selected = app.selectedJob
   const running = runningJob()
-  if (running) app.activityExpanded = true
   dom.activity.dataset.mode = app.activityExpanded ? 'expanded' : 'collapsed'
-  dom.activityToggle.hidden = Boolean(running)
   dom.activityToggle.textContent = app.activityExpanded ? 'Collapse' : 'Expand'
   dom.activityToggle.setAttribute('aria-expanded', app.activityExpanded ? 'true' : 'false')
 
   dom.activityTitle.textContent = selected ? jobTitle(selected) : 'No recent jobs'
-  setStatusBadge(
+  setStateText(
     dom.activityStatus,
     selected ? jobStatusText(selected) : 'Idle',
     selected ? jobStatusTone(selected) : 'neutral'
@@ -494,7 +493,6 @@ function updateElapsed() {
 }
 
 function toggleActivity() {
-  if (runningJob()) return
   app.activityExpanded = !app.activityExpanded
   app.activityTouched = true
   renderActivity()
@@ -541,13 +539,12 @@ function reconcileActiveFromSnapshot(snapshot) {
       const followsActive = !app.selectedJobID || app.selectedJobID === previousActiveID
       app.activeJob = snapshotActive
       app.activeJobID = snapshotActive.id
-      if (followsActive) selectJob(snapshotActive.id, { expand: true, auto: true })
+      if (followsActive) selectJob(snapshotActive.id, { expand: false, auto: true })
     } else {
       app.activeJobID = snapshotActive.id
       if (app.activeJob.status === 'running')
         app.activeJob = { ...app.activeJob, ...snapshotActive }
     }
-    if (snapshotActive.status === 'running') app.activityExpanded = true
   } else if (app.activeJob) {
     if (app.activeJob.status === 'running') {
       if (!jobInFlight.has(app.activeJob.id)) fetchJob(app.activeJob.id)

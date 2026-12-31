@@ -30,20 +30,15 @@ export const effectOrder = ['local', 'install', 'production']
 export const effectInfo = {
   local: {
     title: 'Local actions',
-    label: 'Local',
     blurb: 'Runs in this checkout and changes only local state.',
   },
   install: {
     title: 'Installs',
-    label: 'Changes installed tools',
-    blurb:
-      'Changes installed tools on this machine. Each action previews its command before anything runs.',
+    blurb: 'Changes installed tools on this machine.',
   },
   production: {
     title: 'Production',
-    label: 'Publishes / deploys',
-    blurb:
-      'Publishes / deploys changes outside this checkout. Each action previews the command and requires explicit confirmation.',
+    blurb: 'Publishes or deploys changes outside this checkout.',
   },
 }
 export const serviceActionIds = {
@@ -224,9 +219,192 @@ export function statusBadge(text, tone = 'neutral', attrs = {}) {
   return h('span', { class: 'status', dataset: { tone }, ...attrs }, text)
 }
 
-export function setStatusBadge(element, text, tone = 'neutral') {
-  element.textContent = text
+export function stateText(text, tone = 'neutral', attrs = {}) {
+  return h(
+    'span',
+    { class: 'state-text', dataset: { tone }, ...attrs },
+    h('span', {
+      class: 'status-dot',
+      dataset: { tone },
+      'aria-hidden': 'true',
+    }),
+    h('span', { class: 'state-text-label' }, text)
+  )
+}
+
+export function setStateText(element, text, tone = 'neutral') {
+  if (!element) return
   element.dataset.tone = tone
+  const label = element.querySelector('.state-text-label')
+  if (label) label.textContent = text
+  else element.textContent = text
+  const dot = element.querySelector('.status-dot')
+  if (dot) dot.dataset.tone = tone
+}
+
+function skeletonBar(modifier = 'is-medium', extra = '') {
+  return h('span', { class: `skeleton-bar ${modifier}${extra ? ` ${extra}` : ''}` })
+}
+
+function skeletonFacts(count = 5) {
+  const facts = h('div', { class: 'skeleton-facts' })
+  for (let index = 0; index < count; index += 1) {
+    facts.append(
+      h(
+        'div',
+        { class: 'skeleton-fact' },
+        skeletonBar(index % 2 === 0 ? 'is-short' : 'is-tiny'),
+        skeletonBar(index % 2 === 0 ? 'is-long' : 'is-medium')
+      )
+    )
+  }
+  return facts
+}
+
+function skeletonTable(rows, columns) {
+  const head = h('div', { class: 'skeleton-table-head' })
+  for (let column = 0; column < columns; column += 1) {
+    head.append(skeletonBar(column === 0 ? 'is-short' : 'is-tiny'))
+  }
+  const body = []
+  for (let row = 0; row < rows; row += 1) {
+    const line = h('div', { class: 'skeleton-table-row' })
+    for (let column = 0; column < columns; column += 1) {
+      line.append(skeletonBar(column === 0 ? 'is-short' : 'is-medium'))
+    }
+    body.push(line)
+  }
+  return h('div', { class: `skeleton-table skeleton-cols-${columns}` }, head, ...body)
+}
+
+function skeletonSubsection(rows, columns) {
+  return h(
+    'div',
+    { class: 'skeleton-subsection' },
+    skeletonBar('is-short', 'skeleton-heading'),
+    skeletonTable(rows, columns)
+  )
+}
+
+function skeletonFactsGrid(count) {
+  const grid = h('div', { class: 'skeleton-facts-grid' })
+  for (let index = 0; index < count; index += 1) {
+    grid.append(
+      h('div', { class: 'skeleton-fact-tile' }, skeletonBar('is-tiny'), skeletonBar('is-medium'))
+    )
+  }
+  return grid
+}
+
+function skeletonActionCard() {
+  return h(
+    'div',
+    { class: 'skeleton-action-card' },
+    skeletonBar('is-short', 'skeleton-action-title'),
+    skeletonBar('is-long'),
+    skeletonBar('is-medium'),
+    h(
+      'div',
+      { class: 'skeleton-fields' },
+      h('span', { class: 'skeleton-field' }),
+      h('span', { class: 'skeleton-field' })
+    ),
+    h('span', { class: 'skeleton-button' })
+  )
+}
+
+function skeletonBand(effectKey) {
+  return h(
+    'div',
+    { class: `skeleton-band skeleton-band-${effectKey}` },
+    skeletonBar('is-short', 'skeleton-heading'),
+    skeletonBar('is-medium', 'skeleton-band-desc'),
+    skeletonBar('is-tiny', 'skeleton-group-title'),
+    h('div', { class: 'skeleton-action-grid' }, skeletonActionCard(), skeletonActionCard())
+  )
+}
+
+export function skeleton(kind, label = 'Loading…', options = {}) {
+  const root = h('div', {
+    class: `skeleton skeleton-${kind}`,
+    role: 'status',
+    'aria-busy': 'true',
+  })
+  if (label) root.append(h('span', { class: 'sr-only' }, label))
+  const visual = h('div', { class: 'skeleton-visual', 'aria-hidden': 'true' })
+  if (kind === 'overview') {
+    for (let column = 0; column < 2; column += 1) {
+      visual.append(
+        h(
+          'div',
+          { class: 'skeleton-col' },
+          skeletonBar('is-short', 'skeleton-heading'),
+          skeletonFacts(5)
+        )
+      )
+    }
+  } else if (kind === 'versions') {
+    visual.append(skeletonSubsection(3, 3), skeletonSubsection(2, 3))
+  } else if (kind === 'services') {
+    visual.append(
+      skeletonSubsection(3, 6),
+      h(
+        'div',
+        { class: 'skeleton-registry' },
+        skeletonBar('is-short', 'skeleton-heading'),
+        skeletonBar('is-long', 'skeleton-note'),
+        skeletonFactsGrid(4)
+      )
+    )
+  } else if (kind === 'releases') {
+    visual.append(
+      h(
+        'div',
+        { class: 'skeleton-status-line' },
+        skeletonBar('is-short'),
+        skeletonBar('is-medium')
+      ),
+      h(
+        'div',
+        { class: 'skeleton-summary' },
+        ...Array.from({ length: 5 }, () =>
+          h(
+            'div',
+            { class: 'skeleton-summary-item' },
+            skeletonBar('is-short', 'skeleton-summary-label'),
+            skeletonBar('is-tiny', 'skeleton-summary-value')
+          )
+        )
+      ),
+      h(
+        'div',
+        { class: 'skeleton-release-block' },
+        skeletonBar('is-short', 'skeleton-heading'),
+        skeletonTable(2, 4)
+      ),
+      h(
+        'div',
+        { class: 'skeleton-release-block' },
+        skeletonBar('is-short', 'skeleton-heading'),
+        skeletonFactsGrid(3)
+      )
+    )
+  } else if (kind === 'actions') {
+    const bands = list(options.bands).length ? options.bands : ['local', 'install']
+    for (const effectKey of bands) visual.append(skeletonBand(effectKey))
+  } else if (kind === 'modal') {
+    visual.append(
+      h('div', { class: 'skeleton-preview-meta' }, skeletonBar('is-tiny'), skeletonBar('is-long')),
+      h(
+        'div',
+        { class: 'skeleton-preview-block' },
+        skeletonBar('is-tiny'),
+        h('span', { class: 'skeleton-code-block' })
+      )
+    )
+  }
+  root.append(visual)
+  return root
 }
 
 export function linkNode(rawUrl, fallback = '—') {

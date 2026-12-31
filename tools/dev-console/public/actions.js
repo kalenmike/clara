@@ -15,11 +15,34 @@ import {
   registryKeyByAction,
   runningStates,
   serviceActionIds,
+  skeleton,
   startingStates,
   stoppedStates,
   stoppingStates,
   str,
 } from './ui.js'
+
+const routineControlReasons = new Set([
+  'The service is already starting.',
+  'Wait for the service to finish stopping.',
+  'The service is already running.',
+  'The service is already stopping.',
+  'Wait for the service to finish starting.',
+  'The service is not running.',
+  'The service is still starting.',
+  'The service is still stopping.',
+  'The dev registry is already running here.',
+  'The dev registry is already running elsewhere.',
+  'The dev registry is already starting.',
+  'Wait for the dev registry to finish stopping.',
+  'The dev registry is already stopping.',
+  'Wait for the dev registry to finish changing state.',
+  'The dev registry is not running.',
+])
+
+function isRoutineControlReason(reason) {
+  return routineControlReasons.has(str(reason))
+}
 
 export function createActions(ctx) {
   const { app, dom } = ctx
@@ -276,7 +299,6 @@ export function createActions(ctx) {
   }
 
   function rebuildModalHeader(action) {
-    const effectKey = normalizeEffect(action.effect)
     const label = hasText(action.label) ? action.label : str(action.id)
     const description = hasText(action.description) ? action.description : ''
     if (description) dom.dialog.setAttribute('aria-describedby', 'modal-desc')
@@ -284,7 +306,6 @@ export function createActions(ctx) {
     return h(
       'div',
       { class: 'modal-head' },
-      h('p', { class: 'eyebrow' }, effectInfo[effectKey].label),
       h('h2', { class: 'modal-title', id: 'modal-title', tabindex: '-1' }, label),
       description ? h('p', { class: 'modal-desc', id: 'modal-desc' }, description) : null
     )
@@ -298,25 +319,7 @@ export function createActions(ctx) {
   function renderModalLoading(action) {
     dom.dialog.replaceChildren(
       rebuildModalHeader(action),
-      h(
-        'div',
-        { class: 'modal-body' },
-        h(
-          'div',
-          { class: 'modal-loading', role: 'status' },
-          h('span', { class: 'spinner', 'aria-hidden': 'true' }),
-          h(
-            'div',
-            null,
-            h('strong', null, 'Preparing preview…'),
-            h(
-              'p',
-              null,
-              'Building the exact command and checking this action. This can take a few seconds.'
-            )
-          )
-        )
-      ),
+      h('div', { class: 'modal-body' }, skeleton('modal', 'Preparing preview…')),
       h(
         'div',
         { class: 'modal-foot' },
@@ -349,19 +352,6 @@ export function createActions(ctx) {
             heading === 'Preview failed' ? 'Dry-run output' : 'Output'
           ),
           h('pre', { class: 'output modal-output', tabindex: '0' }, output)
-        )
-      )
-    }
-    if (heading === 'Preview failed' && action.id === 'release.adapters') {
-      body.append(
-        h(
-          'p',
-          { class: 'action-note' },
-          'Adjust the parameters in the action form — try ',
-          h('code', null, 'shared=all'),
-          ' or ',
-          h('code', null, 'shared=selected'),
-          ' when shared adapter code changed — then preview again.'
         )
       )
     }
@@ -429,15 +419,14 @@ export function createActions(ctx) {
     }
     if (production) {
       const check = h('input', { type: 'checkbox', id: 'modal-production-check' })
-      check.setAttribute('aria-describedby', 'modal-guard-help')
+      check.setAttribute('aria-describedby', 'modal-guard-desc')
       body.append(
         h(
           'div',
           { class: 'guard' },
-          h('p', { class: 'guard-title' }, 'Production action'),
           h(
             'p',
-            null,
+            { id: 'modal-guard-desc' },
             'This publishes or deploys changes outside this checkout. Review the command and dry-run output before continuing.'
           ),
           h(
@@ -445,11 +434,6 @@ export function createActions(ctx) {
             { class: 'guard-check', for: 'modal-production-check' },
             check,
             h('span', null, 'I understand this publishes or deploys changes')
-          ),
-          h(
-            'p',
-            { class: 'field-help', id: 'modal-guard-help' },
-            'Tick the acknowledgement to enable the confirm button.'
           )
         )
       )
@@ -463,7 +447,7 @@ export function createActions(ctx) {
         'data-focus-key': 'modal-confirm',
         disabled: production,
         title: production ? 'Tick the acknowledgement checkbox first.' : null,
-        'aria-describedby': production ? 'modal-guard-help' : null,
+        'aria-describedby': production ? 'modal-guard-desc' : null,
       },
       'Confirm and run'
     )
@@ -706,6 +690,7 @@ export function createActions(ctx) {
 
   return {
     baseActionBlocker,
+    isRoutineControlReason,
     serviceStateBlocker,
     serviceActionReasons,
     registryDisplay,
