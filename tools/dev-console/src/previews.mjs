@@ -35,7 +35,7 @@ export class PreviewStore {
     }
   }
 
-  create({ actionID, params, command, effects, warning, output, exitCode }) {
+  create({ actionID, params, command, followUpCommand, effects, warning, output, exitCode }) {
     this.prune()
     const id = this.createID()
     const expiresAtMs = this.now() + this.ttlMs
@@ -44,6 +44,7 @@ export class PreviewStore {
       actionID,
       params,
       command,
+      followUpCommand,
       effects,
       warning,
       output,
@@ -89,6 +90,7 @@ export function publicPreview(entry) {
     effects: entry.effects,
     expiresAt: entry.expiresAt,
   }
+  if (entry.followUpCommand) preview.followUpCommand = entry.followUpCommand
   if (entry.warning) preview.warning = entry.warning
   if (entry.output !== undefined) preview.output = entry.output
   if (entry.exitCode !== undefined) preview.exitCode = entry.exitCode

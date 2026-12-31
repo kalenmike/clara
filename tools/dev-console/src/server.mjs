@@ -294,6 +294,21 @@ export function createDevConsoleServer({
   let storageTimer
   let heartbeatTimer
   let serviceMutation = false
+  const pendingFollowUps = new Map()
+  const followUpTasks = new Set()
+
+  function resolveFollowUp(action) {
+    if (!action.followUp) return null
+    const followUpAction = getAction(action.followUp, platform)
+    if (!followUpAction) {
+      throw new Error(`The follow-up action ${action.followUp} is not available.`)
+    }
+    const params = normalizeParams(followUpAction, {})
+    return {
+      action: followUpAction,
+      spec: buildCommand(followUpAction, params),
+    }
+  }
 
   const broadcast = (event, data) => {
     const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`
@@ -360,8 +375,33 @@ export function createDevConsoleServer({
     refreshSoonTimer.unref?.()
   }
 
+  function startFollowUp(followUp) {
+    const task = (async () => {
+      try {
+        await runServiceAction(followUp.action, followUp.spec)
+      } catch (error) {
+        logger.error?.('[dev-console] follow-up action failed:', error)
+        broadcast('notice', {
+          source: 'action',
+          title: `Could not ${followUp.action.label.toLowerCase()}`,
+          message: error instanceof Error ? error.message : String(error),
+        })
+      } finally {
+        refreshStateSoon()
+      }
+    })().finally(() => {
+      followUpTasks.delete(task)
+    })
+    followUpTasks.add(task)
+  }
+
   function onJobChange(job) {
     broadcast('job', job)
+    const followUp = pendingFollowUps.get(job.id)
+    if (followUp && job.status !== 'running') {
+      pendingFollowUps.delete(job.id)
+      if (job.status === 'succeeded' && !closed) startFollowUp(followUp)
+    }
     const marker = `${job.status}:${job.endedAt ?? ''}`
     if (lifecycle.get(job.id) !== marker) {
       lifecycle.set(job.id, marker)
@@ -383,11 +423,13 @@ export function createDevConsoleServer({
   }
 
   async function previewAction(action, params) {
-    if (jobRunner.hasActive?.() || serviceMutation) {
+    if (jobRunner.hasActive?.() || serviceMutation || pendingFollowUps.size > 0) {
       throw new HttpError(409, 'busy', 'Wait for the current action to finish before previewing.')
     }
     const spec = buildCommand(action, params)
     const command = commandDisplay(spec)
+    const followUp = resolveFollowUp(action)
+    const followUpCommand = followUp ? commandDisplay(followUp.spec) : undefined
     const warning =
       action.effect === 'production'
         ? 'This action publishes to or changes the production environment.'
@@ -433,6 +475,7 @@ export function createDevConsoleServer({
       actionID: action.id,
       params,
       command,
+      followUpCommand,
       effects: action.effects,
       warning,
       output,
@@ -452,7 +495,7 @@ export function createDevConsoleServer({
   }
 
   async function runAction(action, params, previewID) {
-    if (jobRunner.hasActive?.()) {
+    if (jobRunner.hasActive?.() || pendingFollowUps.size > 0) {
       throw new HttpError(409, 'busy', 'Another action is still running. Wait for it to finish.')
     }
     if (serviceMutation) {
@@ -463,6 +506,7 @@ export function createDevConsoleServer({
     }
 
     const spec = buildCommand(action, params)
+    const followUp = resolveFollowUp(action)
     if (action.runMode === 'service') {
       const registryState = await runServiceAction(action, spec)
       if (action.confirmation !== 'none') previewStore.consume(previewID)
@@ -476,6 +520,7 @@ export function createDevConsoleServer({
       effect: action.effect,
       cancellable: action.cancellable,
     })
+    if (followUp) pendingFollowUps.set(job.id, followUp)
     if (action.confirmation !== 'none') previewStore.consume(previewID)
     return { kind: 'job', job }
   }
@@ -723,7 +768,9 @@ export function createDevConsoleServer({
       server.close(resolveClose)
       server.closeAllConnections?.()
     })
-    await Promise.allSettled([jobRunner.shutdown?.(), registryService.shutdown?.()])
+    await jobRunner.shutdown?.()
+    if (followUpTasks.size > 0) await Promise.allSettled([...followUpTasks])
+    await registryService.shutdown?.()
   }
 
   return {

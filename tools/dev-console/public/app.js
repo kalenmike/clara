@@ -771,6 +771,20 @@ function connectEvents() {
       // Ignore a malformed job frame.
     }
   })
+  source.addEventListener('notice', (event) => {
+    if (eventSource !== source) return
+    try {
+      const notice = JSON.parse(event.data)
+      if (!isRecord(notice) || !hasText(notice.message)) return
+      showBanner(
+        hasText(notice.title) ? notice.title : 'Action failed',
+        { message: notice.message },
+        hasText(notice.source) ? notice.source : 'action'
+      )
+    } catch {
+      // Ignore a malformed notice frame.
+    }
+  })
 }
 
 async function boot() {

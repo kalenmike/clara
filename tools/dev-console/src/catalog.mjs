@@ -254,12 +254,13 @@ const ACTIONS = [
     description: 'Build host test releases into the dev store, then serve it.',
     effect: 'local',
     confirmation: 'confirm',
-    cancellable: false,
-    runMode: 'service',
-    serviceID: 'dev-registry',
+    cancellable: true,
+    runMode: 'job',
+    followUp: 'registry.start',
     params: [],
-    command: () => pnpm(['task', 'registry', '--build', 'all']),
-    effects: 'Rebuilds the local dev store and starts a console-managed registry server.',
+    command: () => pnpm(['task', 'release', 'test', 'all']),
+    effects:
+      'Rebuilds the local dev store as a job, then starts a console-managed registry server.',
   },
   {
     id: 'registry.rebuild',

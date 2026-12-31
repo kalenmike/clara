@@ -27,7 +27,13 @@ describe('action catalog', () => {
       command: 'clara',
       args: ['services', 'panel', 'stop'],
     })
-    expect(command('registry.startBuild').args).toEqual(['task', 'registry', '--build', 'all'])
+    expect(command('registry.startBuild').args).toEqual(['task', 'release', 'test', 'all'])
+    expect(getAction('registry.startBuild')).toMatchObject({
+      runMode: 'job',
+      cancellable: true,
+      followUp: 'registry.start',
+    })
+    expect(command('registry.start').args).toEqual(['task', 'registry'])
   })
 
   it('builds release commands and previews without a shell', () => {

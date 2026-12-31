@@ -394,15 +394,20 @@ export function createActions(ctx) {
         h('div', null, h('dt', { class: 'field-label' }, 'Effects'), h('dd', null, effectsText))
       )
     )
+    const commands = [str(preview.command), str(preview.followUpCommand)].filter(hasText)
     body.append(
       h(
         'div',
         { class: 'preview-block' },
-        h('span', { class: 'field-label' }, 'Exact command'),
+        h(
+          'span',
+          { class: 'field-label' },
+          commands.length > 1 ? 'Exact commands' : 'Exact command'
+        ),
         h(
           'pre',
           { class: 'output command-output', tabindex: '0' },
-          urlTextNode(hasText(preview.command) ? preview.command : 'No command reported.')
+          urlTextNode(commands.length ? commands.join('\n') : 'No command reported.')
         )
       )
     )
