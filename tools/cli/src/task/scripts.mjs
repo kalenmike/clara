@@ -9,6 +9,7 @@
 export const STANDARD_SCRIPTS = {
   dev: 'Web on :5173 and the hub service on :8788',
   'dev:web': 'Web only',
+  'dev:console': 'Development console on :5180',
   tui: 'Full-screen terminal client',
   'dev:panel': 'Hub panel only',
   'dev:lab': 'Clara Lab (Vite :5175, lab server :8791)',
@@ -68,6 +69,7 @@ export const STANDARD_SCRIPT_GROUPS = [
       'dev',
       'predev',
       'dev:web',
+      'dev:console',
       'tui',
       'dev:panel',
       'dev:lab',
