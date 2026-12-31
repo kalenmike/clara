@@ -1420,13 +1420,17 @@ export function createRenderer(ctx) {
     return h('div', { class: 'param' }, h('label', { for: id }, labelText), control, helpNode)
   }
 
-  function buildActionForm(action) {
+  function buildActionRow(action) {
     const actionId = str(action.id)
     const effectKey = normalizeEffect(action.effect)
     const label = hasText(action.label) ? action.label : actionId
     const description = hasText(action.description) ? action.description : ''
     const formId = `action-${safeId(actionId)}`
-    const form = h('form', { class: 'action-item', dataset: { actionId, effect: effectKey } })
+    const form = h('form', {
+      class: 'action-item',
+      id: formId,
+      dataset: { actionId, effect: effectKey },
+    })
     form.append(h('h5', { class: 'action-title' }, label))
     if (description) form.append(h('p', { class: 'action-desc' }, description))
     if (actionId === 'release.adapters') {
@@ -1453,14 +1457,18 @@ export function createRenderer(ctx) {
       )
     }
     const reasonId = `${formId}-reason`
-    form.append(
+    return h(
+      'tr',
+      { class: 'action-row', dataset: { actionId, effect: effectKey } },
+      h('td', { class: 'cell-action', 'data-label': 'Action' }, form),
       h(
-        'div',
-        { class: 'action-foot' },
+        'td',
+        { class: 'cell-action-control', 'data-label': 'Run' },
         h(
           'button',
           {
             type: 'submit',
+            form: formId,
             class: `btn btn-${effectKey}`,
             dataset: { focusKey: `submit-${actionId}` },
             'aria-describedby': reasonId,
@@ -1470,7 +1478,6 @@ export function createRenderer(ctx) {
         h('p', { class: 'control-reason', id: reasonId, hidden: true })
       )
     )
-    return form
   }
 
   function buildActionBand(effectKey, actions) {
@@ -1490,16 +1497,38 @@ export function createRenderer(ctx) {
       if (!groups.has(group)) groups.set(group, [])
       groups.get(group).push(action)
     }
+    const table = h('table', { class: 'data-table action-table' })
+    table.append(
+      h(
+        'thead',
+        null,
+        h('tr', null, h('th', { scope: 'col' }, 'Action'), h('th', { scope: 'col' }, 'Run'))
+      )
+    )
+    const body = h('tbody')
     for (const [group, groupActions] of groups) {
-      band.append(
+      body.append(
         h(
-          'div',
-          { class: 'action-group' },
-          h('h4', { class: 'action-group-title' }, group),
-          h('div', { class: 'action-grid' }, groupActions.map(buildActionForm))
+          'tr',
+          { class: 'action-group-row' },
+          h('th', { class: 'action-group-title', colspan: '2', scope: 'colgroup' }, group)
         )
       )
+      for (const action of groupActions) body.append(buildActionRow(action))
     }
+    table.append(body)
+    band.append(
+      h(
+        'div',
+        {
+          class: 'table-wrap action-table-wrap',
+          role: 'region',
+          'aria-label': `${info.title} table`,
+          tabindex: '0',
+        },
+        table
+      )
+    )
     return band
   }
 

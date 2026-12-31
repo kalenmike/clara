@@ -325,31 +325,13 @@ function skeletonFactsGrid(count) {
   return grid
 }
 
-function skeletonActionCard() {
-  return h(
-    'div',
-    { class: 'skeleton-action-card' },
-    skeletonBar('is-short', 'skeleton-action-title'),
-    skeletonBar('is-long'),
-    skeletonBar('is-medium'),
-    h(
-      'div',
-      { class: 'skeleton-fields' },
-      h('span', { class: 'skeleton-field' }),
-      h('span', { class: 'skeleton-field' })
-    ),
-    h('span', { class: 'skeleton-button' })
-  )
-}
-
 function skeletonBand(effectKey) {
   return h(
     'div',
     { class: `skeleton-band skeleton-band-${effectKey}` },
     skeletonBar('is-short', 'skeleton-heading'),
     skeletonBar('is-medium', 'skeleton-band-desc'),
-    skeletonBar('is-tiny', 'skeleton-group-title'),
-    h('div', { class: 'skeleton-action-grid' }, skeletonActionCard(), skeletonActionCard())
+    skeletonTable(3, 2)
   )
 }
 
