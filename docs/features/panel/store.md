@@ -42,10 +42,12 @@ available without installing anything from the panel.
 
 ## Core business rules
 
-1. **One winning row per coordinate.** The highest-priority trusted source wins
-   each `provider/section/product` coordinate; other verified candidates are
-   counted as shadowed. An untrusted source cannot publish the `clara` provider,
-   so its packages are ignored.
+1. **One winning row per coordinate.** The newest verified version across
+   enabled trusted sources wins each `provider/section/product` coordinate;
+   priority, `official`, and source id break exact version ties. Install and
+   pairing resolution still uses source priority for its default winner. Other
+   verified candidates are counted as shadowed. An untrusted source cannot
+   publish the `clara` provider, so its packages are ignored.
 2. **Sources are shared config.** Store and `clara registry` are two views of the
    same `~/.config/clara/config.json`. Official is always present and enabled,
    though its priority and trust may change.
@@ -100,8 +102,8 @@ available without installing anything from the panel.
   via `@clara/api-client`; the retired `/panel/api/v1/registries*` and
   `/panel/api/v1/store` routes return `404`, like every `/panel/api/v1/*` route.
   It reads the enabled sources from `~/.config/clara/config.json` and returns
-  one winning entry per coordinate with its latest version, shadowed count,
-  trust, signature, and stale state.
+  one entry per coordinate with the newest active version (priority breaks exact
+  ties), shadowed count, trust, signature, and stale state.
 - Source management is `GET|POST /v1/registry-sources`,
   `GET|PATCH|DELETE /v1/registry-sources/:id`, and
   `POST /v1/registry-sources/:id/check`, called directly by the panel through
@@ -109,9 +111,11 @@ available without installing anything from the panel.
 - Current versions are joined from the hub version for core and from the newest
   paired adapter per kind for adapters. Interfaces, themes, and plugins have no
   installed-version source and render **—**.
-- Update badges compare the latest published version with the joined current
+- Update badges compare the newest active version with the joined current
   version, using the publish time for development builds, and only apply to
-  **Core** and **Adapters**.
+  **Core** and **Adapters**. They are forward-only: a newer installed custom
+  version is never badged for replacement by an older official release, and
+  downgrades are an explicit CLI action with confirmation.
 - Related: [index.md](index.md), [network.md](network.md),
   [controls.md](controls.md), [access.md](access.md),
   [registry.md](../registry.md), [harness-adapters.md](../harness-adapters.md)

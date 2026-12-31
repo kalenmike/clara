@@ -117,8 +117,12 @@ to resolve one by coordinate, for example
 `clara registry install clara/interfaces/tui`, or
 `clara registry install themes/aurora`. Domain shortcuts such as
 `clara adapters install <kind>` and `clara interfaces tui install` remain
-available, and the same source resolution applies to `clara update`,
-`clara upgrade`, and interface upgrades. The hub panel's **Store** manages the same source list and shows a
+available, and the same active-source resolution applies to `clara update`,
+`clara upgrade`, and interface upgrades. Updates and the Store use the newest
+version across enabled sources; normal updates never downgrade, and
+`clara update` reports when the installed version is newer than the active
+latest. Use `clara upgrade --allow-downgrade` to replace it after a confirmation
+prompt (`--yes` is required for non-interactive use). The hub panel's **Store** manages the same source list and shows a
 read-only catalog of available packages, **Interfaces** manages Desktop and
 Terminal installs on the hub host with Install, Upgrade, Uninstall, provenance,
 and exact CLI hints, and **Settings → Appearance → Browse themes** reads

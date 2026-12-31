@@ -189,8 +189,14 @@ only because you added it.
 - Provider `clara` is owned by source `official`.
 - An untrusted source that publishes provider `clara` has those packages
   reported as `ignored` with reason `untrusted-provider-owner`.
-- A trusted source may shadow `clara`; higher `priority` wins.
+- A trusted source may shadow `clara`; higher `priority` wins for the default
+  install/resolve winner.
 - Ties prefer `official`, then the lexicographically smaller source id.
+- Update checks and the verified catalog select the newest version across all
+  enabled trusted sources; priority, `official`, and source id break exact
+  version ties. A lower-priority source publishing a newer version is therefore
+  visible to updates and Store, while normal updates never move to a lower
+  version.
 - Losing candidates stay in `candidates` and are described in `shadowed`.
 - A bare product that matches more than one provider/section coordinate sets
   `ambiguous: true` and returns no winner.
@@ -241,9 +247,15 @@ shared config before a test release:
   configured base URL.
 
 The dev source is for development only. Never deploy it or point a normal user
-at it. `clara update` and `clara upgrade` resolve through enabled trusted sources,
-so while `dev` is enabled at priority `1000` and trusted it shadows `official`;
-`--registry dev` restricts one check or upgrade to the signed dev source. HTTP
+at it. `clara update` and `clara upgrade` check the newest version across enabled
+trusted sources, so a dev build such as `0.2.1-dev.<timestamp>` is newer than
+official `0.2.0` while `dev` is enabled. Disabling or removing `dev` makes the
+active latest official `0.2.0`; normal updates still refuse a lower version, so
+`clara update` reports that the installed version is newer than the active
+latest, and `clara upgrade --allow-downgrade` explains the replacement and asks
+for confirmation before installing the active latest. `--registry dev` restricts
+one check or upgrade to the signed dev source; explicit source selection follows
+the same downgrade confirmation when the selected source's latest is lower. HTTP
 source URLs are allowed for loopback and private/local IP literals (RFC1918,
 Tailscale/CGNAT `100.64.0.0/10`, link-local, and IPv6 ULA/link-local), while
 public HTTP and ordinary non-local HTTP hostnames require HTTPS. Remove the
@@ -316,14 +328,20 @@ the coordinate through `RegistrySet` and then installs by section:
   The user imports it from **Settings → Appearance**.
 - **plugins** resolve and report the candidate, but activation is unavailable.
 
-`clara update` is check-only: it resolves enabled trusted sources, reports
-installed core, interfaces, and adapters with their latest published versions,
-and never installs. `clara upgrade` installs newer releases from that resolution
-(core first, then interfaces and adapters), verifies the `core/install.json`
-signature and archive checksum, and keeps the previous core for rollback; an
-unpackaged checkout refuses the core replacement unless `--force` is set.
-`--registry <id>` restricts either command to one configured signed source,
-allowing HTTP for loopback and private/local sources. `clara upgrade --rollback` and
+`clara update` is check-only: it selects the newest version across enabled
+trusted sources, reports installed core, interfaces, and adapters with their
+latest published versions, and prints a drift hint when the installed version is
+newer than the active latest; it never installs. `clara upgrade` installs newer
+releases from that resolution (core first, then interfaces and adapters),
+verifies the `core/install.json` signature and archive checksum, and keeps the
+previous core for rollback; an unpackaged checkout refuses the core replacement
+unless `--force` is set. `clara upgrade --allow-downgrade` opts into replacing
+installed components with the active latest when that version is lower, after
+explaining each replacement and confirming interactively (`--yes` is required
+for non-interactive output). `--registry <id>` restricts either command to one
+configured signed source, allowing HTTP for loopback and private/local sources,
+and still requires downgrade confirmation when that source's latest is lower.
+`clara upgrade --rollback` and
 `clara upgrade --file <archive> --version <v> [--no-restart]` are exclusive
 core-maintenance modes. Adapter upgrades use the resolved source by default and keep recorded provenance.
 

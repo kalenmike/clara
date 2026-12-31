@@ -144,9 +144,11 @@ packages.
 
 Source URLs must use HTTPS, except HTTP is allowed for loopback and
 private/local network addresses; public HTTP addresses and non-local hostnames
-require HTTPS. Higher priority wins when two trusted sources publish
-the same package. An untrusted source cannot publish the `clara` provider, so
-its packages are ignored; a trusted source may shadow official. A source with a
+require HTTPS. Higher priority wins the default install choice when two trusted
+sources publish the same package; update checks and the Store use the newest
+version across enabled sources and break exact ties by priority. An untrusted
+source cannot publish the `clara` provider, so its packages are ignored; a
+trusted source may shadow official. A source with a
 configured Ed25519 public key must carry valid signatures, and a source without
 one is reported as unsigned. See [Install the Clara command](../get-clara.md#registry-sources)
 for the commands.
@@ -161,7 +163,8 @@ use HTTPS for official.
 
 Do not set `CLARA_ADAPTER_REGISTRY_URL`; add a `dev` source with
 `clara registry add` instead. The adapter installer records the resolved source
-internally so upgrades and panel updates can find it again.
+internally; panel updates use the active newest source and record it after the
+update.
 
 ## Installed version retention
 
