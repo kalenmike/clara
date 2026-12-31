@@ -4,7 +4,7 @@ import { notifyDraftChanges } from '@/lib/draft-events'
 import { readDraft, saveDraft, LEGACY_OWN_DRAFTS_KEY } from '@/lib/storage'
 import { samePath } from '@/lib/path'
 
-export const LOCAL_DRAFTS_KEY = 'clara.localDrafts.v1'
+const LOCAL_DRAFTS_KEY = 'clara.localDrafts.v1'
 const LOCAL_DRAFT_PREFIX = 'local-draft-'
 const MAX_LOCAL_DRAFTS = 50
 
