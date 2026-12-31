@@ -105,12 +105,19 @@ describe('state collection', () => {
     const root = fixtureRoot()
     const registry = { state: 'stopped', managed: false, serving: false }
     const activity = { active: null, recent: [] }
+    const storageSnapshot = {
+      state: 'ready',
+      totalBytes: 24,
+      totalFiles: 4,
+      locations: [],
+    }
     const state = await collectState({
       root,
       spawnImpl: stateSpawn(),
       now: () => Date.parse('2026-12-31T09:00:00Z'),
       registrySnapshot: Promise.resolve(registry),
       releaseSnapshot: { state: 'ready', artifacts: [{ id: 'cli', label: 'CLI' }] },
+      storageSnapshot,
       activity,
     })
 
@@ -158,6 +165,7 @@ describe('state collection', () => {
       { id: 'codex', label: 'Codex adapter', installed: false },
     ])
     expect(state.registry).toBe(registry)
+    expect(state.storage).toBe(storageSnapshot)
     expect(state.activity).toBe(activity)
   })
 

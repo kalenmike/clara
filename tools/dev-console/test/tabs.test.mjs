@@ -9,6 +9,7 @@ describe('console tabs', () => {
   it('resolves known hashes and falls back to the overview', () => {
     expect(resolveTab('')).toBe('overview')
     expect(resolveTab('#services')).toBe('services')
+    expect(resolveTab('#storage')).toBe('storage')
     expect(resolveTab('#releases')).toBe('releases')
     expect(resolveTab('#actions')).toBe('actions')
     expect(resolveTab('#main')).toBe('overview')
@@ -17,6 +18,8 @@ describe('console tabs', () => {
 
   it('moves with arrow keys, Home, and End with wrapping', () => {
     expect(stepTab('overview', 'ArrowRight')).toBe('services')
+    expect(stepTab('services', 'ArrowRight')).toBe('storage')
+    expect(stepTab('storage', 'ArrowRight')).toBe('releases')
     expect(stepTab('actions', 'ArrowRight')).toBe('overview')
     expect(stepTab('overview', 'ArrowLeft')).toBe('actions')
     expect(stepTab('services', 'Home')).toBe('overview')
@@ -49,8 +52,10 @@ describe('console tabs', () => {
     const overview = section('panel-overview', 'id="panel-services"')
     expect(overview).toContain('id="overview"')
     expect(overview).toContain('id="versions"')
-    const services = section('panel-services', 'id="panel-releases"')
+    const services = section('panel-services', 'id="panel-storage"')
     expect(services).toContain('id="services"')
+    const storage = section('panel-storage', 'id="panel-releases"')
+    expect(storage).toContain('id="storage"')
     const releases = section('panel-releases', 'id="panel-actions"')
     expect(releases).toContain('id="releases"')
     expect(releases).toContain('id="production-actions"')

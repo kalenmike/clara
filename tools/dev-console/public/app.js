@@ -32,6 +32,7 @@ const app = {
   booting: false,
   stateLoading: false,
   releasePending: false,
+  storagePending: false,
   activeJob: null,
   activeJobID: null,
   selectedJob: null,
@@ -186,6 +187,33 @@ async function handleReleaseRefresh() {
     releaseInFlight = false
     app.releasePending = false
     ctx.updateReleaseButton()
+  }
+}
+
+async function handleStorageRefresh() {
+  if (app.storagePending || !app.token) return
+  app.storagePending = true
+  ctx.updateStorageButton()
+  try {
+    const result = await request('/api/storage/refresh', { method: 'POST' })
+    if (app.state) {
+      const current = isRecord(app.state.storage) ? app.state.storage : {}
+      app.state = {
+        ...app.state,
+        storage: {
+          ...current,
+          state: isRecord(result) && hasText(result.state) ? result.state : 'loading',
+        },
+      }
+    }
+    if (bannerState.source === 'storage') hideBanner('storage')
+    ctx.renderStorage()
+    announce('Refreshing storage sizes.')
+  } catch (error) {
+    showBanner('Could not refresh storage sizes', error, 'storage')
+  } finally {
+    app.storagePending = false
+    ctx.updateStorageButton()
   }
 }
 
@@ -603,6 +631,7 @@ function renderAll() {
   ctx.renderOverview()
   ctx.renderServices()
   ctx.renderVersions()
+  ctx.renderStorage()
   ctx.renderReleases()
   ctx.syncActionAvailability()
   renderActivity()
@@ -810,6 +839,10 @@ function onDocumentClick(event) {
     handleReleaseRefresh()
     return
   }
+  if (button.id === 'storage-refresh') {
+    handleStorageRefresh()
+    return
+  }
   if (button.id === 'error-dismiss') {
     hideBanner()
     return
@@ -870,6 +903,9 @@ function init() {
     overview: $('overview'),
     services: $('services'),
     versions: $('versions'),
+    storage: $('storage'),
+    storageMeta: $('storage-meta'),
+    storageRefresh: $('storage-refresh'),
     releases: $('releases'),
     releasesRefresh: $('releases-refresh'),
     actions: $('actions'),
@@ -917,6 +953,7 @@ function init() {
   window.setInterval(updateElapsed, 1000)
   ctx.updateRefreshButton()
   ctx.updateReleaseButton()
+  ctx.updateStorageButton()
   updateTerminalButton()
   boot()
 }

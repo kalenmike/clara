@@ -1,7 +1,7 @@
 // Accessible view tabs for the console. Panels are already in the document, so
 // switching never discards form input, logs, or the persistent job dock.
 
-export const TAB_ORDER = ['overview', 'services', 'releases', 'actions']
+export const TAB_ORDER = ['overview', 'services', 'storage', 'releases', 'actions']
 
 export function resolveTab(value, tabs = TAB_ORDER) {
   const name = String(value ?? '').replace(/^#/, '')

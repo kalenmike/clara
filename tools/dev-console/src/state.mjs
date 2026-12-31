@@ -370,6 +370,7 @@ export async function collectState({
   timeoutMs = 10_000,
   registrySnapshot,
   releaseSnapshot = { state: 'idle' },
+  storageSnapshot = { state: 'idle' },
   activity = { active: null, recent: [] },
 }) {
   const resolvedRoot = resolve(root)
@@ -403,6 +404,7 @@ export async function collectState({
       installed: claraState.installedTools,
     },
     releases: publicReleaseSnapshot(releaseSnapshot),
+    storage: storageSnapshot,
     registry,
     activity,
   }

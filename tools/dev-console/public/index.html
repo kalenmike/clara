@@ -82,6 +82,18 @@
               </button>
               <button
                 class="tab"
+                id="tab-storage"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-storage"
+                tabindex="-1"
+                data-tab="storage"
+              >
+                Storage
+              </button>
+              <button
+                class="tab"
                 id="tab-releases"
                 type="button"
                 role="tab"
@@ -328,6 +340,67 @@
                         </div>
                         <div class="skeleton-fact-tile">
                           <span class="skeleton-bar is-tiny"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </section>
+
+          <section
+            class="tab-panel"
+            id="panel-storage"
+            role="tabpanel"
+            aria-labelledby="tab-storage"
+            data-tab-panel="storage"
+            hidden
+          >
+            <section class="section" aria-labelledby="storage-heading">
+              <div class="section-head">
+                <div>
+                  <h2 id="storage-heading">Storage</h2>
+                  <p class="section-meta" id="storage-meta">Waiting for sizes…</p>
+                </div>
+                <button class="btn" id="storage-refresh" type="button">Refresh sizes</button>
+              </div>
+              <div id="storage">
+                <div class="skeleton skeleton-storage" role="status" aria-busy="true">
+                  <span class="sr-only">Measuring folder sizes…</span>
+                  <div class="skeleton-visual" aria-hidden="true">
+                    <div class="skeleton-subsection">
+                      <span class="skeleton-bar is-short skeleton-heading"></span>
+                      <div class="skeleton-table skeleton-cols-4">
+                        <div class="skeleton-table-head">
+                          <span class="skeleton-bar is-short"></span>
+                          <span class="skeleton-bar is-tiny"></span>
+                          <span class="skeleton-bar is-tiny"></span>
+                          <span class="skeleton-bar is-tiny"></span>
+                        </div>
+                        <div class="skeleton-table-row">
+                          <span class="skeleton-bar is-short"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                        </div>
+                        <div class="skeleton-table-row">
+                          <span class="skeleton-bar is-short"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                        </div>
+                        <div class="skeleton-table-row">
+                          <span class="skeleton-bar is-short"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                        </div>
+                        <div class="skeleton-table-row">
+                          <span class="skeleton-bar is-short"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
                           <span class="skeleton-bar is-medium"></span>
                         </div>
                       </div>
