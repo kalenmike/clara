@@ -429,7 +429,8 @@ source has a signing key. HTTP source URLs are allowed for loopback and
 private/local network addresses; public HTTP addresses and non-local hostnames
 require HTTPS.
 
-The registry keeps every published version.
+The official registry publishes only completed stable versions and keeps every
+published stable version; prereleases remain in local development sources.
 `clara interfaces desktop install --version <version>` and
 `clara interfaces tui install --version <version>` pin a listed interface
 version, while `clara upgrade` follows the newest stable command.
@@ -437,7 +438,7 @@ version, while `clara upgrade` follows the newest stable command.
 Successful installs and updates prune older local copies per package (core,
 desktop, terminal, and each adapter kind separately), keeping 3 versions by
 default, always keeping the active version and the command's previous rollback
-version. The registry still lists every published release. Set
+version. The official registry still lists every published stable release. Set
 `install.keepVersions` in [Configuration](self-hosting/configuration.md#installed-version-retention)
 to change the limit.
 

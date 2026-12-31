@@ -153,7 +153,7 @@ Successful installs and updates prune older local copies per package — core,
 desktop, terminal, and each adapter kind separately — keeping 3 versions by
 default. The active version is always kept, and the command also keeps its
 previous version for rollback. The official registry still lists every published
-release; retention only affects local disk use. To change the limit, set
+stable release; retention only affects local disk use. To change the limit, set
 `install.keepVersions` in the shared `config.json`; see
 [Installed version retention](configuration.md#installed-version-retention).
 

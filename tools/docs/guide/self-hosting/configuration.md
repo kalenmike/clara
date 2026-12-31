@@ -176,8 +176,8 @@ identity, logs, state, and runner control stay in place beside them, and cleanup
 is best-effort after success and never fails an install.
 
 This is local disk retention only. The official registry still lists every
-published release, so a pinned older adapter, desktop, or terminal version can
-be installed again.
+published stable release, so a pinned older adapter, desktop, or terminal
+version can be installed again.
 
 To change the limit, add the optional `install` section beside `registries` in
 `~/.config/clara/config.json` (or `$CLARA_CONFIG_DIR/config.json`):

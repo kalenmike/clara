@@ -183,8 +183,8 @@ pairing. A trusted source with a higher priority wins when two sources publish
 the same adapter; the others are shown as shadowed. An untrusted source cannot
 publish the `clara` provider, so its adapter packages are ignored.
 
-Each adapter has its own version line. The registry keeps every published
-version, so `clara registry install clara/adapters/<kind>@<version>` installs a listed
+Each adapter has its own version line. The official registry keeps every
+published stable version, so `clara registry install clara/adapters/<kind>@<version>` installs a listed
 version when a harness needs an older release. See
 [Install the Clara command](get-clara.md#registry-sources).
 
@@ -626,7 +626,7 @@ After a successful install, upgrade, or panel update, old local versions of that
 adapter kind are pruned, keeping 3 by default and always keeping the active
 version. Only version directories are removed; the adapter's configuration,
 identity, logs, state, and runner control stay in place. Each adapter kind keeps
-its own versions, and the registry still lists every published release. Adjust
+its own versions, and the official registry still lists every published stable release. Adjust
 the limit with `install.keepVersions` in
 [Configuration](self-hosting/configuration.md#installed-version-retention).
 

@@ -4,7 +4,10 @@
 
 Clara resolves adapters, the desktop and terminal interfaces, themes, and future
 plugins from registry sources. The hosted `official` source is the default; an optional local `dev` source is for development. The CLI, hub, and panel share one source list.
-The official source keeps every published version, so a coordinate may pin `@<version>`; `latest` always follows the newest stable release. Published history is separate from local disk retention: after successful installs and updates, old local copies of core, desktop, terminal, and each adapter kind are pruned per package to `install.keepVersions` in the shared config (default 3).
+The official source publishes only completed stable versions and keeps every
+such version, so a coordinate may pin `@<version>`; `latest` always follows the
+newest stable release. Prereleases are excluded from the official registry and
+remain local/dev-only. Published history is separate from local disk retention: after successful installs and updates, old local copies of core, desktop, terminal, and each adapter kind are pruned per package to `install.keepVersions` in the shared config (default 3).
 
 ## User flow
 
@@ -74,7 +77,7 @@ The official source keeps every published version, so a coordinate may pin `@<ve
   reinstall from another source, or upgrade with `--registry <id>`.
 - **Older core version requested** — the registry lists it, but core installs
   follow the newest stable `core/install.json` projection. Use
-  `clara upgrade --rollback` or pin the desktop or terminal interface version. Successful installs and updates also prune older local copies beyond `install.keepVersions` (default 3 per package) while the registry still lists every published version, so pinning an older adapter, desktop, or terminal release downloads it again; core keeps its active version and previous rollback version, and adapter runtime files beside version directories are never removed by pruning.
+  `clara upgrade --rollback` or pin the desktop or terminal interface version. Successful installs and updates also prune older local copies beyond `install.keepVersions` (default 3 per package) while the official registry still lists every published stable version, so pinning an older adapter, desktop, or terminal release downloads it again; core keeps its active version and previous rollback version, and adapter runtime files beside version directories are never removed by pruning.
 - **Theme gallery empty or blocked** — no verified theme is available or the hub
   is unreachable; add a source in **Store**, choose **Refresh**, or import a file.
 
@@ -114,8 +117,9 @@ and check the registry; `--json`, `--check`, and `--offline` adjust the report.
 
 Release a channel with `pnpm task release <channel> <major|minor|patch>` or
 `--version <semver>`; `adapters` bumps only the selected kinds, and `--registry`
-dispatches the registry rebuild. The registry lists every published version;
-`latest` follows the newest stable release. Local retention is the optional `"install": { "keepVersions": <positive integer> }` in the shared config, defaulting to 3 when absent or unreadable, with no CLI command yet; after success, `pruneVersionDirectories` prunes core (`<data>/versions`), desktop (`<data>/desktop/versions`), terminal (`<data>/tui/versions`), and each adapter kind (`<data>/adapters/<kind>`) separately, keeping the active version and core's previous version, deleting only version-shaped directories, and ignoring cleanup failures.
+dispatches the registry rebuild. The official registry lists every published
+stable version and excludes prereleases, which remain local/dev-only; `latest`
+follows the newest stable release. Local retention is the optional `"install": { "keepVersions": <positive integer> }` in the shared config, defaulting to 3 when absent or unreadable, with no CLI command yet; after success, `pruneVersionDirectories` prunes core (`<data>/versions`), desktop (`<data>/desktop/versions`), terminal (`<data>/tui/versions`), and each adapter kind (`<data>/adapters/<kind>`) separately, keeping the active version and core's previous version, deleting only version-shaped directories, and ignoring cleanup failures.
 
 A bare product searches every enabled source. An ambiguous match or a missing
 candidate lists the coordinates and exits non-zero. `--all` lists every candidate
