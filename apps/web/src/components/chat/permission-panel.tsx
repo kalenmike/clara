@@ -1,27 +1,12 @@
-import { useState } from 'react'
-
-import type { ClaraPermissionRequest, ClaraThreadMessage } from '@clara/api-contract'
-import { RequestCard } from '@/components/chat/request-card'
-import { Badge } from '@clara/ui/components/badge'
+import type { ClaraThreadMessage } from '@clara/api-contract'
+import { PermissionCard } from '@/components/chat/permission-card'
+import { THREAD_COLUMN } from '@/components/chat/thread-column'
 import { Button } from '@clara/ui/components/button'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@clara/ui/components/collapsible'
-import { Markdown } from '@/components/chat/markdown'
-import { InlineCode, Text } from '@clara/ui/components/typography'
-import { findPermissionThinking } from '@/features/chat/permission-thinking'
+import { usePermissionQueue } from '@/features/chat/use-permission-queue'
 import type { Verbosity } from '@/features/chat/verbosity'
-import { usePendingPermissions, useReplyPermission } from '@/features/chat/use-permissions'
+import { usePendingPermissions } from '@/features/chat/use-permissions'
 import { cn } from '@clara/ui/lib/utils'
-import {
-  BrainIcon,
-  CaretRightIcon,
-  ShieldWarningIcon,
-  ShieldCheckIcon,
-  ShieldSlashIcon,
-} from '@phosphor-icons/react'
+import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react'
 
 export function PermissionPanel({
   threadID,
@@ -38,129 +23,65 @@ export function PermissionPanel({
   verbosity: Verbosity
 }) {
   const permissionsQuery = usePendingPermissions(directory, harnessID)
-  const reply = useReplyPermission()
   const requests = (permissionsQuery.data ?? []).filter((request) => request.threadID === threadID)
-
-  if (requests.length === 0) return null
+  const queue = usePermissionQueue(threadID, requests)
+  if (!queue.request) return null
 
   return (
-    <div data-rain="none" className="shrink-0 space-y-2 border-b bg-violet-500/5 p-2 md:p-3">
-      {requests.map((request) => (
-        <RequestCard
-          key={`${threadID}:${request.id}`}
-          title="Permission required"
-          icon={ShieldWarningIcon}
-          tone="violet"
-          badge={
-            <Badge variant="outline" size="micro">
-              {request.action}
-            </Badge>
-          }
-        >
-          {request.message && (
-            <Text as="p" variant="caption" tone="muted">
-              {request.message}
-            </Text>
-          )}
-          <div className="mt-2 space-y-1">
-            {request.resources.map((resource) => (
-              <InlineCode
-                key={resource}
-                className="block max-h-20 overflow-auto rounded-popover bg-muted/60 px-2 py-1 font-mono"
-              >
-                {resource}
-              </InlineCode>
-            ))}
-          </div>
-          {verbosity.activity && <PermissionThinking request={request} messages={messages} />}
-          <AlwaysScope request={request} />
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button
-              size="sm"
-              className="h-7 max-md:h-11 max-md:px-3"
-              onClick={() => reply.mutate({ threadID, requestID: request.id, decision: 'once' })}
-              disabled={reply.isPending}
-            >
-              <ShieldCheckIcon className="size-3.5 max-md:size-5" /> Allow once
-            </Button>
-            {request.alwaysAvailable !== false && (
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-7 max-md:h-11 max-md:px-3"
-                onClick={() =>
-                  reply.mutate({ threadID, requestID: request.id, decision: 'always' })
-                }
-                disabled={reply.isPending}
-              >
-                Always allow
-              </Button>
+    <div data-rain="none" className="shrink-0 border-b bg-violet-500/5 p-2 md:p-3">
+      <div className={cn(THREAD_COLUMN, 'flex items-center gap-1')}>
+        {queue.total > 1 && (
+          <div className="flex w-7 shrink-0 justify-center max-md:w-11">
+            {queue.hasPrevious && (
+              <PermissionArrow direction="previous" onClick={queue.selectPrevious} />
             )}
-            <Button
-              size="sm"
-              variant="ghost"
-              className="h-7 text-destructive max-md:h-11 max-md:px-3"
-              onClick={() => reply.mutate({ threadID, requestID: request.id, decision: 'reject' })}
-              disabled={reply.isPending}
-            >
-              <ShieldSlashIcon className="size-3.5 max-md:size-5" /> Reject
-            </Button>
           </div>
-        </RequestCard>
-      ))}
+        )}
+        <div className="min-w-0 flex-1">
+          <PermissionCard
+            request={queue.request}
+            position={queue.index + 1}
+            total={queue.total}
+            pendingDecision={queue.pendingDecision}
+            messages={messages}
+            verbosity={verbosity}
+            onReply={(decision) => void queue.answer(decision)}
+          />
+        </div>
+        {queue.total > 1 && (
+          <div className="flex w-7 shrink-0 justify-center max-md:w-11">
+            {queue.hasNext && <PermissionArrow direction="next" onClick={queue.selectNext} />}
+          </div>
+        )}
+      </div>
     </div>
   )
 }
 
-/** Say what "Always allow" remembers, or that this request cannot be remembered. */
-function AlwaysScope({ request }: { request: ClaraPermissionRequest }) {
-  const text =
-    request.alwaysAvailable === false
-      ? 'This request can only be approved one at a time.'
-      : request.save?.length
-        ? `Always allow covers: ${request.save.join(', ')}`
-        : undefined
-  if (!text) return null
-  return (
-    <Text as="p" variant="caption" tone="muted" className="mt-2 break-words">
-      {text}
-    </Text>
-  )
-}
-
-function PermissionThinking({
-  request,
-  messages,
+function PermissionArrow({
+  direction,
+  onClick,
 }: {
-  request: ClaraPermissionRequest
-  messages: ClaraThreadMessage[]
+  direction: 'previous' | 'next'
+  onClick: () => void
 }) {
-  const [open, setOpen] = useState(false)
-  const thinking = findPermissionThinking(messages, request)
-  if (!thinking) return null
-
+  const previous = direction === 'previous'
+  const label = previous ? 'Previous permission' : 'Next permission'
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="mt-2">
-      <CollapsibleTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="flex h-auto items-center justify-start gap-1.5 rounded-control px-1.5 py-1 font-normal text-muted-foreground transition-colors hover:bg-none! hover:text-foreground aria-expanded:bg-none! max-md:min-h-11"
-        >
-          <CaretRightIcon
-            aria-hidden="true"
-            className={cn('size-3 transition-transform max-md:size-4', open && 'rotate-90')}
-          />
-          <BrainIcon aria-hidden="true" className="size-3 max-md:size-4" />
-          Agent&apos;s thinking
-        </Button>
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        <div className="mt-1 max-h-48 overflow-auto rounded-popover border bg-muted/40 px-3 py-2 text-muted-foreground">
-          <Markdown variant="caption">{thinking}</Markdown>
-        </div>
-      </CollapsibleContent>
-    </Collapsible>
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      onClick={onClick}
+      title={label}
+      className="max-md:size-11"
+    >
+      {previous ? (
+        <CaretLeftIcon aria-hidden="true" className="size-4 max-md:size-5" />
+      ) : (
+        <CaretRightIcon aria-hidden="true" className="size-4 max-md:size-5" />
+      )}
+      <span className="sr-only">{label}</span>
+    </Button>
   )
 }
