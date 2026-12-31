@@ -1689,7 +1689,7 @@ export function createRenderer(ctx) {
     renderReleases,
     updateReleaseButton,
     buildParamField,
-    buildActionForm,
+    buildActionRow,
     buildActionBand,
     renderActions,
     renderFooter,
