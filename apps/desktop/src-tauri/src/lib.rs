@@ -6,6 +6,7 @@ mod dictation;
 mod notification;
 mod onboarding;
 mod process;
+mod themes;
 mod wake;
 
 use std::{path::PathBuf, sync::Mutex};
@@ -185,6 +186,9 @@ pub fn run() {
             artifacts::artifact_save_pick,
             artifacts::artifact_save_write,
             artifacts::artifact_save_cancel,
+            themes::theme_file_list,
+            themes::theme_file_write,
+            themes::theme_file_delete,
             onboarding::commands::onboarding_status,
             onboarding::commands::onboarding_start,
             onboarding::commands::onboarding_claim,
