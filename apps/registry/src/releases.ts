@@ -53,6 +53,23 @@ export function versionFromTag(tag: string): string | undefined {
   return match?.[1]
 }
 
+/** A stable version has no prerelease segment; `+build` metadata is allowed. */
+export function isStableVersion(version: string): boolean {
+  return version.length > 0 && !version.includes('-')
+}
+
+/**
+ * Decide whether a tag names a stable version using a channel's version
+ * extractor (`versionFromTag` by default, `versionFromAdapterTag` per kind).
+ */
+export function isStableReleaseTag(
+  tag: string,
+  versionOf: (tag: string) => string | undefined = versionFromTag
+): boolean {
+  const version = versionOf(tag)
+  return version !== undefined && isStableVersion(version)
+}
+
 /** Derive a version from one per-kind adapter tag, e.g. `adapter-opencode-v0.2.1`. */
 export function versionFromAdapterTag(kind: AdapterKind, tag: string): string | undefined {
   const prefix = adapterTagPrefix(kind)

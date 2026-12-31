@@ -19,6 +19,10 @@ import {
   fetchRelease,
   fetchReleases,
   githubToken,
+  isStableReleaseTag,
+  isStableVersion,
+  versionFromAdapterTag,
+  versionFromTag,
   type GitHubOptions,
 } from './releases.ts'
 import { serveRegistry } from './serve.ts'
@@ -105,15 +109,15 @@ async function runBuild(args: Args): Promise<void> {
 }
 
 async function discoverReleaseHistory(args: Args, options: GitHubOptions): Promise<ReleaseHistory> {
-  const coreTag = tagOverride(args['cli-tag'])
-  const desktopTag = tagOverride(args['desktop-tag'])
-  const tuiTag = tagOverride(args['tui-tag'])
-  const adapterTag = tagOverride(args['adapter-tag'])
+  const coreTag = stableTagOverride(args['cli-tag'], '--cli-tag', versionFromTag)
+  const desktopTag = stableTagOverride(args['desktop-tag'], '--desktop-tag', versionFromTag)
+  const tuiTag = stableTagOverride(args['tui-tag'], '--tui-tag', versionFromTag)
+  const adapterTag = stableTagOverride(args['adapter-tag'], '--adapter-tag', versionFromTag)
 
   const [core, desktop, tui] = await Promise.all([
-    channelReleases(options, coreTag),
-    channelReleases(options, desktopTag, DESKTOP_TAG_PREFIX),
-    channelReleases(options, tuiTag, TUI_TAG_PREFIX),
+    channelReleases(options, coreTag, versionFromTag),
+    channelReleases(options, desktopTag, versionFromTag, DESKTOP_TAG_PREFIX),
+    channelReleases(options, tuiTag, versionFromTag, TUI_TAG_PREFIX),
   ])
 
   if (adapterTag) {
@@ -126,12 +130,37 @@ async function discoverReleaseHistory(args: Args, options: GitHubOptions): Promi
   }
 
   const [opencode, claude, pi, antigravity, codex, legacyAdapters] = await Promise.all([
-    channelReleases(options, undefined, adapterTagPrefix('opencode')),
-    channelReleases(options, undefined, adapterTagPrefix('claude')),
-    channelReleases(options, undefined, adapterTagPrefix('pi')),
-    channelReleases(options, undefined, adapterTagPrefix('antigravity')),
-    channelReleases(options, undefined, adapterTagPrefix('codex')),
-    channelReleases(options, undefined, ADAPTER_TAG_PREFIX),
+    channelReleases(
+      options,
+      undefined,
+      (tag) => versionFromAdapterTag('opencode', tag),
+      adapterTagPrefix('opencode')
+    ),
+    channelReleases(
+      options,
+      undefined,
+      (tag) => versionFromAdapterTag('claude', tag),
+      adapterTagPrefix('claude')
+    ),
+    channelReleases(
+      options,
+      undefined,
+      (tag) => versionFromAdapterTag('pi', tag),
+      adapterTagPrefix('pi')
+    ),
+    channelReleases(
+      options,
+      undefined,
+      (tag) => versionFromAdapterTag('antigravity', tag),
+      adapterTagPrefix('antigravity')
+    ),
+    channelReleases(
+      options,
+      undefined,
+      (tag) => versionFromAdapterTag('codex', tag),
+      adapterTagPrefix('codex')
+    ),
+    channelReleases(options, undefined, versionFromTag, ADAPTER_TAG_PREFIX),
   ])
   return assembleReleaseHistory({
     core,
@@ -145,10 +174,30 @@ async function discoverReleaseHistory(args: Args, options: GitHubOptions): Promi
 async function channelReleases(
   options: GitHubOptions,
   tag: string | undefined,
+  versionOf: (tag: string) => string | undefined,
   prefix?: string
 ): Promise<Release[]> {
   if (tag) return [await fetchRelease({ ...options, tag })]
-  return fetchReleases({ ...options, ...(prefix !== undefined ? { prefix } : {}) })
+  const releases = await fetchReleases({
+    ...options,
+    ...(prefix !== undefined ? { prefix } : {}),
+  })
+  return releases.filter((release) => isStableReleaseTag(release.tag, versionOf))
+}
+
+function stableTagOverride(
+  value: unknown,
+  flag: string,
+  versionOf: (tag: string) => string | undefined
+): string | undefined {
+  const tag = tagOverride(value)
+  if (!tag) return undefined
+  const version = versionOf(tag)
+  if (version !== undefined && isStableVersion(version)) return tag
+  const detail = version ? `resolves to prerelease ${version}` : 'does not resolve to a version'
+  throw new Error(
+    `Official registry only publishes stable versions; ${flag} ${tag} ${detail}. Use a stable release tag or a local dev store.`
+  )
 }
 
 function tagOverride(value: unknown): string | undefined {
@@ -326,9 +375,10 @@ function printHelp(): void {
                      [--signing-key <pem> | --dev-key] [--configure-dev]
   registry serve [--dir dist] [--host 127.0.0.1] [--port 8799] [--public-url <url>]
 
-Without tag overrides, every published release is discovered and its full
-history is published. A supplied tag (other than latest) pins one channel;
---adapter-tag pins the legacy adapters-v* bundle for every kind.
+Without tag overrides, every published stable release is discovered and its
+full history is published; prereleases are excluded from the official registry.
+A supplied tag (other than latest) pins one channel and must name a stable
+version; --adapter-tag pins the legacy adapters-v* bundle for every kind.
 
 Set CLARA_RELEASE_SIGNING_KEY for a signed deployment. --fixtures builds a
 deterministic signed registry with no network access. dev-store keeps the

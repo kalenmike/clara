@@ -320,14 +320,14 @@ shared foundation: config, wire schemas, hash chain, verified source client, and
 resolver used by the CLI, hub, panel, and the site.
 
 ```bash
-pnpm build:registry         # build the official tree from every published release (needs CLARA_RELEASE_SIGNING_KEY)
+pnpm build:registry         # build the official tree from every published stable release (needs CLARA_RELEASE_SIGNING_KEY)
 pnpm check:registry         # verify dist: hash chain, signatures, installer projection, headers
 pnpm dev:registry           # build and serve a local dev source on 127.0.0.1:8799
 pnpm task deploy registry   # build:registry, check:registry, then deploy dist
 ```
 
-`build:registry` discovers every published command, desktop, terminal, and
-per-kind adapter release, writes `dist/`, and signs the master and core indexes
+`build:registry` discovers every published stable command, desktop, terminal,
+and per-kind adapter release, writes `dist/`, and signs the master and core indexes
 plus the installer projection with Ed25519. The installer projection, `clara update`,
 and `clara upgrade` still follow the newest stable core. A full registry requires at
 least one release in every channel, including all three adapters, so publish a
@@ -336,7 +336,7 @@ fixture with no network or signing key:
 
 ```bash
 pnpm --filter @clara/registry-site build          # fixture, ephemeral key; never deploy
-pnpm --filter @clara/registry-site build:release  # every published GitHub release
+pnpm --filter @clara/registry-site build:release  # every published stable GitHub release
 pnpm --filter @clara/registry-site check          # validate dist
 pnpm --filter @clara/registry-site test
 ```
