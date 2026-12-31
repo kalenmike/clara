@@ -407,13 +407,57 @@ export function skeleton(kind, label = 'Loading…', options = {}) {
   return root
 }
 
+const URL_PATTERN = /https?:\/\/[^\s<>"']+/g
+
+export function splitUrlText(text) {
+  const value = str(text)
+  const segments = []
+  URL_PATTERN.lastIndex = 0
+  let last = 0
+  let match
+  while ((match = URL_PATTERN.exec(value))) {
+    if (match.index > last) segments.push({ type: 'text', value: value.slice(last, match.index) })
+    segments.push({ type: 'url', value: match[0] })
+    last = match.index + match[0].length
+  }
+  if (last === 0) return [{ type: 'text', value }]
+  if (last < value.length) segments.push({ type: 'text', value: value.slice(last) })
+  return segments
+}
+
+export function urlTextNode(text) {
+  const segments = splitUrlText(text)
+  if (segments.length === 1 && segments[0].type === 'text') {
+    return document.createTextNode(segments[0].value)
+  }
+  const fragment = document.createDocumentFragment()
+  for (const segment of segments) {
+    fragment.append(
+      segment.type === 'url'
+        ? h('span', { class: 'url-text' }, segment.value)
+        : document.createTextNode(segment.value)
+    )
+  }
+  return fragment
+}
+
+export function setTextWithUrls(node, text) {
+  node.replaceChildren(urlTextNode(text))
+}
+
 export function linkNode(rawUrl, fallback = '—') {
   if (!hasText(rawUrl)) return h('span', { class: 'muted' }, fallback)
   const href = safeHttpUrl(rawUrl)
-  if (!href) return h('span', { class: 'mono' }, rawUrl)
+  if (!href) return h('span', { class: 'mono url-text' }, rawUrl)
   return h(
     'a',
-    { href, class: 'link', target: '_blank', rel: 'noopener noreferrer', title: 'Open in new tab' },
+    {
+      href,
+      class: 'link url-text',
+      target: '_blank',
+      rel: 'noopener noreferrer',
+      title: 'Open in new tab',
+    },
     rawUrl
   )
 }

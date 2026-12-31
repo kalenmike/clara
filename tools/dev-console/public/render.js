@@ -30,6 +30,7 @@ import {
   statusBadge,
   str,
   skeleton,
+  urlTextNode,
 } from './ui.js'
 
 export function createRenderer(ctx) {
@@ -637,7 +638,7 @@ export function createRenderer(ctx) {
       h(
         'pre',
         { class: 'output', tabindex: '0', 'aria-label': 'Recent dev registry logs' },
-        logLines.length ? logLines.join('\n') : 'No log output yet.'
+        logLines.length ? urlTextNode(logLines.join('\n')) : 'No log output yet.'
       )
     )
     logs.addEventListener('toggle', () => {
@@ -1289,7 +1290,7 @@ export function createRenderer(ctx) {
           'details',
           { class: 'banner-details' },
           h('summary', null, 'Show output'),
-          h('pre', { class: 'output', tabindex: '0' }, app.catalogError.output)
+          h('pre', { class: 'output', tabindex: '0' }, urlTextNode(app.catalogError.output))
         )
       )
     }

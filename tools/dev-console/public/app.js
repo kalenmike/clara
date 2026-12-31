@@ -13,6 +13,7 @@ import {
   list,
   replace,
   setStateText,
+  setTextWithUrls,
   str,
 } from './ui.js'
 import { createRenderer } from './render.js'
@@ -90,7 +91,7 @@ function showBanner(title, error, source = 'action') {
   dom.errorTitle.textContent = title
   dom.errorMessage.textContent = message
   if (output) {
-    dom.errorOutput.textContent = output
+    setTextWithUrls(dom.errorOutput, output)
     dom.errorDetails.open = false
     dom.errorDetails.hidden = false
   } else {
@@ -346,7 +347,7 @@ function updateActivityOutput(jobId, text) {
   const newJob = pre.dataset.jobId !== jobId
   if (!changed && !newJob) return
   const nearBottom = pre.scrollHeight - pre.scrollTop - pre.clientHeight <= 24
-  if (changed) pre.textContent = text
+  if (changed) setTextWithUrls(pre, text)
   pre.dataset.jobId = jobId
   if (newJob || nearBottom) pre.scrollTop = pre.scrollHeight
 }
