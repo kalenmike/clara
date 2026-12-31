@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { RegistrySet } from '../src/resolver.ts'
+import { RegistrySet, latestCandidate } from '../src/resolver.ts'
 import type { RegistryConfig, RegistrySourceConfig } from '../src/config.ts'
 import { publishRegistry, RegistryFixture } from './fixture.ts'
 
@@ -289,6 +289,50 @@ describe('RegistrySet', () => {
     expect(resolution.candidate?.source).toBe('official')
   })
 
+  it('selects the newest version across enabled sources and breaks ties by priority', async () => {
+    const official = basicFixture('1.0.0', 'https://official.test/v1')
+    const custom = basicFixture('1.2.0', 'https://custom.test/v1')
+    const fetchBoth = async (input: string | URL | Request, init?: RequestInit) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
+      return url === official.baseUrl || url.startsWith(`${official.baseUrl}/`)
+        ? official.fetch(input, init)
+        : custom.fetch(input, init)
+    }
+    const set = new RegistrySet({
+      config: config({
+        official: { fixture: official },
+        custom: { fixture: custom, source: { priority: 10 } },
+      }),
+      fetchImpl: fetchBoth,
+      target: 'linux-x64',
+    })
+    const resolution = await set.resolve('clara/adapters/opencode')
+    expect(resolution.candidate?.source).toBe('official')
+    expect(latestCandidate(resolution.candidates)).toMatchObject({
+      source: 'custom',
+      version: '1.2.0',
+    })
+
+    const tiedFixture = basicFixture('1.0.0', 'https://custom.test/v1')
+    const tiedSet = new RegistrySet({
+      config: config({
+        official: { fixture: official },
+        custom: { fixture: tiedFixture, source: { priority: 10 } },
+      }),
+      fetchImpl: async (input, init) => {
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
+        return url === official.baseUrl || url.startsWith(`${official.baseUrl}/`)
+          ? official.fetch(input, init)
+          : tiedFixture.fetch(input, init)
+      },
+      target: 'linux-x64',
+    })
+    const tied = await tiedSet.resolve('clara/adapters/opencode')
+    expect(latestCandidate(tied.candidates)?.source).toBe('official')
+  })
+
   it('selects versions and validates requested version ranges', async () => {
     const registry = basicFixture('1.2.3')
     const set = new RegistrySet({
@@ -331,7 +375,7 @@ describe('RegistrySet catalog', () => {
     const set = new RegistrySet({
       config: config({
         official: { fixture: official },
-        dev: { fixture: dev, source: { priority: 200 } },
+        dev: { fixture: dev, source: { priority: 50 } },
       }),
       fetchImpl: async (input, init) => {
         const url =
@@ -363,7 +407,7 @@ describe('RegistrySet catalog', () => {
       sourceCount: 2,
     })
     expect(adapter.candidate.source).toBe('dev')
-    expect(adapter.candidate.priority).toBe(200)
+    expect(adapter.candidate.priority).toBe(50)
 
     const core = entries.find((entry) => entry.section === 'core')!
     expect(core.provider).toBeUndefined()

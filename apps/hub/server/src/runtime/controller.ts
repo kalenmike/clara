@@ -1770,7 +1770,7 @@ export class RuntimeController {
     if (!install) {
       throw new PanelControlError(503, 'install_unavailable', 'Adapter setup is not available.')
     }
-    const resolved = await install.manifest(connection.kind, connection.adapterRegistryId)
+    const resolved = await install.latestManifest(connection.kind)
     const to = resolved.manifest.version
     const from = connection.adapterVersion
     if (!from) {
@@ -1839,7 +1839,15 @@ export class RuntimeController {
           method: 'POST',
           path: '/maintenance/update',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ version: to }),
+          body: JSON.stringify({
+            version: to,
+            source: {
+              registryId: resolved.registryId,
+              registryUrl: resolved.sourceUrl,
+              provider: resolved.provider,
+              section: 'adapters',
+            },
+          }),
         },
         AbortSignal.timeout(5 * 60_000)
       )

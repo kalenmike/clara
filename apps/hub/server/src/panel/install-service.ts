@@ -169,6 +169,11 @@ export class InstallService {
     return this.registry.resolveAdapter(kind, registryId)
   }
 
+  /** The newest published adapter across active sources, for self-update. */
+  async latestManifest(kind: string): Promise<ResolvedAdapterInstall> {
+    return this.registry.resolveLatestAdapter(kind)
+  }
+
   /** The one-line command a browser or terminal user can run. */
   command(
     manifest: PanelInstallManifest,

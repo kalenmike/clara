@@ -10,6 +10,8 @@ export type UpgradeCheck = {
   installed: string
   latest?: string
   available: boolean
+  /** The active registry candidate is older than the installed version. */
+  downgrade?: boolean
   source?: string
   sourceUrl?: string
   error?: string
@@ -30,7 +32,7 @@ export type UpgradePlan = {
 }
 
 export type UpgradeReport = UpgradeCheck & {
-  status: 'upgraded' | 'up-to-date' | 'failed' | 'skipped'
+  status: 'upgraded' | 'downgraded' | 'up-to-date' | 'failed' | 'skipped'
   from?: string
   to?: string
   /** Warnings an adapter reported while it was upgraded. */
@@ -52,6 +54,7 @@ export function publicCheck(entry: UpgradeCheck): UpgradeCheck {
     name: entry.name,
     installed: entry.installed,
     available: entry.available,
+    ...(entry.downgrade ? { downgrade: true } : {}),
     ...(entry.latest !== undefined ? { latest: entry.latest } : {}),
     ...(entry.source !== undefined ? { source: entry.source } : {}),
     ...(entry.sourceUrl !== undefined ? { sourceUrl: entry.sourceUrl } : {}),
@@ -65,7 +68,7 @@ export function checkReport(entries: readonly UpgradeCheck[]): UpgradeCheckRepor
   const upgrades = components.filter((entry) => entry.available)
   return {
     schemaVersion: 1,
-    allUpToDate: components.every((entry) => !entry.available && !entry.error),
+    allUpToDate: components.every((entry) => !entry.available && !entry.downgrade && !entry.error),
     upgrades,
     components,
   }

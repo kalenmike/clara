@@ -16,6 +16,7 @@ import { stripVTControlCharacters } from 'node:util'
 import { archiveFormat, extractArchive } from '@clara/adapter-artifact'
 import {
   compareVersions,
+  latestCandidate,
   readInstallKeepVersions,
   selectTargetArtifact,
   type RegistryCandidate,
@@ -113,6 +114,14 @@ export type UpgradeReport = {
   from?: string
   to?: string
   changed: boolean
+  /** The resolved candidate is older than the installed version. */
+  downgrade?: boolean
+  /** The older candidate was installed. */
+  downgraded?: boolean
+  /** Nothing was installed because downgrades need an explicit flag. */
+  skipped?: boolean
+  /** Why a downgrade was skipped or what the caller should run next. */
+  note?: string
   /** The install reran at the same version. */
   reinstalled?: boolean
   /** Warnings the adapter printed; it also writes them to its install log. */
@@ -127,6 +136,7 @@ export type AdapterUpgradeCheck = {
   installed: string
   latest?: string
   available: boolean
+  downgrade?: boolean
   source?: string
   sourceUrl?: string
   /** The resolved candidate used by an explicit upgrade. */
@@ -585,7 +595,8 @@ export async function checkAdapterUpgrade(
     ...(options.registryId ? { registry: options.registryId } : {}),
     ...(target ? { target } : {}),
   })
-  if (!resolution.candidate) {
+  const candidate = latestCandidate(resolution.candidates)
+  if (!candidate) {
     return {
       kind,
       installed: record.version,
@@ -596,12 +607,13 @@ export async function checkAdapterUpgrade(
         `Run \`clara adapters install ${kind} --registry official\` to switch sources.`,
     }
   }
-  const candidate = resolution.candidate
+  const comparison = compareVersions(candidate.version, record.version)
   return {
     kind,
     installed: record.version,
     latest: candidate.version,
-    available: compareVersions(candidate.version, record.version) > 0,
+    available: comparison > 0,
+    ...(comparison < 0 ? { downgrade: true } : {}),
     source: candidate.source,
     sourceUrl: candidate.sourceUrl,
     candidate,
@@ -617,6 +629,8 @@ export async function upgradeAdapter(
     start?: boolean
     registryId?: string
     candidate?: RegistryCandidate
+    /** Install an older candidate when the active registry latest is lower. */
+    allowDowngrade?: boolean
   } = {}
 ): Promise<UpgradeReport> {
   const paths = deps.paths ?? resolvePaths()
@@ -643,6 +657,23 @@ export async function upgradeAdapter(
   if (check.error) throw new Error(check.error)
   const candidate = options.candidate ?? check.candidate
   if (!candidate) throw new Error(`The registry does not publish ${kind}.`)
+  const isDowngrade = compareVersions(candidate.version, record.version) < 0
+  if (isDowngrade && !options.allowDowngrade) {
+    const registry = options.registryId ? ` --registry ${options.registryId}` : ''
+    const source = candidate.source ? ` from ${candidate.source}` : ''
+    return {
+      kind,
+      from: record.version,
+      to: candidate.version,
+      changed: false,
+      downgrade: true,
+      skipped: true,
+      note:
+        `The active registry latest for ${kind} is ${candidate.version}${source}, older than ` +
+        `the installed ${record.version}. Run \`clara adapters upgrade ${kind}${registry} ` +
+        '--allow-downgrade` to replace it.',
+    }
+  }
   const target = options.target ?? (isAdapterTarget(record.platform) ? record.platform : undefined)
   // An upgrade reports many components, so it collects adapter warnings for the
   // caller to summarize instead of letting each adapter write to the terminal.
@@ -677,6 +708,7 @@ export async function upgradeAdapter(
     from: record.version,
     to: next.version,
     changed,
+    ...(isDowngrade ? { downgrade: true, ...(changed ? { downgraded: true } : {}) } : {}),
     ...(changed ? {} : { reinstalled: true }),
     ...(warnings.length > 0 ? { warnings } : {}),
     ...(next.lastError ? { startError: next.lastError } : {}),

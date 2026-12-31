@@ -19,6 +19,8 @@ const FLAGS = new Set([
   '--no-binding',
   '--no-service',
   '--write',
+  '--allow-downgrade',
+  '--yes',
 ])
 const OPTIONS = new Set([
   '--pair',

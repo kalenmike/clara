@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { Hono } from 'hono'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   adapterBinaryName,
@@ -15,6 +16,7 @@ import {
   applyAdapterUpdate,
   checkAdapterUpdate,
   readAdapterUpdateStatus,
+  registerAdapterUpdateRoutes,
   stageAdapterUpdate,
 } from '../src/index.ts'
 import { pruneAdapterInstallVersions } from '../src/versions.ts'
@@ -61,10 +63,12 @@ function registryFixture(options: {
   publishedAt?: string
   archive?: Buffer
   target?: string
+  provider?: string
 }): RegistryFixture {
   const base = options.base.replace(/\/+$/, '')
   const artifactBase = (options.artifactBase ?? base).replace(/\/+$/, '')
   const target = options.target ?? 'linux-x64'
+  const provider = options.provider ?? 'clara'
   const archive = options.archive ?? Buffer.from('adapter archive')
   const files = new Map<string, Buffer>()
   const write = (path: string, value: unknown) => {
@@ -80,39 +84,39 @@ function registryFixture(options: {
     size: archive.length,
   }
 
-  const versionRef = write(`providers/clara/adapters/opencode/${options.version}.json`, {
+  const versionRef = write(`providers/${provider}/adapters/opencode/${options.version}.json`, {
     schemaVersion: 1,
     section: 'adapters',
-    provider: 'clara',
+    provider,
     product: 'opencode',
     version: options.version,
     ...(options.publishedAt ? { publishedAt: options.publishedAt } : {}),
     artifacts: { [target]: artifact },
   })
-  const packageRef = write('providers/clara/adapters/opencode/index.json', {
+  const packageRef = write(`providers/${provider}/adapters/opencode/index.json`, {
     schemaVersion: 1,
     section: 'adapters',
-    provider: 'clara',
+    provider,
     product: 'opencode',
     name: 'OpenCode adapter',
     latest: options.version,
     versions: { [options.version]: versionRef },
   })
-  const providerListRef = write('providers/clara/adapters/index.json', {
+  const providerListRef = write(`providers/${provider}/adapters/index.json`, {
     schemaVersion: 1,
     section: 'adapters',
-    provider: 'clara',
+    provider,
     packages: { opencode: packageRef },
   })
-  const providerRef = write('providers/clara/index.json', {
+  const providerRef = write(`providers/${provider}/index.json`, {
     schemaVersion: 1,
-    provider: { id: 'clara', name: 'Clara' },
+    provider: { id: provider, name: provider === 'clara' ? 'Clara' : provider },
     sections: { adapters: providerListRef },
   })
   const adaptersRef = write('adapters/index.json', {
     schemaVersion: 1,
     section: 'adapters',
-    providers: { clara: providerRef },
+    providers: { [provider]: providerRef },
   })
   const coreRef = write('core/index.json', {
     schemaVersion: 1,
@@ -498,6 +502,124 @@ describe('adapter update staging', () => {
       message: expect.stringContaining('private network'),
     })
     expect(existsSync(join(base, 'opencode', '0.2.0', 'clara-adapter-opencode'))).toBe(false)
+  })
+})
+
+describe('adapter update HTTP request', () => {
+  it('stages from an override source and records it in the plan', async () => {
+    const base = tempDir()
+    const root = join(base, 'opencode', '0.1.0')
+    mkdirSync(root, { recursive: true })
+    writeFileSync(join(root, 'clara-adapter-opencode'), 'old')
+    provenance(root, {
+      version: '0.1.0',
+      registryUrl: 'http://127.0.0.1:1/v1',
+      registryId: 'dev',
+      installedAt: new Date().toISOString(),
+    })
+    const overrideBase = 'http://127.0.0.1:8799/v1'
+    const registry = registryFixture({
+      base: overrideBase,
+      version: '0.2.0',
+      archive: adapterArchive(),
+      provider: 'custom',
+    })
+    const adapterPaths = paths(base)
+    let planPath: string | undefined
+    const app = new Hono()
+    registerAdapterUpdateRoutes(app, {
+      kind: 'opencode',
+      label: 'OpenCode',
+      version: '0.1.0',
+      paths: adapterPaths,
+      containerized: false,
+      root,
+      platform: 'linux-x64',
+      fetchImpl: registry.fetch,
+      supervise: (_paths, plan) => {
+        planPath = plan
+      },
+    })
+
+    const response = await app.request('/harness/v1/maintenance/update', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        version: '0.2.0',
+        source: {
+          registryId: 'other',
+          registryUrl: `${overrideBase}/`,
+          provider: 'custom',
+        },
+      }),
+    })
+
+    expect(response.status).toBe(202)
+    expect(await response.json()).toMatchObject({
+      accepted: true,
+      from: '0.1.0',
+      to: '0.2.0',
+    })
+    expect(existsSync(join(base, 'opencode', '0.2.0', 'clara-adapter-opencode'))).toBe(true)
+    expect(planPath).toBeDefined()
+    expect(JSON.parse(readFileSync(planPath!, 'utf8'))).toMatchObject({
+      from: '0.1.0',
+      to: '0.2.0',
+      registryUrl: overrideBase,
+      registryId: 'other',
+      provider: 'custom',
+      section: 'adapters',
+    })
+  })
+
+  it('rejects a malformed source override with invalid_request', async () => {
+    const base = tempDir()
+    const root = join(base, 'opencode', '0.1.0')
+    mkdirSync(root, { recursive: true })
+    writeFileSync(join(root, 'clara-adapter-opencode'), 'old')
+    provenance(root, {
+      version: '0.1.0',
+      registryUrl: 'http://127.0.0.1:1/v1',
+      registryId: 'dev',
+      installedAt: new Date().toISOString(),
+    })
+    const adapterPaths = paths(base)
+    const app = new Hono()
+    registerAdapterUpdateRoutes(app, {
+      kind: 'opencode',
+      label: 'OpenCode',
+      version: '0.1.0',
+      paths: adapterPaths,
+      containerized: false,
+      root,
+      platform: 'linux-x64',
+      fetchImpl: (async () => new Response('missing', { status: 404 })) as typeof fetch,
+      supervise: () => {},
+    })
+
+    const invalidBodies: unknown[] = [
+      { version: '0.2.0', source: 'dev' },
+      { source: { registryUrl: 'http://127.0.0.1:8799/v1' } },
+      { source: { registryId: 'Bad ID', registryUrl: 'http://127.0.0.1:8799/v1' } },
+      { source: { registryId: 'dev', registryUrl: 42 } },
+      { source: { registryId: 'dev', registryUrl: 'http://registry.example/v1' } },
+      { source: { registryId: 'dev', registryUrl: 'http://127.0.0.1:8799/v1', provider: 1 } },
+      { source: { registryId: 'dev', registryUrl: 'http://127.0.0.1:8799/v1', section: 'core' } },
+      { version: 2 },
+    ]
+    for (const body of invalidBodies) {
+      const response = await app.request('/harness/v1/maintenance/update', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      expect(response.status, JSON.stringify(body)).toBe(400)
+      expect(await response.json(), JSON.stringify(body)).toMatchObject({
+        error: { code: 'invalid_request' },
+      })
+    }
+    expect(readAdapterUpdateStatus(adapterPaths).state).toBe('idle')
+    expect(existsSync(join(base, 'opencode', '0.2.0'))).toBe(false)
   })
 })
 

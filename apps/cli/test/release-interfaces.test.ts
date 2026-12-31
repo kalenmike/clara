@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { RegistryCandidate } from '@clara/registry'
+import type { RegistryCandidate, RegistrySet } from '@clara/registry'
 
 const mocks = vi.hoisted(() => ({
   installDesktop: vi.fn(),
@@ -186,6 +186,21 @@ describe('interface install wrappers', () => {
         registryId: 'dev',
         registryUrl: 'https://dev.example.test/v1',
       })
+    )
+  })
+
+  it('uses the priority winner for installs and the newest candidate for updates', async () => {
+    const priority = candidate('tui', '1.5.0', 'official', 'https://official.example.test/v1')
+    const newer = candidate('tui', '2.0.0', 'custom', 'https://custom.example.test/v1')
+    const set = {
+      resolve: async () => ({
+        candidate: priority,
+        candidates: [priority, newer],
+      }),
+    } as unknown as RegistrySet
+    expect((await resolveInterfaceCandidate('tui', { set })).candidate.version).toBe('1.5.0')
+    expect((await resolveInterfaceCandidate('tui', { set, latest: true })).candidate.version).toBe(
+      '2.0.0'
     )
   })
 

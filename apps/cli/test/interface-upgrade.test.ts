@@ -412,6 +412,115 @@ describe('clara interfaces upgrade', () => {
     })
   })
 
+  it('does not downgrade desktop by default and reports the older active latest', async () => {
+    writeDesktop('2.0.0')
+    resolve('desktop', candidate('desktop', '1.0.0'))
+
+    const output = captureConsole()
+    let code: number
+    try {
+      code = await runInterfacesCommand(['desktop', 'upgrade'])
+    } finally {
+      output.restore()
+    }
+    expect(code).toBe(0)
+    expect(mocks.installInterfaceCandidate).not.toHaveBeenCalled()
+    const logs = output.logs.join('\n')
+    expect(logs).toContain('desktop is installed at 2.0.0')
+    expect(logs).toContain('active registry latest is 1.0.0')
+    expect(logs).toContain('clara interfaces desktop upgrade --allow-downgrade')
+    expect(logs).not.toContain('is up to date.')
+
+    const jsonOutput = captureConsole()
+    try {
+      code = await runInterfacesCommand(['desktop', 'upgrade', '--json'])
+    } finally {
+      jsonOutput.restore()
+    }
+    expect(code).toBe(0)
+    expect(JSON.parse(jsonOutput.logs.join('\n'))).toMatchObject({
+      schemaVersion: 1,
+      kind: 'interface',
+      name: 'desktop',
+      installed: '2.0.0',
+      latest: '1.0.0',
+      available: false,
+      downgrade: true,
+      status: 'skipped',
+    })
+    expect(mocks.installInterfaceCandidate).not.toHaveBeenCalled()
+  })
+
+  it('requires --yes for an interface downgrade outside a TTY', async () => {
+    writeDesktop('2.0.0')
+    resolve('desktop', candidate('desktop', '1.0.0'))
+    const output = captureConsole()
+    let code: number
+    try {
+      code = await runInterfacesCommand(['desktop', 'upgrade', '--allow-downgrade', '--json'])
+    } finally {
+      output.restore()
+    }
+    expect(code).toBe(1)
+    expect(mocks.installInterfaceCandidate).not.toHaveBeenCalled()
+    expect(JSON.parse(output.logs.join('\n'))).toMatchObject({
+      schemaVersion: 1,
+      status: 'confirmation-required',
+      error: expect.stringContaining('--yes'),
+    })
+  })
+
+  it('applies an interface downgrade with --allow-downgrade --yes and reports downgraded', async () => {
+    writeDesktop('2.0.0')
+    const older = candidate('desktop', '1.0.0')
+    resolve('desktop', older)
+    mocks.installInterfaceCandidate.mockResolvedValue({
+      version: '1.0.0',
+      path: '/data/desktop/1.0.0',
+    })
+
+    const human = captureConsole()
+    let code: number
+    try {
+      code = await runInterfacesCommand(['desktop', 'upgrade', '--allow-downgrade', '--yes'])
+    } finally {
+      human.restore()
+    }
+    expect(code).toBe(0)
+    expect(mocks.installInterfaceCandidate).toHaveBeenCalledWith('desktop', older, {
+      binDir: expect.any(String),
+      onProgress: expect.any(Function),
+      log: expect.any(Function),
+    })
+    expect(human.writes()).toContain('Downgraded Clara Desktop to 1.0.0.')
+
+    const output = captureConsole()
+    try {
+      code = await runInterfacesCommand([
+        'desktop',
+        'upgrade',
+        '--allow-downgrade',
+        '--yes',
+        '--json',
+      ])
+    } finally {
+      output.restore()
+    }
+    expect(code).toBe(0)
+    expect(JSON.parse(output.logs.join('\n'))).toMatchObject({
+      schemaVersion: 1,
+      kind: 'interface',
+      name: 'desktop',
+      installed: '2.0.0',
+      latest: '1.0.0',
+      available: false,
+      downgrade: true,
+      status: 'downgraded',
+      from: '2.0.0',
+      to: '1.0.0',
+    })
+  })
+
   it('rejects --version and route-level invocations of upgrade', async () => {
     await expect(runDesktopCommand(['upgrade', '--version', '1.0.0'])).rejects.toThrow(
       'upgrade installs the latest published version; use install --version to pin one.'

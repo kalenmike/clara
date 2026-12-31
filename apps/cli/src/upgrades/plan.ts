@@ -1,4 +1,4 @@
-import { compareVersions, type RegistrySet } from '@clara/registry'
+import { compareVersions, latestCandidate, type RegistrySet } from '@clara/registry'
 import { checkForUpdate, readInstallInfo } from '@clara/release'
 import { ADAPTER_KINDS, type AdapterKind } from '../adapters/registry.ts'
 import { checkAdapterUpgrade } from '../adapters/install.ts'
@@ -31,7 +31,7 @@ async function checkCoreUpgrade(options: {
       section: 'core',
       product: 'clara',
     })
-    const candidate = resolution.candidate
+    const candidate = latestCandidate(resolution.candidates)
     if (!candidate) {
       throw new Error(
         `The registry${options.registryId ? ` source "${options.registryId}"` : ''} does not publish ` +
@@ -45,12 +45,14 @@ async function checkCoreUpgrade(options: {
       baseUrl: source.url,
       ...(source.publicKey ? { publicKey: source.publicKey } : {}),
     })
+    const comparison = compareVersions(candidate.version, check.current)
     return {
       kind: 'core',
       name: 'clara',
       installed: check.current,
-      latest: check.manifest.version,
-      available: check.available,
+      latest: candidate.version,
+      available: comparison > 0,
+      ...(comparison < 0 ? { downgrade: true } : {}),
       source: candidate.source,
       sourceUrl: source.url,
       coreCheck: check,
@@ -89,16 +91,19 @@ export async function checkInterfaceUpgrade(
   try {
     const resolution = await resolveInterfaceCandidate(kind, {
       set: options.set,
+      latest: true,
       ...(options.registryId ? { registryId: options.registryId } : {}),
       ...(options.baseUrl ? { baseUrl: options.baseUrl } : {}),
     })
     const candidate = resolution.candidate
+    const comparison = compareVersions(candidate.version, installed)
     return {
       kind: 'interface',
       name: kind,
       installed,
       latest: candidate.version,
-      available: compareVersions(candidate.version, installed) > 0,
+      available: comparison > 0,
+      ...(comparison < 0 ? { downgrade: true } : {}),
       source: candidate.source,
       sourceUrl: candidate.sourceUrl,
       candidate,
@@ -158,6 +163,7 @@ export async function collectUpgradePlan(options: UpgradePlanOptions = {}): Prom
         name: kind,
         installed: check.installed,
         available: check.available,
+        ...(check.downgrade ? { downgrade: true } : {}),
         ...(check.latest !== undefined ? { latest: check.latest } : {}),
         ...(check.source !== undefined ? { source: check.source } : {}),
         ...(check.sourceUrl !== undefined ? { sourceUrl: check.sourceUrl } : {}),
@@ -200,6 +206,7 @@ export async function collectAdapterEntry(
       name: kind,
       installed: check.installed,
       available: check.available,
+      ...(check.downgrade ? { downgrade: true } : {}),
       ...(check.latest !== undefined ? { latest: check.latest } : {}),
       ...(check.source !== undefined ? { source: check.source } : {}),
       ...(check.sourceUrl !== undefined ? { sourceUrl: check.sourceUrl } : {}),

@@ -92,6 +92,16 @@ function registry(overrides: Partial<RegistryService> = {}): RegistryService {
       manifest,
       candidate: {} as never,
     }),
+    resolveLatestAdapter: async (kind: string) => ({
+      kind,
+      registryId: 'dev',
+      provider: 'clara',
+      sourceUrl: 'https://dev.example/v1',
+      manifestUrl: `https://dev.example/v1/providers/clara/adapters/${kind}/index.json`,
+      installUrl: manifest.install,
+      manifest: { ...manifest, version: '0.2.0' },
+      candidate: {} as never,
+    }),
     ...overrides,
   } as unknown as RegistryService
 }
@@ -192,6 +202,13 @@ describe('install service', () => {
       `curl -fsSL ${manifest.install} | CLARA_ADAPTER_REGISTRY_URL='${REGISTRY}' sh -s -- --pair clara-harness1_code '--opencode-url' 'http://127.0.0.1:4096'`
     )
     expect(install.deepLink('clara-harness1_code')).toBe('clara://adapter?code=clara-harness1_code')
+
+    const latest = await install.latestManifest('opencode')
+    expect(latest).toMatchObject({
+      registryId: 'dev',
+      sourceUrl: 'https://dev.example/v1',
+      manifest: { version: '0.2.0' },
+    })
   })
 
   it('passes an optional harness path with the flag for that installer', () => {

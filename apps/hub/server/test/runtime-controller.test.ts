@@ -193,6 +193,15 @@ const installManifestFixture = {
 }
 
 function fakeInstall(): InstallService {
+  const manifest = async (kind: string) => ({
+    kind,
+    registryId: 'official',
+    provider: 'clara',
+    sourceUrl: 'https://registry.test/v1',
+    manifestUrl: 'https://registry.test/v1/providers/clara/adapters/opencode/index.json',
+    manifest: { ...installManifestFixture, harness: kind },
+    installUrl: installManifestFixture.install,
+  })
   return {
     info: async () => ({
       enabled: true,
@@ -204,15 +213,8 @@ function fakeInstall(): InstallService {
         entries: [],
       },
     }),
-    manifest: async (kind: string) => ({
-      kind,
-      registryId: 'official',
-      provider: 'clara',
-      sourceUrl: 'https://registry.test/v1',
-      manifestUrl: 'https://registry.test/v1/providers/clara/adapters/opencode/index.json',
-      manifest: { ...installManifestFixture, harness: kind },
-      installUrl: installManifestFixture.install,
-    }),
+    manifest,
+    latestManifest: manifest,
     command: (
       manifest: { harness?: string },
       code: string,
@@ -1018,6 +1020,27 @@ describe('RuntimeController', () => {
     } finally {
       await close()
     }
+  })
+
+  it('sends the active source with an adapter update', async () => {
+    const { controller, harness } = await createController(0, { install: fakeInstall() })
+    const bodies: unknown[] = []
+    await harness.setLive(
+      'harness-a',
+      async (request) => {
+        const info =
+          '{"protocol":1,"adapter":{"name":"opencode","version":"0.1.0"},"harness":{"kind":"opencode"},"capabilities":{"maintenance":{"update":true}}}'
+        if (new URL(request.url).pathname === '/harness/v1/info') return new Response(info)
+        if (request.method !== 'POST') return new Response(null, { status: 404 })
+        bodies.push(await request.json())
+        return Response.json({ accepted: true, from: '0.1.0', to: '1.0.0' }, { status: 202 })
+      },
+      'local'
+    )
+    await controller.updateHarness(harness.connection('harness-a')!.id)
+    const expected =
+      '{"version":"1.0.0","source":{"registryId":"official","registryUrl":"https://registry.test/v1","provider":"clara","section":"adapters"}}'
+    expect(JSON.stringify(bodies[0])).toBe(expected)
   })
 })
 

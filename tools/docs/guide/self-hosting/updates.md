@@ -27,13 +27,17 @@ clara adapters <kind> upgrade
 ```
 
 `clara upgrade` upgrades the command first and then interfaces and adapters that
-have a newer published version. Adapters version independently. A shared adapter
+have a newer published version, choosing the newest version across enabled
+registry sources. Adapters version independently. A shared adapter
 change bumps every kind, but a change to one harness bumps only that adapter, so
 one harness machine can be ahead or behind another.
-`clara adapters <kind> upgrade` moves that adapter to the newest version its
-resolved source publishes and also reinstalls the same version from the saved
-pairing and install flags; the compatibility form `clara adapters upgrade <kind>`
-still works. `clara registry install clara/adapters/<kind>@<version>` pins a
+`clara adapters <kind> upgrade` moves that adapter to the newest version active
+sources publish and also reinstalls the same version from the saved pairing and
+install flags; the compatibility form `clara adapters upgrade <kind>` still
+works. Updates never downgrade automatically. When the active latest is lower
+than an installed version, `clara update` explains the drift and
+`clara upgrade --allow-downgrade` asks before replacing it; non-interactive use
+requires `--yes`. `clara registry install clara/adapters/<kind>@<version>` pins a
 listed version when a harness needs an older release. A container-backed adapter
 is not upgraded from the host: the single-kind command explains how to rebuild
 the container, and `clara upgrade` skips it with a warning.
@@ -95,9 +99,13 @@ pnpm dev:registry                 # build and serve http://127.0.0.1:8799/v1
 
 A trusted `dev` source added at priority `1000` lets a package it publishes win
 over `official` while you test. It is never deployed. `clara update` and
-`clara upgrade` resolve your enabled trusted sources, so the `dev` source shadows
-`official` while enabled; `--registry dev` restricts one check or upgrade to the
-signed dev store. The test command is installed through `clara upgrade`.
+`clara upgrade` check the newest version across your enabled trusted sources, so
+a dev build stays selected while `dev` is enabled; `--registry dev` restricts one
+check or upgrade to the signed dev store. Disable or remove `dev` when finished:
+the active latest returns to the official release, and because the dev version
+is usually higher, `clara update` reports the drift and
+`clara upgrade --allow-downgrade` prompts before replacing it with official. The
+test command is installed through `clara upgrade`.
 
 For a smaller change, build the checkout and restart the affected resource:
 
@@ -130,11 +138,15 @@ clara upgrade
 ```
 
 `clara update` checks the installed command, harness adapters, and desktop and
-terminal interfaces through your enabled registry sources and reports `All up to
-date` or the upgradable components; it does not install anything (`--check` is a
-compatibility alias). `clara upgrade` verifies and installs newer releases: the
-command first, then interfaces and adapters, and restarts the running stack from
-the new binary unless you pass `--no-restart`. If an adapter reports a warning or
+terminal interfaces against the newest version across your enabled registry
+sources and reports the upgradable components, a drift hint when an installed
+version is newer than the active latest, or `All up to date`; it does not install
+anything (`--check` is a compatibility alias). `clara upgrade` verifies and
+installs newer releases: the command first, then interfaces and adapters, and
+restarts the running stack from the new binary unless you pass `--no-restart`.
+Use `clara upgrade --allow-downgrade` to replace installed components with the
+active latest when that version is lower; it explains the replacement and asks
+for confirmation, and `--yes` is required for non-interactive use. If an adapter reports a warning or
 does not start, a footer after the results names it and the log to check. The per-user login service follows
 the active install, so signing out and back in starts the same version.
 `clara upgrade --rollback` returns the command to the previous version;
@@ -147,8 +159,9 @@ the stack after an upgrade that could not restart it.
 To update an installed desktop app or terminal client, run
 `clara interfaces desktop upgrade` or `clara interfaces tui upgrade`. Each
 requires an existing install, resolves the newest release for this platform from
-your configured sources, and only installs when it is newer; otherwise it
-reports up to date. Both accept `--registry <id>` and `--json`.
+your configured sources, and installs newer versions by default; a lower active
+version is reported as drift and needs `--allow-downgrade` plus confirmation
+(`--yes` non-interactively). Both accept `--registry <id>` and `--json`.
 
 Successful installs and updates prune older local copies per package — core,
 desktop, terminal, and each adapter kind separately — keeping 3 versions by

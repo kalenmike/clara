@@ -142,6 +142,32 @@ describe('registry service adapters', () => {
     expect(down.entries[0]?.ok).toBe(false)
   })
 
+  it('resolves the newest adapter candidate across sources regardless of priority', async () => {
+    const official = adapterFixture('1.0.0', 'https://official.test/v1')
+    const dev = adapterFixture('2.0.0', 'https://dev.test/v1')
+    const service = new RegistryService({
+      config: config(tempDir(), {
+        official: source(official.baseUrl, { priority: 1_000 }),
+        dev: source(dev.baseUrl, { priority: 100 }),
+      }),
+      fetchImpl: (input, init) => {
+        const url = String(input)
+        return url.startsWith(dev.baseUrl) ? dev.fetch(input, init) : official.fetch(input, init)
+      },
+      kinds: ['opencode'],
+      env: {},
+    })
+
+    expect((await service.resolveAdapter('opencode')).manifest.version).toBe('1.0.0')
+    const latest = await service.resolveLatestAdapter('opencode')
+    expect(latest).toMatchObject({
+      registryId: 'dev',
+      provider: 'clara',
+      sourceUrl: dev.baseUrl,
+      manifest: { version: '2.0.0' },
+    })
+  })
+
   it('prefers higher priority and exposes shadowed candidates', async () => {
     const official = adapterFixture('1.0.0', 'https://official.test/v1')
     const dev = adapterFixture('2.0.0', 'https://dev.test/v1')
@@ -192,6 +218,7 @@ describe('registry service adapters', () => {
     const entry = catalog.entries[0]!
     expect(entry.registryId).toBe('official')
     expect(entry.manifest?.version).toBe('1.0.0')
+    expect((await service.resolveLatestAdapter('opencode')).manifest.version).toBe('1.0.0')
     expect(entry.ignored).toEqual([
       expect.objectContaining({
         registryId: 'dev',
@@ -370,7 +397,7 @@ describe('registry service themes', () => {
 })
 
 describe('registry service catalog', () => {
-  it('lists winning packages across core, interfaces, adapters, plugins, and themes', async () => {
+  it('lists the newest package version even from a lower-priority source', async () => {
     const theme = JSON.stringify({ id: 'aurora', name: 'Aurora', colors: { background: '#000' } })
     const official = new RegistryFixture('https://official.test/v1')
     publishRegistry(official, [
@@ -412,8 +439,8 @@ describe('registry service catalog', () => {
     ])
     const service = new RegistryService({
       config: config(tempDir(), {
-        official: source(official.baseUrl, { priority: 100 }),
-        dev: source(dev.baseUrl, { priority: 1_000 }),
+        official: source(official.baseUrl, { priority: 1_000 }),
+        dev: source(dev.baseUrl, { priority: 100 }),
       }),
       fetchImpl: (input, init) => {
         const url = String(input)
@@ -445,7 +472,7 @@ describe('registry service catalog', () => {
       latestVersion: '9.9.9',
       versions: ['9.9.9'],
       sourceCount: 2,
-      priority: 1_000,
+      priority: 100,
       trusted: true,
       signed: false,
       stale: false,

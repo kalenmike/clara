@@ -336,7 +336,7 @@ export class RegistrySet {
     const entries: RegistryCatalogEntry[] = []
     for (const query of coordinates.values()) {
       const resolution = await this.resolve(query)
-      const candidate = resolution.candidate
+      const candidate = latestCandidate(resolution.candidates)
       if (!candidate) continue
       entries.push({
         ...(candidate.provider ? { provider: candidate.provider } : {}),
@@ -613,6 +613,21 @@ function toCandidate(
     matchedPlugins,
     selected: false,
   }
+}
+
+/**
+ * The newest candidate by version across every enabled source. Source priority,
+ * then official, then source id break exact-version ties. Callers pass the
+ * candidates for one coordinate.
+ */
+export function latestCandidate(
+  candidates: readonly RegistryCandidate[]
+): RegistryCandidate | undefined {
+  return [...candidates].sort((left, right) => {
+    const version = compareVersions(right.version, left.version)
+    if (version !== 0) return version
+    return compareCandidates(left, right)
+  })[0]
 }
 
 function compareCandidates(left: RegistryCandidate, right: RegistryCandidate): number {

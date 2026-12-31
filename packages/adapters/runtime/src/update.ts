@@ -19,10 +19,12 @@ import {
   REGISTRY_SOURCE_ID_PATTERN,
   RegistrySet,
   allowsInsecureHttpHost,
+  isProviderSection,
   normalizeRegistryBaseUrl,
   releasePublicKey,
   resolveDownloadUrl,
   selectTargetArtifact,
+  type ProviderRegistrySection,
   type RegistryCandidate,
   type RegistrySource,
 } from '@clara/registry'
@@ -110,6 +112,13 @@ type AdapterRelease = {
   section: string
 }
 
+export type AdapterUpdateSourceOverride = {
+  registryId: string
+  registryUrl: string
+  provider?: string
+  section?: string
+}
+
 export type AdapterUpdateTarget = {
   kind: string
   label: string
@@ -172,15 +181,10 @@ function idleUpdateStatus(): AdapterUpdateStatus {
 export function registerAdapterUpdateRoutes(app: Hono, options: AdapterUpdateTarget): void {
   app.get('/harness/v1/maintenance/update', (c) => c.json(readAdapterUpdateStatus(options.paths)))
   app.post('/harness/v1/maintenance/update', async (c) => {
-    const body = await jsonBody<{ version?: unknown }>(c)
-    if (body.version !== undefined && typeof body.version !== 'string') {
-      return c.json(
-        { error: { code: 'invalid_request', message: 'The update version must be a string' } },
-        400
-      )
-    }
+    const body = await jsonBody<unknown>(c)
     try {
-      const result = await stageAdapterUpdate(options, body.version)
+      const request = parseUpdateRequest(body)
+      const result = await stageAdapterUpdate(options, request.version, request.source)
       return c.json({ accepted: true, ...result }, 202)
     } catch (cause) {
       if (cause instanceof AdapterUpdateError) {
@@ -197,6 +201,109 @@ export function registerAdapterUpdateRoutes(app: Hono, options: AdapterUpdateTar
       )
     }
   })
+}
+
+function parseUpdateRequest(body: unknown): {
+  version?: string
+  source?: AdapterUpdateSourceOverride
+} {
+  if (!isRecord(body)) {
+    throw new AdapterUpdateError(400, 'invalid_request', 'The update request must be an object')
+  }
+  if (body.version !== undefined && typeof body.version !== 'string') {
+    throw new AdapterUpdateError(400, 'invalid_request', 'The update version must be a string')
+  }
+  return {
+    ...(typeof body.version === 'string' ? { version: body.version } : {}),
+    ...(body.source === undefined ? {} : { source: parseUpdateSource(body.source) }),
+  }
+}
+
+type ParsedUpdateSource = {
+  registryId: string
+  registryUrl: string
+  provider?: string
+  section?: ProviderRegistrySection
+}
+
+function parseUpdateSource(value: unknown): ParsedUpdateSource {
+  if (!isRecord(value)) {
+    throw new AdapterUpdateError(400, 'invalid_request', 'The update source must be an object')
+  }
+  if (typeof value.registryId !== 'string') {
+    throw new AdapterUpdateError(
+      400,
+      'invalid_request',
+      'The update source registryId must be a string'
+    )
+  }
+  const registryId = value.registryId.trim()
+  if (!REGISTRY_SOURCE_ID_PATTERN.test(registryId)) {
+    throw new AdapterUpdateError(
+      400,
+      'invalid_request',
+      'The update source registryId must be 1-32 lowercase letters, numbers, or dashes'
+    )
+  }
+  if (typeof value.registryUrl !== 'string') {
+    throw new AdapterUpdateError(
+      400,
+      'invalid_request',
+      'The update source registryUrl must be a string'
+    )
+  }
+  let registryUrl: string
+  try {
+    registryUrl = normalizeRegistrySourceUrl(value.registryUrl, 'update source registry URL')
+  } catch (cause) {
+    throw new AdapterUpdateError(
+      400,
+      'invalid_request',
+      cause instanceof Error ? cause.message : String(cause)
+    )
+  }
+  const provider = parseOptionalSourcePart(value.provider, 'provider')
+  if (provider !== undefined && !REGISTRY_SOURCE_ID_PATTERN.test(provider)) {
+    throw new AdapterUpdateError(
+      400,
+      'invalid_request',
+      'The update source provider must be 1-32 lowercase letters, numbers, or dashes'
+    )
+  }
+  const section = parseOptionalSourcePart(value.section, 'section')
+  if (section !== undefined && !isProviderSection(section)) {
+    throw new AdapterUpdateError(400, 'invalid_request', 'The update source section is invalid')
+  }
+  return {
+    registryId,
+    registryUrl,
+    ...(provider !== undefined ? { provider } : {}),
+    ...(section !== undefined ? { section } : {}),
+  }
+}
+
+function parseOptionalSourcePart(value: unknown, name: string): string | undefined {
+  if (value === undefined) return undefined
+  if (typeof value !== 'string') {
+    throw new AdapterUpdateError(
+      400,
+      'invalid_request',
+      `The update source ${name} must be a string`
+    )
+  }
+  const part = value.trim()
+  if (!part) {
+    throw new AdapterUpdateError(
+      400,
+      'invalid_request',
+      `The update source ${name} must not be empty`
+    )
+  }
+  return part
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 export type AdapterUpdateCheck = {
@@ -259,11 +366,17 @@ async function resolveAdapterRelease(
   provenance: AdapterInstallProvenance,
   target: AdapterUpdateTarget,
   platform: AdapterTarget,
-  requestedVersion?: string
+  requestedVersion?: string,
+  sourceOverride?: AdapterUpdateSourceOverride
 ): Promise<AdapterRelease> {
-  const source = recordedRegistrySource(provenance)
-  const provider = provenance.provider ?? 'clara'
-  const section = 'adapters'
+  const override = sourceOverride ? parseUpdateSource(sourceOverride) : undefined
+  const source = override
+    ? registrySourceFor(override.registryId, override.registryUrl)
+    : recordedRegistrySource(provenance)
+  const provider = override?.provider ?? (provenance.provider?.trim() || 'clara')
+  const recordedSection = provenance.section?.trim()
+  const section: ProviderRegistrySection =
+    override?.section ?? (isProviderSection(recordedSection) ? recordedSection : 'adapters')
   const set = new RegistrySet({
     sources: [source],
     target: platform,
@@ -273,16 +386,17 @@ async function resolveAdapterRelease(
   const [health] = await set.status()
   if (!health || health.status === 'unreachable' || health.status === 'invalid') {
     const detail = health?.errors.join('; ')
+    const label = override ? 'update' : 'recorded'
     throw new AdapterUpdateError(
       409,
       health?.status === 'invalid' ? 'registry_invalid' : 'registry_unavailable',
-      `The adapter's recorded registry ${source.url} is unavailable` +
+      `The adapter's ${label} registry ${source.url} is unavailable` +
         `${detail ? `: ${detail}` : ''}. Reinstall it with the current command or add the source again.`
     )
   }
 
   const resolution = await set.resolve(
-    { provider, section: 'adapters', product: target.kind },
+    { provider, section, product: target.kind },
     {
       target: platform,
       ...(requestedVersion ? { version: requestedVersion } : {}),
@@ -324,10 +438,14 @@ function recordedRegistryUrl(value: string): string {
   return value
 }
 
+function normalizeRegistrySourceUrl(value: string, label: string): string {
+  return normalizeRegistryBaseUrl(recordedRegistryUrl(value), label)
+}
+
 /** Trust the recorded source, verifying the official signature when baked in. */
 function recordedRegistrySource(provenance: AdapterInstallProvenance): RegistrySource {
-  const url = normalizeRegistryBaseUrl(
-    recordedRegistryUrl(provenance.registryUrl ?? ''),
+  const url = normalizeRegistrySourceUrl(
+    provenance.registryUrl ?? '',
     'recorded adapter registry URL'
   )
   const configured = provenance.registryId?.trim()
@@ -337,6 +455,11 @@ function recordedRegistrySource(provenance: AdapterInstallProvenance): RegistryS
       : url === DEFAULT_REGISTRY_URL
         ? 'official'
         : 'recorded'
+  return registrySourceFor(id, url)
+}
+
+/** One isolated update source; only the baked official id verifies signatures. */
+function registrySourceFor(id: string, url: string): RegistrySource {
   const publicKey = id === 'official' ? releasePublicKey() : undefined
   return {
     id,
@@ -355,7 +478,8 @@ function recordedRegistrySource(provenance: AdapterInstallProvenance): RegistryS
  */
 export async function stageAdapterUpdate(
   target: AdapterUpdateTarget,
-  requestedVersion?: string
+  requestedVersion?: string,
+  sourceOverride?: AdapterUpdateSourceOverride
 ): Promise<{ from: string; to: string }> {
   const root = target.root ?? adapterInstallRoot()
   if (!root) {
@@ -366,7 +490,11 @@ export async function stageAdapterUpdate(
     )
   }
   const provenance = readAdapterProvenance(root)
-  if (!provenance || provenance.source !== 'registry' || !provenance.registryUrl) {
+  if (
+    !provenance ||
+    provenance.source !== 'registry' ||
+    (!provenance.registryUrl && !sourceOverride)
+  ) {
     throw new AdapterUpdateError(
       409,
       'update_unavailable',
@@ -393,7 +521,13 @@ export async function stageAdapterUpdate(
   let archive: string | undefined
   try {
     const platform = target.platform ?? detectAdapterTarget()
-    const release = await resolveAdapterRelease(provenance, target, platform, requestedVersion)
+    const release = await resolveAdapterRelease(
+      provenance,
+      target,
+      platform,
+      requestedVersion,
+      sourceOverride
+    )
     const latest = release.candidate.version
     if (requestedVersion && requestedVersion !== latest) {
       throw new AdapterUpdateError(

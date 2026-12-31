@@ -6,13 +6,18 @@ import type { RegistrySet } from '@clara/registry'
 
 const mocks = vi.hoisted(() => ({
   upgradeAdapter: vi.fn(),
+  checkAdapterUpgrade: vi.fn(),
   createRegistrySet: vi.fn(),
   setAdapterIntent: vi.fn(),
 }))
 
 vi.mock('../src/adapters/install.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/adapters/install.ts')>()
-  return { ...actual, upgradeAdapter: mocks.upgradeAdapter }
+  return {
+    ...actual,
+    upgradeAdapter: mocks.upgradeAdapter,
+    checkAdapterUpgrade: mocks.checkAdapterUpgrade,
+  }
 })
 
 vi.mock('../src/registry/set.ts', async (importOriginal) => {
@@ -222,6 +227,145 @@ describe('clara adapters upgrade routing', () => {
       runAdapters(['opencode', 'upgrade', '--registry', 'missing', '--json'])
     ).rejects.toThrow('not configured')
     expect(mocks.upgradeAdapter).not.toHaveBeenCalled()
+  })
+
+  it('skips a lower active candidate by default with an explanation', async () => {
+    saveHostAdapter('opencode', '2.0.0')
+    const note =
+      'The active registry latest for opencode is 1.0.0 from official, older than the installed ' +
+      '2.0.0. Run `clara adapters upgrade opencode --allow-downgrade` to replace it.'
+    mocks.upgradeAdapter.mockResolvedValue({
+      kind: 'opencode',
+      from: '2.0.0',
+      to: '1.0.0',
+      changed: false,
+      downgrade: true,
+      skipped: true,
+      note,
+    })
+
+    const human = captureConsole()
+    let code: number
+    try {
+      code = await runAdapters(['opencode', 'upgrade'])
+    } finally {
+      human.restore()
+    }
+    expect(code).toBe(0)
+    expect(mocks.upgradeAdapter).toHaveBeenCalledWith(
+      'opencode',
+      expect.objectContaining({ registry: fakeRegistrySet }),
+      { start: true }
+    )
+    const logs = human.logs.join('\n')
+    expect(logs).toContain('skipped')
+    expect(logs).toContain('clara adapters upgrade opencode --allow-downgrade')
+    expect(logs).not.toContain('up to date')
+
+    const output = captureConsole()
+    try {
+      code = await runAdapters(['opencode', 'upgrade', '--json'])
+    } finally {
+      output.restore()
+    }
+    expect(code).toBe(0)
+    expect(JSON.parse(output.logs.join('\n'))).toEqual([
+      expect.objectContaining({
+        kind: 'opencode',
+        from: '2.0.0',
+        to: '1.0.0',
+        changed: false,
+        downgrade: true,
+        skipped: true,
+      }),
+    ])
+  })
+
+  it('requires --yes for an adapter downgrade outside a TTY', async () => {
+    saveHostAdapter('opencode', '2.0.0')
+    mocks.checkAdapterUpgrade.mockResolvedValue({
+      kind: 'opencode',
+      installed: '2.0.0',
+      latest: '1.0.0',
+      available: false,
+      downgrade: true,
+      source: 'official',
+    })
+    const output = captureConsole()
+    let code: number
+    try {
+      code = await runAdapters(['opencode', 'upgrade', '--allow-downgrade', '--json'])
+    } finally {
+      output.restore()
+    }
+    expect(code).toBe(1)
+    expect(mocks.upgradeAdapter).not.toHaveBeenCalled()
+    expect(JSON.parse(output.logs.join('\n'))).toMatchObject({
+      schemaVersion: 1,
+      status: 'confirmation-required',
+      error: expect.stringContaining('--yes'),
+      downgrades: [
+        expect.objectContaining({
+          kind: 'opencode',
+          installed: '2.0.0',
+          latest: '1.0.0',
+          downgrade: true,
+        }),
+      ],
+    })
+  })
+
+  it('applies an adapter downgrade with --allow-downgrade --yes and reports downgraded', async () => {
+    saveHostAdapter('opencode', '2.0.0')
+    mocks.checkAdapterUpgrade.mockResolvedValue({
+      kind: 'opencode',
+      installed: '2.0.0',
+      latest: '1.0.0',
+      available: false,
+      downgrade: true,
+      source: 'official',
+    })
+    mocks.upgradeAdapter.mockResolvedValue({
+      kind: 'opencode',
+      from: '2.0.0',
+      to: '1.0.0',
+      changed: true,
+      downgrade: true,
+      downgraded: true,
+    })
+
+    const human = captureConsole()
+    let code: number
+    try {
+      code = await runAdapters(['opencode', 'upgrade', '--allow-downgrade', '--yes'])
+    } finally {
+      human.restore()
+    }
+    expect(code).toBe(0)
+    expect(mocks.upgradeAdapter).toHaveBeenCalledWith(
+      'opencode',
+      expect.objectContaining({ registry: fakeRegistrySet }),
+      { start: true, allowDowngrade: true }
+    )
+    expect(human.logs.join('\n')).toContain('downgraded')
+
+    const output = captureConsole()
+    try {
+      code = await runAdapters(['opencode', 'upgrade', '--allow-downgrade', '--yes', '--json'])
+    } finally {
+      output.restore()
+    }
+    expect(code).toBe(0)
+    expect(JSON.parse(output.logs.join('\n'))).toEqual([
+      expect.objectContaining({
+        kind: 'opencode',
+        from: '2.0.0',
+        to: '1.0.0',
+        changed: true,
+        downgrade: true,
+        downgraded: true,
+      }),
+    ])
   })
 
   it('reports a container upgrade refusal and exits non-zero', async () => {

@@ -159,11 +159,16 @@ const CORE_COMMANDS: Command[] = [
     group: 'core',
     summary: 'Upgrade core, interfaces, and adapters',
     usage:
-      '[--registry <id>] [--no-restart] [--force] [--json] | --rollback | --file <archive> --version <v>',
+      '[--registry <id>] [--no-restart] [--force] [--allow-downgrade] [--yes] [--json] | --rollback | --file <archive> --version <v>',
     options: [
       { flags: '--registry <id>', description: 'upgrade from a configured registry source' },
       { flags: '--no-restart', description: 'leave the running stack on the old core version' },
       { flags: '--force', description: 'upgrade core from an unpackaged checkout' },
+      {
+        flags: '--allow-downgrade',
+        description: 'allow replacing components with an older active release',
+      },
+      { flags: '--yes', description: 'confirm a downgrade without prompting' },
       { flags: '--rollback', description: 'switch the core command back to the previous version' },
       { flags: '--file <archive>', description: 'install a downloaded core release archive' },
       { flags: '--version <v>', description: 'version of the archive passed to --file' },

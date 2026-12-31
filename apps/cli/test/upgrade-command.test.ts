@@ -109,7 +109,8 @@ function candidate(
 function interfaceEntry(
   kind: 'desktop' | 'tui',
   version = '2.0.0',
-  available = true
+  available = true,
+  overrides: Record<string, unknown> = {}
 ): Record<string, unknown> {
   const value = candidate('interfaces', kind, version)
   return {
@@ -122,6 +123,7 @@ function interfaceEntry(
     sourceUrl: value.sourceUrl,
     candidate: value,
     interfaceKind: kind,
+    ...overrides,
   }
 }
 
@@ -403,6 +405,201 @@ describe('clara upgrade', () => {
       to: '2.0.0',
       error: 'adapter install failed',
     })
+  })
+
+  it('skips lower active candidates by default and reports drift without claiming up to date', async () => {
+    const desktop = interfaceEntry('desktop', '1.0.0', false, {
+      installed: '2.0.0',
+      downgrade: true,
+    })
+    const opencode = adapterEntry('1.0.0', false, {
+      installed: '2.0.0',
+      downgrade: true,
+    })
+    mocks.collectUpgradePlan.mockResolvedValue({
+      entries: [upToDateCore(), desktop, opencode],
+      set: fakeRegistrySet,
+    })
+
+    const text = captureConsole()
+    let code: number
+    try {
+      code = await runUpgradeCommand([])
+    } finally {
+      text.restore()
+    }
+    expect(code).toBe(0)
+    expect(mocks.installInterfaceCandidate).not.toHaveBeenCalled()
+    expect(mocks.upgradeAdapter).not.toHaveBeenCalled()
+    const logs = text.logs.join('\n')
+    expect(logs).toContain('skipped')
+    expect(logs).toContain('clara upgrade --allow-downgrade')
+    expect(logs).not.toContain('All up to date.')
+
+    const output = captureConsole()
+    try {
+      code = await runUpgradeCommand(['--json'])
+    } finally {
+      output.restore()
+    }
+    expect(code).toBe(0)
+    const report = JSON.parse(output.logs.join('\n')) as {
+      allUpToDate: boolean
+      reports: Array<Record<string, unknown>>
+    }
+    expect(report.allUpToDate).toBe(false)
+    expect(report.reports).toEqual([
+      expect.objectContaining({ kind: 'core', status: 'up-to-date' }),
+      expect.objectContaining({
+        kind: 'interface',
+        name: 'desktop',
+        status: 'skipped',
+        downgrade: true,
+        installed: '2.0.0',
+        latest: '1.0.0',
+      }),
+      expect.objectContaining({
+        kind: 'adapter',
+        name: 'opencode',
+        status: 'skipped',
+        downgrade: true,
+        installed: '2.0.0',
+        latest: '1.0.0',
+      }),
+    ])
+  })
+
+  it('fails safely when --allow-downgrade runs without --yes outside a TTY', async () => {
+    const desktop = interfaceEntry('desktop', '1.0.0', false, {
+      installed: '2.0.0',
+      downgrade: true,
+    })
+    const opencode = adapterEntry('1.5.0', false, {
+      installed: '2.0.0',
+      downgrade: true,
+    })
+    mocks.collectUpgradePlan.mockResolvedValue({
+      entries: [upToDateCore(), desktop, opencode],
+      set: fakeRegistrySet,
+    })
+
+    const output = captureConsole()
+    let code: number
+    try {
+      code = await runUpgradeCommand(['--allow-downgrade', '--json'])
+    } finally {
+      output.restore()
+    }
+    expect(code).toBe(1)
+    expect(mocks.installInterfaceCandidate).not.toHaveBeenCalled()
+    expect(mocks.upgradeAdapter).not.toHaveBeenCalled()
+    const report = JSON.parse(output.logs.join('\n')) as {
+      schemaVersion: number
+      status: string
+      error: string
+      downgrades: Array<Record<string, unknown>>
+    }
+    expect(report).toMatchObject({
+      schemaVersion: 1,
+      status: 'confirmation-required',
+      error: expect.stringContaining('--yes'),
+    })
+    expect(report.downgrades).toHaveLength(2)
+    expect(report.downgrades[0]).toMatchObject({ downgrade: true, installed: '2.0.0' })
+
+    const text = captureConsole()
+    try {
+      code = await runUpgradeCommand(['--allow-downgrade'])
+    } finally {
+      text.restore()
+    }
+    expect(code).toBe(1)
+    expect(mocks.installInterfaceCandidate).not.toHaveBeenCalled()
+    expect(mocks.upgradeAdapter).not.toHaveBeenCalled()
+    expect(text.errors.join('\n')).toContain('--yes')
+  })
+
+  it('applies downgrades with --allow-downgrade --yes and reports downgraded', async () => {
+    const desktop = interfaceEntry('desktop', '1.0.0', false, {
+      installed: '2.0.0',
+      downgrade: true,
+    })
+    const opencode = adapterEntry('1.0.0', false, {
+      installed: '2.0.0',
+      downgrade: true,
+    })
+    mocks.collectUpgradePlan.mockResolvedValue({
+      entries: [upToDateCore(), desktop, opencode],
+      set: fakeRegistrySet,
+    })
+    mocks.installInterfaceCandidate.mockResolvedValue({
+      version: '1.0.0',
+      path: '/opt/clara-desktop/1.0.0',
+    })
+    mocks.upgradeAdapter.mockResolvedValue({
+      kind: 'opencode',
+      from: '2.0.0',
+      to: '1.0.0',
+      changed: true,
+      downgraded: true,
+    })
+
+    const human = captureConsole()
+    let code: number
+    try {
+      code = await runUpgradeCommand(['--allow-downgrade', '--yes'])
+    } finally {
+      human.restore()
+    }
+    expect(code).toBe(0)
+    expect(mocks.installInterfaceCandidate).toHaveBeenCalledWith(
+      'desktop',
+      desktop.candidate,
+      expect.objectContaining({ binDir: expect.any(String) })
+    )
+    expect(mocks.upgradeAdapter).toHaveBeenCalledWith(
+      'opencode',
+      expect.objectContaining({ registry: fakeRegistrySet }),
+      {
+        candidate: opencode.candidate,
+        allowDowngrade: true,
+        start: true,
+      }
+    )
+    expect(human.logs.join('\n')).toContain('downgraded')
+    expect(human.logs.join('\n')).not.toContain('All up to date.')
+
+    const output = captureConsole()
+    try {
+      code = await runUpgradeCommand(['--allow-downgrade', '--yes', '--json'])
+    } finally {
+      output.restore()
+    }
+    expect(code).toBe(0)
+    const report = JSON.parse(output.logs.join('\n')) as {
+      allUpToDate: boolean
+      reports: Array<Record<string, unknown>>
+    }
+    expect(report.allUpToDate).toBe(false)
+    expect(report.reports).toEqual([
+      expect.objectContaining({ kind: 'core', status: 'up-to-date' }),
+      expect.objectContaining({
+        kind: 'interface',
+        name: 'desktop',
+        status: 'downgraded',
+        downgrade: true,
+        from: '2.0.0',
+        to: '1.0.0',
+      }),
+      expect.objectContaining({
+        kind: 'adapter',
+        name: 'opencode',
+        status: 'downgraded',
+        downgrade: true,
+        from: '2.0.0',
+        to: '1.0.0',
+      }),
+    ])
   })
 
   it('reports a plan failure in JSON and exits non-zero', async () => {

@@ -1,5 +1,5 @@
 import { applyLocalArchive, defaultBinDir, rollback } from '@clara/release'
-import { red, dim, green } from '../ui/color.ts'
+import { red, dim, green, yellow } from '../ui/color.ts'
 import { failure, success, warn } from '../ui/index.ts'
 import { startSpinner } from '../ui/spinner.ts'
 import { renderTable } from '../ui/table.ts'
@@ -14,6 +14,7 @@ import {
 } from '../upgrades/plan.ts'
 import { adapterIssuesFooter } from '../upgrades/footer.ts'
 import { assertRegistrySelection, errorText } from '../upgrades/registry.ts'
+import { confirmDowngrade, downgradeCommand, downgradeDetail } from '../upgrades/downgrade.ts'
 import {
   checkReport,
   componentLabel,
@@ -30,10 +31,12 @@ import { overrideSource } from './registry-override.ts'
 import { parseFlags, type Flags } from './flags.ts'
 import { isCompiled } from '../self.ts'
 
-const UPGRADE_USAGE = 'clara upgrade [--registry <id>] [--json] [--no-restart]'
+const UPGRADE_USAGE =
+  'clara upgrade [--registry <id>] [--allow-downgrade] [--yes] [--json] [--no-restart]'
 const INTERFACE_USAGE: Record<InterfaceKind, string> = {
-  desktop: 'clara interfaces desktop upgrade [--registry <id>] [--base-url <url>] [--json]',
-  tui: 'clara interfaces tui upgrade [--registry <id>] [--base-url <url>] [--json]',
+  desktop:
+    'clara interfaces desktop upgrade [--registry <id>] [--base-url <url>] [--allow-downgrade] [--yes] [--json]',
+  tui: 'clara interfaces tui upgrade [--registry <id>] [--base-url <url>] [--allow-downgrade] [--yes] [--json]',
 }
 
 /** `clara update` checks installed core, interfaces, and adapters without installing. */
@@ -79,11 +82,15 @@ export async function runUpdateCommand(args: readonly string[]): Promise<number>
       ])
     )
   }
+  const downgrades = plan.entries.filter((entry) => entry.downgrade && !entry.error)
   for (const entry of plan.entries) {
     if (entry.note && !entry.error) console.log(warn(`${componentLabel(entry)}: ${entry.note}`))
   }
+  for (const entry of downgrades) {
+    console.log(warn(downgradeDetail(entry, downgradeCommand('clara upgrade', registryId))))
+  }
   for (const entry of errors) console.error(failure(`${componentLabel(entry)}: ${entry.error}`))
-  if (upgradable.length === 0 && errors.length === 0) {
+  if (upgradable.length === 0 && downgrades.length === 0 && errors.length === 0) {
     console.log(success('All up to date.'))
   } else if (upgradable.length > 0) {
     const suffix = registryId ? ` --registry ${registryId}` : ''
@@ -117,12 +124,14 @@ export async function runUpgradeCommand(args: readonly string[]): Promise<number
   }
   rejectUnsupported(
     parsed,
-    ['json', 'no-restart', 'rollback', 'force'],
+    ['json', 'no-restart', 'rollback', 'force', 'allow-downgrade', 'yes'],
     ['registry', 'file', 'version']
   )
   const json = parsed.flags.has('json')
   const noRestart = parsed.flags.has('no-restart')
   const force = parsed.flags.has('force')
+  const allowDowngrade = parsed.flags.has('allow-downgrade')
+  const yes = parsed.flags.has('yes')
   const rollbackMode = parsed.flags.has('rollback')
   const file = parsed.options.get('file')
   const version = parsed.options.get('version')
@@ -203,15 +212,63 @@ export async function runUpgradeCommand(args: readonly string[]): Promise<number
     return 1
   }
 
+  const pendingDowngrades = allowDowngrade
+    ? plan.entries.filter((entry) => entry.downgrade && !entry.available && !entry.error)
+    : []
+  if (pendingDowngrades.length > 0) {
+    const explanation = pendingDowngrades.map(
+      (entry) =>
+        `${componentLabel(entry)} will be downgraded from ${entry.installed} to ` +
+        `${entry.latest ?? 'unknown'}${entry.source ? ` (${entry.source})` : ''}.`
+    )
+    const decision = await confirmDowngrade({
+      json,
+      yes,
+      explanation,
+      prompt:
+        `Replace ${pendingDowngrades.length} installed component` +
+        `${pendingDowngrades.length === 1 ? '' : 's'} with an older version?`,
+    })
+    if (!decision.confirmed) {
+      if ('cancelled' in decision) {
+        console.log(warn('Downgrade cancelled; nothing was changed.'))
+        return 1
+      }
+      if (json) {
+        console.log(
+          JSON.stringify(
+            {
+              schemaVersion: 1,
+              status: 'confirmation-required',
+              error: decision.error,
+              downgrades: pendingDowngrades.map(publicCheck),
+            },
+            null,
+            2
+          )
+        )
+      } else {
+        console.error(failure(decision.error))
+      }
+      return 1
+    }
+  }
+
   const noJson = !json
   const wasRunning = Boolean(liveState(paths))
   const reports: UpgradeReport[] = []
   let failed = false
   for (const entry of plan.entries) {
-    if (!entry.available) {
+    if (!entry.available && !(allowDowngrade && entry.downgrade && !entry.error)) {
       if (entry.error) {
         reports.push({ ...publicCheck(entry), status: 'failed' })
         failed = true
+      } else if (entry.downgrade) {
+        reports.push({
+          ...publicCheck(entry),
+          status: 'skipped',
+          note: downgradeDetail(entry, downgradeCommand('clara upgrade', registryId)),
+        })
       } else if (entry.note) {
         reports.push({ ...publicCheck(entry), status: 'skipped' })
       } else {
@@ -252,7 +309,10 @@ export async function runUpgradeCommand(args: readonly string[]): Promise<number
 
   const attempted = reports.some(
     (report) =>
-      report.status === 'upgraded' || report.status === 'failed' || report.status === 'skipped'
+      report.status === 'upgraded' ||
+      report.status === 'downgraded' ||
+      report.status === 'failed' ||
+      report.status === 'skipped'
   )
   for (const report of reports) {
     if (report.note && report.status === 'skipped') {
@@ -271,6 +331,7 @@ export async function runUpgradeCommand(args: readonly string[]): Promise<number
           header: 'STATUS',
           value: (row) => {
             if (row.status === 'upgraded') return green('upgraded')
+            if (row.status === 'downgraded') return yellow('downgraded')
             if (row.status === 'skipped') return warn('skipped')
             if (row.status === 'failed') return row.error ? red(row.error) : red('failed')
             return dim('up to date')
@@ -330,7 +391,9 @@ async function applyEntry(
       )
     }
     const spinner = context.noJson
-      ? startSpinner(`Downloading Clara ${entry.latest ?? ''}`.trim())
+      ? startSpinner(
+          `${entry.downgrade ? 'Downloading older' : 'Downloading'} Clara ${entry.latest ?? ''}`.trim()
+        )
       : undefined
     try {
       const result = await applyCoreEntry(entry, {
@@ -351,7 +414,11 @@ async function applyEntry(
             }
           : {}),
       })
-      spinner?.succeed(`Installed Clara ${result.result.version}.`)
+      spinner?.succeed(
+        entry.downgrade
+          ? `Downgraded Clara to ${result.result.version}.`
+          : `Installed Clara ${result.result.version}.`
+      )
       return result.report
     } catch (cause) {
       spinner?.fail(`Clara did not upgrade: ${errorText(cause)}`)
@@ -361,7 +428,9 @@ async function applyEntry(
   if (entry.kind === 'interface') {
     const label = entry.name === 'desktop' ? 'Clara Desktop' : 'Clara Terminal'
     const spinner = context.noJson
-      ? startSpinner(`Upgrading ${label} ${entry.installed} -> ${entry.latest ?? ''}`.trim())
+      ? startSpinner(
+          `${entry.downgrade ? 'Downgrading' : 'Upgrading'} ${label} ${entry.installed} -> ${entry.latest ?? ''}`.trim()
+        )
       : undefined
     try {
       const result = await applyInterfaceEntry(entry, {
@@ -379,14 +448,24 @@ async function applyEntry(
             }
           : {}),
       })
-      spinner?.succeed(`Upgraded ${label} to ${result.version}.`)
+      spinner?.succeed(
+        result.report.status === 'downgraded'
+          ? `Downgraded ${label} to ${result.version}.`
+          : `Upgraded ${label} to ${result.version}.`
+      )
       return result.report
     } catch (cause) {
       spinner?.fail(`${label} did not upgrade: ${errorText(cause)}`)
       throw cause
     }
   }
-  const spinner = context.noJson ? startSpinner(`Upgrading the ${entry.name} adapter`) : undefined
+  const spinner = context.noJson
+    ? startSpinner(
+        entry.downgrade
+          ? `Downgrading the ${entry.name} adapter to ${entry.latest ?? 'an older version'}`
+          : `Upgrading the ${entry.name} adapter`
+      )
+    : undefined
   try {
     const report = await applyAdapterEntry(entry, {
       paths: context.paths,
@@ -402,7 +481,11 @@ async function applyEntry(
           }
         : {}),
     })
-    spinner?.succeed(`Upgraded the ${entry.name} adapter to ${report.to ?? entry.latest}.`)
+    spinner?.succeed(
+      report.status === 'downgraded'
+        ? `Downgraded the ${entry.name} adapter to ${report.to ?? entry.latest}.`
+        : `Upgraded the ${entry.name} adapter to ${report.to ?? entry.latest}.`
+    )
     return report
   } catch (cause) {
     spinner?.fail(`The ${entry.name} adapter did not upgrade: ${errorText(cause)}`)
@@ -451,8 +534,10 @@ export async function runInterfaceUpgrade(kind: InterfaceKind, parsed: Flags): P
       'upgrade installs the latest published version; use install --version to pin one.'
     )
   }
-  rejectUnsupported(parsed, ['json'], ['registry', 'base-url', 'bin-dir'])
+  rejectUnsupported(parsed, ['json', 'allow-downgrade', 'yes'], ['registry', 'base-url', 'bin-dir'])
   const json = parsed.flags.has('json')
+  const allowDowngrade = parsed.flags.has('allow-downgrade')
+  const yes = parsed.flags.has('yes')
   const registryId = parsed.options.get('registry')
   const baseUrl = parsed.options.get('base-url')
   const label = kind === 'desktop' ? 'Clara Desktop' : 'Clara Terminal'
@@ -489,7 +574,59 @@ export async function runInterfaceUpgrade(kind: InterfaceKind, parsed: Flags): P
     else console.error(failure(`${label}: ${entry.error}`))
     return 1
   }
-  if (!entry.available) {
+  if (entry.downgrade) {
+    const command =
+      downgradeCommand(`clara interfaces ${kind} upgrade`, registryId) +
+      (baseUrl ? ` --base-url ${baseUrl}` : '')
+    const detail = downgradeDetail(entry, command)
+    if (!allowDowngrade) {
+      if (json) {
+        console.log(
+          JSON.stringify(
+            { schemaVersion: 1, ...publicCheck(entry), status: 'skipped', note: detail },
+            null,
+            2
+          )
+        )
+      } else {
+        console.log(warn(detail))
+      }
+      return 0
+    }
+    const decision = await confirmDowngrade({
+      json,
+      yes,
+      explanation: [
+        `${label} will be downgraded from ${entry.installed} to ` +
+          `${entry.latest ?? 'unknown'}${entry.source ? ` (${entry.source})` : ''}.`,
+      ],
+      prompt: `Replace ${label} ${entry.installed} with older ${entry.latest}?`,
+    })
+    if (!decision.confirmed) {
+      if ('cancelled' in decision) {
+        console.log(warn('Downgrade cancelled; nothing was changed.'))
+        return 1
+      }
+      if (json) {
+        console.log(
+          JSON.stringify(
+            {
+              schemaVersion: 1,
+              status: 'confirmation-required',
+              error: decision.error,
+              downgrades: [publicCheck(entry)],
+            },
+            null,
+            2
+          )
+        )
+      } else {
+        console.error(failure(decision.error))
+      }
+      return 1
+    }
+  }
+  if (!entry.available && !entry.downgrade) {
     if (json) {
       console.log(
         JSON.stringify({ schemaVersion: 1, ...publicCheck(entry), status: 'up-to-date' }, null, 2)
@@ -501,7 +638,9 @@ export async function runInterfaceUpgrade(kind: InterfaceKind, parsed: Flags): P
   }
   const spinner = json
     ? undefined
-    : startSpinner(`Upgrading ${label} ${entry.installed} -> ${entry.latest}`)
+    : startSpinner(
+        `${entry.downgrade ? 'Downgrading' : 'Upgrading'} ${label} ${entry.installed} -> ${entry.latest}`
+      )
   try {
     const result = await applyInterfaceEntry(entry, {
       paths,
@@ -523,7 +662,11 @@ export async function runInterfaceUpgrade(kind: InterfaceKind, parsed: Flags): P
         JSON.stringify({ schemaVersion: 1, ...result.report, path: result.path }, null, 2)
       )
     } else {
-      spinner?.succeed(`Upgraded ${label} to ${result.version}.`)
+      spinner?.succeed(
+        result.report.status === 'downgraded'
+          ? `Downgraded ${label} to ${result.version}.`
+          : `Upgraded ${label} to ${result.version}.`
+      )
       console.log(dim(`  ${result.path}`))
     }
     return 0

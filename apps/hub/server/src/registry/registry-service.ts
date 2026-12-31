@@ -12,6 +12,7 @@ import {
   REGISTRY_SOURCE_ID_PATTERN,
   RegistrySourceAdmin,
   RegistrySet,
+  latestCandidate,
   resolveDownloadUrl,
   type RegistryCandidate,
   type RegistryCatalogEntry,
@@ -172,27 +173,14 @@ export class RegistryService {
     }
   }
 
-  /** The install manifest for one chosen source, or the winning candidate. */
+  /** The install manifest for one chosen source, or the priority winner. */
   async resolveAdapter(
     kind: string,
     registryId?: string,
     force = false
   ): Promise<ResolvedAdapterInstall> {
     const state = await this.admin.session(force)
-    let resolution: RegistryResolution
-    try {
-      resolution = await state.set.resolve({
-        provider: 'clara',
-        section: 'adapters',
-        product: kind,
-      })
-    } catch (cause) {
-      throw new PanelControlError(
-        404,
-        'adapter_release_missing',
-        `No adapter release is published for ${kind}: ${errorMessage(cause)}`
-      )
-    }
+    const resolution = await this.adapterResolution(state, kind)
     const candidate = registryId
       ? resolution.candidates.find((entry) => entry.source === validateSourceId(registryId))
       : resolution.candidate
@@ -212,6 +200,47 @@ export class RegistryService {
           : `No adapter release is published for ${kind}.`
       )
     }
+    return this.buildResolvedAdapter(kind, candidate)
+  }
+
+  /**
+   * The newest adapter release across active enabled, trusted sources. Used
+   * by self-update so a newer release on a lower-priority source still wins.
+   */
+  async resolveLatestAdapter(kind: string, force = false): Promise<ResolvedAdapterInstall> {
+    const state = await this.admin.session(force)
+    const resolution = await this.adapterResolution(state, kind)
+    const candidate = latestCandidate(resolution.candidates)
+    if (!candidate) {
+      throw new PanelControlError(
+        404,
+        'adapter_release_missing',
+        `No adapter release is published for ${kind}.`
+      )
+    }
+    return this.buildResolvedAdapter(kind, candidate)
+  }
+
+  private async adapterResolution(
+    state: RegistryAdminSession,
+    kind: string
+  ): Promise<RegistryResolution> {
+    try {
+      return await state.set.resolve({
+        provider: 'clara',
+        section: 'adapters',
+        product: kind,
+      })
+    } catch (cause) {
+      throw new PanelControlError(
+        404,
+        'adapter_release_missing',
+        `No adapter release is published for ${kind}: ${errorMessage(cause)}`
+      )
+    }
+  }
+
+  private buildResolvedAdapter(kind: string, candidate: RegistryCandidate): ResolvedAdapterInstall {
     try {
       return resolvedAdapter(kind, candidate)
     } catch (cause) {

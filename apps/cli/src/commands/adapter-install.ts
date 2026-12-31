@@ -1,9 +1,11 @@
 import { detectAdapterTarget, isAdapterTarget, type AdapterTarget } from '@clara/adapter-artifact'
 import { ADAPTER_KINDS, type AdapterKind } from '../adapters/registry.ts'
 import {
+  checkAdapterUpgrade,
   installAdapter,
   removeAdapter,
   upgradeAdapter,
+  type AdapterUpgradeCheck,
   type InstallDeps,
   type UpgradeReport,
 } from '../adapters/install.ts'
@@ -22,8 +24,9 @@ import { requireHubClient } from '../hub/api.ts'
 import { adapterInstallGuard, pairingGuard } from './role-guard.ts'
 import { adapterIssuesFooter } from '../upgrades/footer.ts'
 import { assertRegistrySelection } from '../upgrades/registry.ts'
-import { dim, green } from '../ui/color.ts'
-import { formatBytes, muted, success, warn } from '../ui/index.ts'
+import { confirmDowngrade, downgradeCommand } from '../upgrades/downgrade.ts'
+import { dim, green, yellow } from '../ui/color.ts'
+import { failure, formatBytes, muted, success, warn } from '../ui/index.ts'
 import { startSpinner, type Spinner } from '../ui/spinner.ts'
 import { renderTable } from '../ui/table.ts'
 import {
@@ -120,6 +123,8 @@ export async function runAdapterInstall(args: readonly string[]): Promise<number
 export async function runAdapterUpgrade(args: readonly string[]): Promise<number> {
   const parsed = parseAdapterArgs(args)
   const json = parsed.flags.has('--json')
+  const allowDowngrade = parsed.flags.has('--allow-downgrade')
+  const yes = parsed.flags.has('--yes')
   if (parsed.options.has('--registry')) {
     assertRegistrySelection(parsed.options.get('--registry'))
   }
@@ -138,6 +143,66 @@ export async function runAdapterUpgrade(args: readonly string[]): Promise<number
   if (requestedTarget && !isAdapterTarget(requestedTarget)) {
     throw new Error(`--target must be a platform target such as linux-x64, not ${requestedTarget}`)
   }
+  const registryId = parsed.options.get('--registry')
+  if (allowDowngrade) {
+    const preflightDeps = installDeps(paths, undefined, json)
+    const downgrades: AdapterUpgradeCheck[] = []
+    for (const kind of requested) {
+      try {
+        const check = await checkAdapterUpgrade(kind, preflightDeps, {
+          ...(requestedTarget ? { target: requestedTarget as AdapterTarget } : {}),
+          ...(registryId ? { registryId } : {}),
+        })
+        if (check.downgrade) downgrades.push(check)
+      } catch {
+        // The upgrade loop reports lookup errors in the normal report shape.
+      }
+    }
+    if (downgrades.length > 0) {
+      const decision = await confirmDowngrade({
+        json,
+        yes,
+        explanation: downgrades.map(
+          (check) =>
+            `The ${check.kind} adapter will be downgraded from ${check.installed} to ` +
+            `${check.latest ?? 'unknown'}${check.source ? ` (${check.source})` : ''}.`
+        ),
+        prompt:
+          `Replace ${downgrades.length} adapter${downgrades.length === 1 ? '' : 's'} ` +
+          'with an older version?',
+      })
+      if (!decision.confirmed) {
+        if ('cancelled' in decision) {
+          console.log(warn('Downgrade cancelled; nothing was changed.'))
+          return 1
+        }
+        if (json) {
+          console.log(
+            JSON.stringify(
+              {
+                schemaVersion: 1,
+                status: 'confirmation-required',
+                error: decision.error,
+                downgrades: downgrades.map((check) => ({
+                  kind: check.kind,
+                  installed: check.installed,
+                  ...(check.latest !== undefined ? { latest: check.latest } : {}),
+                  ...(check.source !== undefined ? { source: check.source } : {}),
+                  ...(check.sourceUrl !== undefined ? { sourceUrl: check.sourceUrl } : {}),
+                  downgrade: true,
+                })),
+              },
+              null,
+              2
+            )
+          )
+        } else {
+          console.error(failure(decision.error))
+        }
+        return 1
+      }
+    }
+  }
   const spinner =
     json || !process.stdout.isTTY ? undefined : startSpinner('Checking adapter releases')
   const deps = installDeps(paths, spinner, json)
@@ -148,9 +213,8 @@ export async function runAdapterUpgrade(args: readonly string[]): Promise<number
       const report = await upgradeAdapter(kind, deps, {
         start: !parsed.flags.has('--no-start'),
         ...(requestedTarget ? { target: requestedTarget as AdapterTarget } : {}),
-        ...(parsed.options.has('--registry')
-          ? { registryId: parsed.options.get('--registry')! }
-          : {}),
+        ...(registryId ? { registryId } : {}),
+        ...(allowDowngrade ? { allowDowngrade: true } : {}),
       })
       reports.push(report)
       if (report.changed) spinner?.update(`${kind} ${report.from} -> ${report.to}`)
@@ -173,20 +237,35 @@ export async function runAdapterUpgrade(args: readonly string[]): Promise<number
           value: (row) =>
             row.error
               ? warn(row.error)
-              : row.changed
-                ? green('upgraded')
-                : row.reinstalled
-                  ? green('reinstalled')
-                  : dim('up to date'),
+              : row.downgraded
+                ? yellow('downgraded')
+                : row.skipped
+                  ? warn('skipped')
+                  : row.changed
+                    ? green('upgraded')
+                    : row.reinstalled
+                      ? green('reinstalled')
+                      : dim('up to date'),
         },
       ])
     )
+    for (const report of reports) {
+      if (report.skipped) {
+        console.log(
+          warn(
+            report.note ??
+              `The ${report.kind} adapter has an older active registry candidate. ` +
+                `Run \`${downgradeCommand(`clara adapters upgrade ${report.kind}`, registryId)}\` to replace it.`
+          )
+        )
+      }
+    }
     const footer = adapterIssuesFooter(reports, paths)
     if (footer) console.log(`\n${footer}`)
   }
   if (!parsed.flags.has('--no-start')) {
     for (const report of reports) {
-      if (!report.error) setAdapterIntent(paths, report.kind, true)
+      if (!report.error && !report.skipped) setAdapterIntent(paths, report.kind, true)
     }
   }
   return reports.every((report) => !report.error) ? 0 : 1
