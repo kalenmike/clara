@@ -33,8 +33,9 @@ counts sit on a second line under the text. Prompts and replies
 render as Markdown, and single line breaks in prompts are preserved.
 Links open in a new tab in your browser, and in your default browser in Clara
 Desktop. Hover a link to see its full destination in a tooltip.
-Wide tables scroll horizontally inside the message instead of squeezing their
-columns.
+Tables fill the message width: columns expand to fit their content and wrap
+once the table reaches the edge of the message, and only content that cannot
+shrink scrolls horizontally.
 Older messages start collapsed so the newest reply is visible. A chat opens at
 its newest output and stays where you leave it while you read. New output does
 not move the view; sending a prompt or using the message arrows brings you back.
