@@ -115,13 +115,62 @@ function parseInstalledTool(result, fallbackLabel) {
   }
 }
 
-async function collectClara(run) {
-  const [versionResult, servicesResult, desktopResult, tuiResult] = await Promise.all([
-    run('clara', ['version'], 5_000),
-    run('clara', ['services', 'status', '--json'], 10_000),
-    run('clara', ['interfaces', 'desktop', 'status', '--json'], 8_000),
-    run('clara', ['interfaces', 'tui', 'status', '--json'], 8_000),
-  ])
+function adapterLabel(kind, localVersions = []) {
+  const local = localVersions.find((entry) => entry.id === kind)
+  if (local && typeof local.label === 'string' && local.label) return local.label
+  return `${kind.charAt(0).toUpperCase()}${kind.slice(1)} adapter`
+}
+
+function collectInstalledAdapters(adaptersResult, localVersions, claraInstalled) {
+  if (!claraInstalled) return []
+  const localAdapters = localVersions.filter((entry) => entry.adapter === true)
+  const report = adaptersResult.ok ? extractJson(adaptersResult.output) : null
+  if (!report || !Array.isArray(report.adapters)) {
+    const error = failureMessage(adaptersResult, 'Could not read installed adapters.')
+    return localAdapters.map((entry) => ({
+      id: entry.id,
+      label: entry.label,
+      error,
+    }))
+  }
+
+  const installed = []
+  const seen = new Set()
+  for (const entry of report.adapters) {
+    if (!entry || typeof entry !== 'object') continue
+    const kind = typeof entry.kind === 'string' ? entry.kind.trim() : ''
+    if (!kind || seen.has(kind)) continue
+    seen.add(kind)
+    const path =
+      typeof entry.path === 'string' && entry.path
+        ? entry.path
+        : entry.container && typeof entry.container.name === 'string'
+          ? `container ${entry.container.name}`
+          : undefined
+    installed.push({
+      id: kind,
+      label: adapterLabel(kind, localVersions),
+      installed: true,
+      ...(typeof entry.version === 'string' && entry.version ? { version: entry.version } : {}),
+      ...(path ? { path } : {}),
+    })
+  }
+  for (const entry of localAdapters) {
+    if (seen.has(entry.id)) continue
+    installed.push({ id: entry.id, label: entry.label, installed: false })
+  }
+  return installed
+}
+
+async function collectClara(run, localVersions = []) {
+  const [versionResult, servicesResult, desktopResult, tuiResult, adaptersResult] =
+    await Promise.all([
+      run('clara', ['version'], 5_000),
+      run('clara', ['services', 'status', '--json'], 10_000),
+      run('clara', ['interfaces', 'desktop', 'status', '--json'], 8_000),
+      run('clara', ['interfaces', 'tui', 'status', '--json'], 8_000),
+      run('clara', ['adapters', 'list', '--json'], 10_000),
+    ])
 
   const installed = versionResult.ok
   const version = installed ? firstLine(versionResult.output) : undefined
@@ -139,6 +188,7 @@ async function collectClara(run) {
     },
     { id: 'desktop', label: 'Desktop', ...parseInstalledTool(desktopResult, 'desktop') },
     { id: 'tui', label: 'TUI', ...parseInstalledTool(tuiResult, 'TUI') },
+    ...collectInstalledAdapters(adaptersResult, localVersions, installed),
   ]
 
   const services = Array.isArray(servicesReport?.services)
@@ -184,15 +234,22 @@ async function collectClara(run) {
 function collectLocalVersions(root) {
   const versions = []
   for (const source of LOCAL_VERSION_SOURCES) {
+    const adapter = source.path.startsWith('apps/adapters/')
     try {
       const manifest = JSON.parse(readFileSync(join(root, source.path), 'utf8'))
       versions.push({
         id: source.id,
         label: source.label,
+        ...(adapter ? { adapter: true } : {}),
         version: typeof manifest.version === 'string' ? manifest.version : 'unknown',
       })
     } catch {
-      versions.push({ id: source.id, label: source.label, version: 'unavailable' })
+      versions.push({
+        id: source.id,
+        label: source.label,
+        ...(adapter ? { adapter: true } : {}),
+        version: 'unavailable',
+      })
     }
   }
   return versions
@@ -328,9 +385,10 @@ export async function collectState({
       maxBytes: 128 * 1024,
     })
 
+  const localVersions = collectLocalVersions(resolvedRoot)
   const [checkout, claraState, registry] = await Promise.all([
     collectCheckout(resolvedRoot, run),
-    collectClara(run),
+    collectClara(run, localVersions),
     registrySnapshot ?? Promise.resolve(null),
   ])
 
@@ -341,7 +399,7 @@ export async function collectState({
     checkout,
     clara: claraState.clara,
     versions: {
-      local: collectLocalVersions(resolvedRoot),
+      local: localVersions,
       installed: claraState.installedTools,
     },
     releases: publicReleaseSnapshot(releaseSnapshot),

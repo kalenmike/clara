@@ -20,6 +20,7 @@ import {
   stoppedStates,
   stoppingStates,
   str,
+  urlTextNode,
 } from './ui.js'
 
 const routineControlReasons = new Set([
@@ -396,7 +397,7 @@ export function createActions(ctx) {
         h(
           'pre',
           { class: 'output command-output', tabindex: '0' },
-          hasText(preview.command) ? preview.command : 'No command reported.'
+          urlTextNode(hasText(preview.command) ? preview.command : 'No command reported.')
         )
       )
     )
@@ -413,7 +414,11 @@ export function createActions(ctx) {
           'div',
           { class: 'preview-block' },
           h('span', { class: 'field-label' }, `Dry-run output${exitNote}`),
-          h('pre', { class: 'output modal-output', tabindex: '0' }, outputText || '(No output.)')
+          h(
+            'pre',
+            { class: 'output modal-output', tabindex: '0' },
+            urlTextNode(outputText || '(No output.)')
+          )
         )
       )
     }

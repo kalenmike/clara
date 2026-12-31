@@ -20,6 +20,7 @@ import { PreviewError, PreviewStore, publicPreview } from './previews.mjs'
 import { commandDisplay, runCaptured } from './process.mjs'
 import { DevRegistryService, RegistryError } from './registry.mjs'
 import { ReleaseCache, collectState } from './state.mjs'
+import { TerminalOpenError, openTerminal } from './terminal.mjs'
 
 const DEFAULT_PORT = 5180
 const DEFAULT_REFRESH_MS = 4_000
@@ -225,6 +226,7 @@ export function createDevConsoleServer({
   registry,
   releaseCache,
   previews,
+  openTerminalImpl = openTerminal,
   logger = console,
 }) {
   if (host !== '127.0.0.1') {
@@ -490,6 +492,24 @@ export function createDevConsoleServer({
     if (method === 'GET' && path === '/api/state') {
       const snapshot = await refreshState({ broadcast: false })
       sendJson(response, 200, snapshot)
+      return
+    }
+
+    if (method === 'POST' && path === '/api/terminal/open') {
+      try {
+        const result = await openTerminalImpl({
+          root: resolvedRoot,
+          env,
+          platform,
+          spawnImpl,
+        })
+        sendJson(response, 200, { opened: true, ...result })
+      } catch (error) {
+        if (error instanceof TerminalOpenError) {
+          throw new HttpError(503, 'terminal_unavailable', error.message)
+        }
+        throw error
+      }
       return
     }
 

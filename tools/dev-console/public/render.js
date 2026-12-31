@@ -30,6 +30,7 @@ import {
   statusBadge,
   str,
   skeleton,
+  urlTextNode,
 } from './ui.js'
 
 export function createRenderer(ctx) {
@@ -637,7 +638,7 @@ export function createRenderer(ctx) {
       h(
         'pre',
         { class: 'output', tabindex: '0', 'aria-label': 'Recent dev registry logs' },
-        logLines.length ? logLines.join('\n') : 'No log output yet.'
+        logLines.length ? urlTextNode(logLines.join('\n')) : 'No log output yet.'
       )
     )
     logs.addEventListener('toggle', () => {
@@ -654,9 +655,9 @@ export function createRenderer(ctx) {
     return !coreVersionIds.includes(id) && (id.includes('adapter') || label.includes('adapter'))
   }
 
-  function installedVersionCell(local, installed, { tracked = true } = {}) {
+  function installedVersionCell(local, installed) {
     if (!installed) {
-      return h('span', { class: 'muted' }, tracked ? 'Unknown' : 'Not tracked')
+      return h('span', { class: 'muted' }, 'Unknown')
     }
     const stack = h('div', { class: 'cell-stack' })
     const path = hasText(installed.path)
@@ -780,7 +781,7 @@ export function createRenderer(ctx) {
       adapterRows.push([
         h('span', { class: 'version-name' }, name),
         localNode,
-        installedVersionCell(local, inst, { tracked: false }),
+        installedVersionCell(local, inst),
       ])
     }
     for (const [id, item] of localById)
@@ -1289,7 +1290,7 @@ export function createRenderer(ctx) {
           'details',
           { class: 'banner-details' },
           h('summary', null, 'Show output'),
-          h('pre', { class: 'output', tabindex: '0' }, app.catalogError.output)
+          h('pre', { class: 'output', tabindex: '0' }, urlTextNode(app.catalogError.output))
         )
       )
     }
