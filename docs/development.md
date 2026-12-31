@@ -49,10 +49,13 @@ first. Builds and checks can be cancelled; publishing and install actions
 cannot.
 
 Only one changing finite action runs at a time; long-lived servers do not hold
-the lock. The console owns only the dev registry process it starts, detects a
-registry started elsewhere as external, and stops its managed registry when
-the console exits. It does not adopt or kill other checkout dev servers. State
-refreshes live over SSE, release status is cached and refreshed separately, and
+the lock. **Rebuild & serve** runs the dev-store rebuild as a tailed job in the
+activity bar, then starts the console-managed registry automatically when the
+build succeeds; a failed or cancelled build starts no server. The console owns
+only the dev registry process it starts, detects a registry started elsewhere
+as external, and stops its managed registry when the console exits. It does not
+adopt or kill other checkout dev servers. State refreshes live over SSE, release
+status is cached and refreshed separately, and
 a failed source is shown without hiding the rest. The server binds only to
 loopback, checks `Host` and `Origin`, and requires a per-launch token for
 authenticated API requests.

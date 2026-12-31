@@ -8,7 +8,7 @@ import { RegistryError } from '../src/registry.mjs'
 import { createDevConsoleServer } from '../src/server.mjs'
 import { commandDisplay } from '../src/process.mjs'
 import { TerminalOpenError } from '../src/terminal.mjs'
-import { fakeSpawn } from './helpers.mjs'
+import { fakeSpawn, waitFor } from './helpers.mjs'
 
 const servers = []
 const tempDirs = []
@@ -466,6 +466,212 @@ describe('dev console HTTP surface', () => {
     const body = await response.json()
     expect(body.error.code).toBe('preview_failed')
     expect(body.error.output).toContain('working tree is dirty')
+  })
+
+  it('runs rebuild and serve as a job, then starts the managed registry', async () => {
+    const harness = makeHarness()
+    const { console: entry } = await startServer(harness)
+    const previewResponse = await api(entry, '/api/actions/registry.startBuild/preview', {
+      method: 'POST',
+      body: { params: {} },
+    })
+    expect(previewResponse.status).toBe(200)
+    const preview = await previewResponse.json()
+    expect(preview).toMatchObject({
+      command: 'pnpm task release test all',
+      followUpCommand: 'pnpm task registry',
+    })
+    expect(preview.effects).toContain('as a job')
+
+    const run = await api(entry, '/api/actions/registry.startBuild/run', {
+      method: 'POST',
+      body: { params: {}, previewID: preview.previewID },
+    })
+    expect(run.status).toBe(202)
+    const started = await run.json()
+    expect(started).toMatchObject({
+      kind: 'job',
+      job: {
+        actionID: 'registry.startBuild',
+        status: 'running',
+        cancellable: true,
+        command: 'pnpm task release test all',
+      },
+    })
+    expect(harness.registryStartCalls).toHaveLength(0)
+
+    harness.runner.finishActive('succeeded', 'built\n')
+    await waitFor(() => harness.registryStartCalls.length === 1)
+    expect(harness.registryStartCalls[0]).toMatchObject({
+      command: 'pnpm',
+      args: ['task', 'registry'],
+    })
+    await waitFor(async () => {
+      const response = await api(entry, '/api/state')
+      const state = await response.json()
+      return state.registry.managed ? state : null
+    })
+  })
+
+  it('does not start the registry when the rebuild fails or is cancelled', async () => {
+    const failedHarness = makeHarness()
+    const { console: failedEntry } = await startServer(failedHarness)
+    const failedPreviewResponse = await api(
+      failedEntry,
+      '/api/actions/registry.startBuild/preview',
+      { method: 'POST', body: { params: {} } }
+    )
+    const failedPreview = await failedPreviewResponse.json()
+    const failedRun = await api(failedEntry, '/api/actions/registry.startBuild/run', {
+      method: 'POST',
+      body: { params: {}, previewID: failedPreview.previewID },
+    })
+    expect(failedRun.status).toBe(202)
+    failedHarness.runner.finishActive('failed', 'build failed\n')
+    expect(failedHarness.registryStartCalls).toHaveLength(0)
+    expect(
+      (
+        await api(failedEntry, '/api/actions/check.typecheck/run', {
+          method: 'POST',
+          body: { params: {} },
+        })
+      ).status
+    ).toBe(202)
+
+    const cancelledHarness = makeHarness()
+    const { console: cancelledEntry } = await startServer(cancelledHarness)
+    const cancelledPreviewResponse = await api(
+      cancelledEntry,
+      '/api/actions/registry.startBuild/preview',
+      { method: 'POST', body: { params: {} } }
+    )
+    const cancelledPreview = await cancelledPreviewResponse.json()
+    const cancelledRun = await api(cancelledEntry, '/api/actions/registry.startBuild/run', {
+      method: 'POST',
+      body: { params: {}, previewID: cancelledPreview.previewID },
+    })
+    expect(cancelledRun.status).toBe(202)
+    const job = await cancelledRun.json()
+    const cancel = await api(cancelledEntry, `/api/jobs/${job.job.id}/cancel`, {
+      method: 'POST',
+    })
+    expect(cancel.status).toBe(200)
+    expect(cancelledHarness.registryStartCalls).toHaveLength(0)
+    expect(
+      (
+        await api(cancelledEntry, '/api/actions/check.typecheck/run', {
+          method: 'POST',
+          body: { params: {} },
+        })
+      ).status
+    ).toBe(202)
+  })
+
+  it('broadcasts a notice when the follow-up registry start fails', async () => {
+    const harness = makeHarness()
+    harness.registry.start = async () => {
+      throw new RegistryError('No registry config exists.', 'registry_config')
+    }
+    const { console: entry } = await startServer(harness)
+    const controller = new AbortController()
+    const stream = await fetch(`${entry.url}/api/events?token=${entry.token}`, {
+      signal: controller.signal,
+    })
+    const reader = stream.body.getReader()
+    try {
+      const previewResponse = await api(entry, '/api/actions/registry.startBuild/preview', {
+        method: 'POST',
+        body: { params: {} },
+      })
+      const preview = await previewResponse.json()
+      const run = await api(entry, '/api/actions/registry.startBuild/run', {
+        method: 'POST',
+        body: { params: {}, previewID: preview.previewID },
+      })
+      expect(run.status).toBe(202)
+      harness.runner.finishActive('succeeded')
+
+      let text = ''
+      while (!text.includes('event: notice')) {
+        const { value, done } = await reader.read()
+        if (done) break
+        text += Buffer.from(value).toString('utf8')
+      }
+      expect(text).toContain('event: notice')
+      expect(text).toContain('Could not start registry')
+      expect(text).toContain('No registry config exists.')
+    } finally {
+      controller.abort()
+    }
+
+    await waitFor(async () => {
+      const response = await api(entry, '/api/actions/check.typecheck/run', {
+        method: 'POST',
+        body: { params: {} },
+      })
+      return response.status === 202
+    })
+  })
+
+  it('keeps the action slot reserved while the rebuild hands off to the registry', async () => {
+    const harness = makeHarness()
+    let markStarted
+    const followUpStarted = new Promise((resolve) => {
+      markStarted = resolve
+    })
+    let release
+    const followUpGate = new Promise((resolve) => {
+      release = resolve
+    })
+    const originalStart = harness.registry.start.bind(harness.registry)
+    harness.registry.start = async (spec) => {
+      markStarted()
+      await followUpGate
+      return originalStart(spec)
+    }
+    const { console: entry } = await startServer(harness)
+    const previewResponse = await api(entry, '/api/actions/registry.startBuild/preview', {
+      method: 'POST',
+      body: { params: {} },
+    })
+    const preview = await previewResponse.json()
+    const run = await api(entry, '/api/actions/registry.startBuild/run', {
+      method: 'POST',
+      body: { params: {}, previewID: preview.previewID },
+    })
+    expect(run.status).toBe(202)
+    harness.runner.finishActive('succeeded')
+    await followUpStarted
+
+    const blockedRun = await api(entry, '/api/actions/check.typecheck/run', {
+      method: 'POST',
+      body: { params: {} },
+    })
+    expect(blockedRun.status).toBe(409)
+    expect((await blockedRun.json()).error.code).toBe('busy')
+    expect(
+      (
+        await api(entry, '/api/actions/check.all/preview', {
+          method: 'POST',
+          body: { params: {} },
+        })
+      ).status
+    ).toBe(409)
+
+    release()
+    await waitFor(() => harness.registryStartCalls.length === 1)
+    await waitFor(async () => {
+      const response = await api(entry, '/api/state')
+      return (await response.json()).registry.managed
+    })
+    expect(
+      (
+        await api(entry, '/api/actions/check.typecheck/run', {
+          method: 'POST',
+          body: { params: {} },
+        })
+      ).status
+    ).toBe(202)
   })
 
   it('starts and stops the managed registry without holding a job open', async () => {
