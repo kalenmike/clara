@@ -8,7 +8,7 @@ export type ThreadPage = ClaraThreadsResponse & {
 }
 
 /** Keyset position in the hub-saved stream, ordered by updated time then thread id. */
-export type SavedThreadCursor = {
+type SavedThreadCursor = {
   updatedAt: number
   threadID: string
 }
@@ -79,7 +79,7 @@ export function decodeMergedThreadCursor(
   }
 }
 
-export function encodeMergedThreadCursor(input: {
+function encodeMergedThreadCursor(input: {
   projects: Record<string, string | null>
   saved?: SavedThreadCursor | null
   seenLive?: readonly string[]
@@ -106,7 +106,7 @@ export function cursorForRecord(
 }
 
 /** Project each adapter record's cursor into the hub envelope shape. */
-export function projectCursorMap(
+function projectCursorMap(
   pages: ThreadPage[],
   direction: 'previous' | 'next'
 ): Record<string, string | null> {
@@ -117,7 +117,7 @@ export function projectCursorMap(
   return cursors
 }
 
-export function buildScopedThreadCursor(input: {
+function buildScopedThreadCursor(input: {
   pages: ThreadPage[]
   direction: 'previous' | 'next'
   saved?: { cursor: SavedThreadCursor | null; participated: boolean }

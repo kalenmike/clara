@@ -82,7 +82,7 @@ export type SavedThreadIndexOptions = {
   cursor?: SavedThreadCursor
 }
 
-export type SavedThreadIndexRow = {
+type SavedThreadIndexRow = {
   threadID: string
   title?: string
   harnessID?: string
