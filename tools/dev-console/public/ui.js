@@ -64,14 +64,14 @@ export const registryKeyByAction = {
   'registry.stop': 'stop',
 }
 
-export const dateTimeFormatter = new Intl.DateTimeFormat(undefined, {
+const dateTimeFormatter = new Intl.DateTimeFormat(undefined, {
   month: 'short',
   day: 'numeric',
   hour: '2-digit',
   minute: '2-digit',
   second: '2-digit',
 })
-export const clockFormatter = new Intl.DateTimeFormat(undefined, {
+const clockFormatter = new Intl.DateTimeFormat(undefined, {
   hour: '2-digit',
   minute: '2-digit',
   second: '2-digit',
@@ -149,7 +149,7 @@ export function formatDuration(ms) {
   return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`
 }
 
-export function safeHttpUrl(value) {
+function safeHttpUrl(value) {
   if (!hasText(value)) return null
   try {
     const url = new URL(value, window.location.href)
@@ -187,7 +187,7 @@ export function h(tag, attrs = null, ...children) {
   return node
 }
 
-export function appendChildren(node, children) {
+function appendChildren(node, children) {
   for (const child of children.flat(Infinity)) {
     if (child === null || child === undefined || child === false) continue
     node.append(child instanceof Node ? child : document.createTextNode(String(child)))
