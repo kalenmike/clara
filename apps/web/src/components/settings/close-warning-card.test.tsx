@@ -52,6 +52,10 @@ describe('CloseWarningCard', () => {
 
     expect(html).toContain('id="setting-close-warning"')
     expect(html).toContain('Closing with running threads')
+    expect(html).toContain(
+      'Choose what happens to running threads and background jobs when you close Clara.'
+    )
+    expect(html).toContain('When work is running')
     expect(html).toContain('Ask every time')
     expect(html).toContain('End all threads')
     expect(html).toContain('Leave running')

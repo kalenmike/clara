@@ -115,6 +115,18 @@ export class BackgroundWorkTracker {
     return result
   }
 
+  /** True while this visible background task is still tracked. */
+  has(threadId: string, taskID: string): boolean {
+    return this.tasks.get(threadId)?.get(taskID)?.visible === true
+  }
+
+  /** Mark a visible background task stopped and report it ended. */
+  stop(threadId: string, taskID: string): boolean {
+    if (!this.has(threadId, taskID)) return false
+    this.end(threadId, taskID, 'stopped')
+    return true
+  }
+
   /** The Claude Code process for the thread ended; its tasks ended with it. */
   endThread(threadId: string): void {
     const tasks = this.tasks.get(threadId)

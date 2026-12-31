@@ -541,6 +541,22 @@ export class ClaudeRuntime {
     return this.background.list()
   }
 
+  /**
+   * Request the harness stop one background task. The task stays listed until
+   * the stop succeeds, then ends immediately while the task event catches up.
+   */
+  async stopBackground(threadId: string, workId: string): Promise<{ stopped: boolean }> {
+    const live = this.sessions.get(threadId)
+    if (!live || !this.background.has(threadId, workId)) return { stopped: false }
+    try {
+      await live.session.stopTask(workId)
+    } catch {
+      return { stopped: false }
+    }
+    this.background.stop(threadId, workId)
+    return { stopped: true }
+  }
+
   inbox(threadId: string): ClaraThreadInboxInfo[] {
     return this.activeTurns.get(threadId)?.queue.map((entry) => entry.item) ?? []
   }

@@ -69,7 +69,7 @@ export function DesktopCloseCoordinator() {
   return (
     <CloseWarningDialog
       open
-      activeCount={state.activeCount}
+      initial={state.initial}
       remaining={state.remaining}
       dontAskAgain={state.dontAskAgain}
       automatic={state.automatic}
@@ -79,6 +79,7 @@ export function DesktopCloseCoordinator() {
       onCloseKeepingRunning={() => controllerRef.current?.closeKeepingRunning()}
       onTryAgain={() => void controllerRef.current?.endThreads()}
       onCloseAnyway={() => controllerRef.current?.closeAnyway()}
+      onCloseAdvisory={() => controllerRef.current?.closeAdvisory()}
       onCancel={() => controllerRef.current?.cancel()}
     />
   )

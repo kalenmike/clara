@@ -43,6 +43,7 @@ import {
   type ThreadArchiveDeps,
 } from '../../threads/archive.ts'
 import { publishThreadMetadata } from '../../threads/metadata-event.ts'
+import { forwardThreadInterrupt, registerClosingRoutes } from '../../threads/closing.ts'
 import {
   forwardDtoTo,
   parseClaraForms,
@@ -53,7 +54,6 @@ import {
   parseClaraThreadInboxCompaction,
   parseClaraThreadInboxSynthetic,
   parseClaraThreadInboxUser,
-  parseClaraThreadInterrupt,
   parseClaraThreadMessages,
   parseClaraThreadMessagesResponse,
   parseClaraThreadMode,
@@ -245,6 +245,8 @@ export function registerThreadRoutes(
   deps: ApiDependencies,
   signals: ThreadSignalsService
 ): void {
+  registerClosingRoutes(app, deps)
+
   app.get(
     '/v1/threads',
     describeRoute({
@@ -1013,18 +1015,12 @@ export function registerThreadRoutes(
       // Recorded first: the interrupted event can arrive before the response.
       if (reason === 'client-closed') runs?.closing(target.harnessID, target.harnessThreadID)
       else runs?.stopped(target.harnessID, target.harnessThreadID)
-      const result = await forwardScopedDto(
+      const result = await forwardThreadInterrupt(
         deps,
         target.harnessID,
-        {
-          method: 'POST',
-          path: `/threads/${encodeURIComponent(target.harnessThreadID)}/interrupt`,
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(body),
-        },
-        c.req.raw.signal,
-        parseClaraThreadInterrupt,
-        true
+        target.harnessThreadID,
+        body,
+        c.req.raw.signal
       ).catch((cause: unknown) => {
         runs?.closeFailed(target.harnessID, target.harnessThreadID)
         throw cause

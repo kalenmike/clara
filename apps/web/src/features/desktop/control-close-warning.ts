@@ -1,26 +1,38 @@
+import type { ClaraClosingStopRequest, ClaraClosingWork } from '@clara/api-contract'
 import type { CloseBehavior } from './close-warning-settings'
 
 export type CloseWarningClient = {
   thread: {
-    active: () => Promise<Record<string, unknown>>
-    interrupt: (input: { threadID: string; reason?: 'client-closed' }) => Promise<unknown>
+    closing: () => Promise<ClaraClosingWork>
+    stopClosing: (input: ClaraClosingStopRequest) => Promise<ClaraClosingWork>
   }
+}
+
+/** Counts of work that is still running on the adapters. */
+export type CloseWarningCounts = {
+  threads: number
+  /** Background work the hub and adapter can stop. */
+  stoppableBackground: number
+  /** Background work that keeps running no matter what Clara asks. */
+  unstoppableBackground: number
 }
 
 type CloseWarningPrompt = {
   requestId: number
-  activeCount: number
+  /** Counts from the prompt's first check, kept for the dialog title. */
+  initial: CloseWarningCounts
+  /** Counts after the latest stop attempt, or null before any attempt. */
+  remaining: CloseWarningCounts | null
   dontAskAgain: boolean
-  /** The saved preference ends threads without asking. */
+  /** The saved preference ends work without asking. */
   automatic: boolean
   ending: boolean
-  /** Set after an end attempt leaves threads running. */
-  remaining: number | null
 }
 
 export type CloseWarningState = CloseWarningPrompt | null
 
-export type EndActiveThreadsResult = { ok: true; remaining: 0 } | { ok: false; remaining: number }
+export type StopClosingWorkResult =
+  { ok: true; remaining: CloseWarningCounts } | { ok: false; remaining: CloseWarningCounts }
 
 export type CloseWarningDeps = {
   readPreference: () => CloseBehavior
@@ -40,48 +52,79 @@ export type CloseWarningController = {
   closeKeepingRunning: () => void
   endThreads: () => Promise<void>
   closeAnyway: () => void
+  closeAdvisory: () => void
   dispose: () => void
   getState: () => CloseWarningState
 }
 
-/**
- * Interrupt every thread active at the start of this attempt, then refetch.
- * Rejected interrupts and threads still reported active remain; finished
- * threads, successful interrupts, and threads that disappeared are resolved.
- */
-export async function endActiveThreads(
-  client: CloseWarningClient,
-  fallbackRemaining: number
-): Promise<EndActiveThreadsResult> {
-  let activeBefore: Record<string, unknown>
-  try {
-    activeBefore = await client.thread.active()
-  } catch {
-    return { ok: false, remaining: Math.max(1, fallbackRemaining) }
+const emptyCloseWarningCounts = (): CloseWarningCounts => ({
+  threads: 0,
+  stoppableBackground: 0,
+  unstoppableBackground: 0,
+})
+
+export function countCloseWarningWork(work: ClaraClosingWork): CloseWarningCounts {
+  const counts = emptyCloseWarningCounts()
+  counts.threads = work.threads.length
+  for (const entry of work.background) {
+    if (entry.stoppable) counts.stoppableBackground += 1
+    else counts.unstoppableBackground += 1
   }
+  return counts
+}
 
-  const targets = Object.keys(activeBefore)
-  if (targets.length === 0) return { ok: true, remaining: 0 }
+export function closeWarningBackgroundTotal(counts: CloseWarningCounts): number {
+  return counts.stoppableBackground + counts.unstoppableBackground
+}
 
-  const results = await Promise.allSettled(
-    targets.map((threadID) => client.thread.interrupt({ threadID, reason: 'client-closed' }))
+function hasStoppableCloseWarningWork(counts: CloseWarningCounts): boolean {
+  return counts.threads > 0 || counts.stoppableBackground > 0
+}
+
+function isEmptyCloseWarningWork(counts: CloseWarningCounts): boolean {
+  return !hasStoppableCloseWarningWork(counts) && counts.unstoppableBackground === 0
+}
+
+/** Only background work that Clara cannot stop remains. */
+export function isAdvisoryCloseWarningWork(counts: CloseWarningCounts): boolean {
+  return (
+    counts.threads === 0 && counts.stoppableBackground === 0 && counts.unstoppableBackground > 0
   )
-  const rejected = new Set<string>()
-  results.forEach((result, index) => {
-    if (result.status === 'rejected') rejected.add(targets[index]!)
-  })
+}
 
-  let activeAfter: Record<string, unknown>
+/**
+ * Re-fetch the work running now, stop all threads and stoppable background work,
+ * and report what the hub says is still running. A failed fetch or stop leaves
+ * the fallback counts in place so the user can try again.
+ */
+export async function stopClosingWork(
+  client: CloseWarningClient,
+  fallback: CloseWarningCounts
+): Promise<StopClosingWorkResult> {
+  let fresh: ClaraClosingWork
   try {
-    activeAfter = await client.thread.active()
+    fresh = await client.thread.closing()
   } catch {
-    return { ok: false, remaining: Math.max(targets.length, fallbackRemaining) }
+    return { ok: false, remaining: fallback }
   }
 
-  const remaining = new Set<string>(rejected)
-  for (const threadID of Object.keys(activeAfter)) remaining.add(threadID)
-  if (remaining.size === 0) return { ok: true, remaining: 0 }
-  return { ok: false, remaining: remaining.size }
+  const request: ClaraClosingStopRequest = {
+    threads: fresh.threads.map((entry) => entry.threadID),
+    background: fresh.background
+      .filter((entry) => entry.stoppable)
+      .map((entry) => ({ threadID: entry.threadID, workID: entry.workID })),
+  }
+  if (request.threads?.length === 0 && request.background?.length === 0) {
+    return { ok: true, remaining: countCloseWarningWork(fresh) }
+  }
+
+  let after: ClaraClosingWork
+  try {
+    after = await client.thread.stopClosing(request)
+  } catch {
+    return { ok: false, remaining: fallback }
+  }
+  return { ok: true, remaining: countCloseWarningWork(after) }
 }
 
 export function createCloseWarningController(deps: CloseWarningDeps): CloseWarningController {
@@ -115,6 +158,12 @@ export function createCloseWarningController(deps: CloseWarningDeps): CloseWarni
     }
   }
 
+  const finishCurrent = (requestId: number) => {
+    activeRequestId = null
+    emit(null)
+    fire(() => deps.finish(requestId))
+  }
+
   const finishWithoutPrompt = (requestId: number) => {
     activeRequestId = null
     fire(() => deps.finish(requestId))
@@ -125,9 +174,7 @@ export function createCloseWarningController(deps: CloseWarningDeps): CloseWarni
     const current = state
     if (disposed || !current || current.ending) return
     if (current.dontAskAgain) savePreference('leave')
-    activeRequestId = null
-    emit(null)
-    fire(() => deps.finish(current.requestId))
+    finishCurrent(current.requestId)
   }
 
   const controller: CloseWarningController = {
@@ -148,28 +195,28 @@ export function createCloseWarningController(deps: CloseWarningDeps): CloseWarni
         return
       }
 
-      let active: Record<string, unknown>
+      let work: ClaraClosingWork
       try {
-        active = await client.thread.active()
+        work = await client.thread.closing()
       } catch {
         if (!disposed && activeRequestId === requestId) finishWithoutPrompt(requestId)
         return
       }
       if (disposed || activeRequestId !== requestId) return
 
-      const activeCount = Object.keys(active).length
-      if (activeCount === 0) {
+      const initial = countCloseWarningWork(work)
+      if (isEmptyCloseWarningWork(initial)) {
         finishWithoutPrompt(requestId)
         return
       }
 
       emit({
         requestId,
-        activeCount,
+        initial,
+        remaining: null,
         dontAskAgain: false,
         automatic: behavior === 'end',
         ending: false,
-        remaining: null,
       })
       if (behavior === 'end') await controller.endThreads()
     },
@@ -195,32 +242,34 @@ export function createCloseWarningController(deps: CloseWarningDeps): CloseWarni
     async endThreads() {
       const current = state
       if (disposed || !current || current.ending) return
-      const { requestId, dontAskAgain, activeCount } = current
+      const { requestId, dontAskAgain } = current
+      const fallback = current.remaining ?? current.initial
       emit({ ...current, ending: true })
 
       const client = deps.getClient()
-      const result = client
-        ? await endActiveThreads(client, activeCount)
-        : ({ ok: false, remaining: Math.max(1, activeCount) } as const)
+      const result: StopClosingWorkResult = client
+        ? await stopClosingWork(client, fallback)
+        : { ok: false, remaining: fallback }
 
       if (disposed || activeRequestId !== requestId) return
-      if (result.ok) {
+      if (result.ok && isEmptyCloseWarningWork(result.remaining)) {
         if (dontAskAgain) savePreference('end')
-        activeRequestId = null
-        emit(null)
-        fire(() => deps.finish(requestId))
+        finishCurrent(requestId)
         return
       }
-      emit({
-        ...current,
-        activeCount: result.remaining,
-        ending: false,
-        remaining: result.remaining,
-      })
+      emit({ ...current, remaining: result.remaining, ending: false })
     },
 
     closeAnyway() {
       closeCurrent()
+    },
+
+    closeAdvisory() {
+      const current = state
+      if (disposed || !current || current.ending) return
+      if (!current.remaining || !isAdvisoryCloseWarningWork(current.remaining)) return
+      if (current.dontAskAgain) savePreference('end')
+      finishCurrent(current.requestId)
     },
 
     dispose() {

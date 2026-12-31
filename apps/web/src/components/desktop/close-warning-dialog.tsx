@@ -11,13 +11,20 @@ import {
 } from '@clara/ui/components/dialog'
 import { Label } from '@clara/ui/components/label'
 import { Text } from '@clara/ui/components/typography'
+import {
+  closeWarningBackgroundTotal,
+  isAdvisoryCloseWarningWork,
+  type CloseWarningCounts,
+} from '@/features/desktop/control-close-warning'
 
 export type CloseWarningDialogProps = {
   open?: boolean
-  activeCount: number
-  remaining: number | null
+  /** Work running when the prompt first opened. */
+  initial: CloseWarningCounts
+  /** Work still running after a stop attempt, or null before one. */
+  remaining: CloseWarningCounts | null
   dontAskAgain: boolean
-  /** Threads are being ended by the saved preference, not by a choice here. */
+  /** Work is being stopped by the saved preference, not by a choice here. */
   automatic: boolean
   ending: boolean
   onDontAskAgainChange: (checked: boolean) => void
@@ -25,50 +32,132 @@ export type CloseWarningDialogProps = {
   onCloseKeepingRunning: () => void
   onTryAgain: () => void
   onCloseAnyway: () => void
+  onCloseAdvisory: () => void
   onCancel: () => void
 }
 
+const plural = (count: number, singular: string, pluralNoun: string) =>
+  `${count} ${count === 1 ? singular : pluralNoun}`
+
+function workTitle(counts: CloseWarningCounts): string {
+  const background = closeWarningBackgroundTotal(counts)
+  const parts: string[] = []
+  if (counts.threads > 0) parts.push(plural(counts.threads, 'running thread', 'running threads'))
+  if (background > 0) parts.push(plural(background, 'background job', 'background jobs'))
+  return parts.join(' and ') || 'running work'
+}
+
+function workDescription(
+  counts: CloseWarningCounts,
+  ending: boolean,
+  automatic: boolean,
+  advisory: boolean
+): string {
+  const background = closeWarningBackgroundTotal(counts)
+  const threads = counts.threads
+  const total = threads + background
+
+  if (automatic && ending) {
+    if (threads > 0 && background > 0) return 'Clara will close once this work stops.'
+    if (threads > 0) {
+      return threads === 1
+        ? 'Clara will close once this thread stops.'
+        : 'Clara will close once these threads stop.'
+    }
+    return background === 1
+      ? 'Clara will close once this background job stops.'
+      : 'Clara will close once these background jobs stop.'
+  }
+
+  let running: string
+  if (threads > 0 && background > 0) {
+    running = 'These threads and background jobs are still running on your adapters.'
+  } else if (threads > 0) {
+    running =
+      threads === 1
+        ? 'This thread is still running on your adapters.'
+        : 'These threads are still running on your adapters.'
+  } else {
+    running =
+      background === 1
+        ? 'This background job is still running on your adapters.'
+        : 'These background jobs are still running on your adapters.'
+  }
+  if (advisory) return running
+
+  const choice =
+    threads > 0 && background === 0
+      ? total === 1
+        ? 'Choose whether to end it or leave it running when Clara closes.'
+        : 'Choose whether to end them or leave them running when Clara closes.'
+      : total === 1
+        ? 'Choose whether to stop it or leave it running when Clara closes.'
+        : 'Choose whether to stop them or leave them running when Clara closes.'
+  return `${running} ${choice}`
+}
+
+function remainingAlert(counts: CloseWarningCounts, advisory: boolean): string {
+  if (advisory) {
+    return `${plural(
+      counts.unstoppableBackground,
+      'background job',
+      'background jobs'
+    )} can't be stopped from Clara and will keep running.`
+  }
+  const parts: string[] = []
+  if (counts.threads > 0) parts.push(plural(counts.threads, 'thread', 'threads'))
+  const background = closeWarningBackgroundTotal(counts)
+  if (background > 0) parts.push(plural(background, 'background job', 'background jobs'))
+  const total = counts.threads + background
+  const label = parts.join(' and ') || 'Work'
+  return `${label} ${total === 1 ? 'is' : 'are'} still running.`
+}
+
 function closeWarningCopy(
-  activeCount: number,
-  remaining: number | null,
+  initial: CloseWarningCounts,
+  remaining: CloseWarningCounts | null,
   ending: boolean,
   automatic: boolean
 ) {
   const failed = remaining !== null
-  const count = remaining !== null ? remaining : activeCount
-  const singular = count === 1
-  const title = singular
-    ? 'Close Clara with 1 running thread?'
-    : `Close Clara with ${count} running threads?`
-  const choice = singular
-    ? 'This thread is still running on your adapters. Choose whether to end it or leave it running when Clara closes.'
-    : 'These threads are still running on your adapters. Choose whether to end them or leave them running when Clara closes.'
-  const progress = singular
-    ? 'Clara will close once this thread stops.'
-    : 'Clara will close once these threads stop.'
-  const description = automatic && ending ? progress : choice
-  const idlePrimary = failed ? 'Try again' : singular ? 'End thread' : 'End all threads'
-  const primaryLabel = ending
-    ? failed
-      ? 'Trying again…'
-      : singular
-        ? 'Ending thread…'
-        : 'Ending threads…'
-    : idlePrimary
+  const counts = remaining ?? initial
+  const advisory = remaining !== null && isAdvisoryCloseWarningWork(remaining)
+  const background = closeWarningBackgroundTotal(counts)
+  const hasBackground = background > 0
+  const singular = counts.threads + background === 1
+  const title = `Close Clara with ${workTitle(counts)}?`
+  const description = workDescription(counts, ending, automatic, advisory)
+  const primaryLabel = advisory
+    ? 'Close'
+    : ending
+      ? failed
+        ? 'Trying again…'
+        : hasBackground
+          ? 'Stopping all work…'
+          : singular
+            ? 'Ending thread…'
+            : 'Ending threads…'
+      : failed
+        ? 'Try again'
+        : hasBackground
+          ? 'Stop all'
+          : singular
+            ? 'End thread'
+            : 'End all threads'
   return {
     failed,
-    count,
-    singular,
+    advisory,
     title,
     description,
     primaryLabel,
     secondaryLabel: 'Leave running',
+    alert: failed ? remainingAlert(counts, advisory) : null,
   }
 }
 
 export function CloseWarningDialog({
   open = true,
-  activeCount,
+  initial,
   remaining,
   dontAskAgain,
   automatic,
@@ -78,10 +167,11 @@ export function CloseWarningDialog({
   onCloseKeepingRunning,
   onTryAgain,
   onCloseAnyway,
+  onCloseAdvisory,
   onCancel,
 }: CloseWarningDialogProps) {
-  const copy = closeWarningCopy(activeCount, remaining, ending, automatic)
-  const { failed, count, singular } = copy
+  const copy = closeWarningCopy(initial, remaining, ending, automatic)
+  const { failed, advisory } = copy
 
   return (
     <Dialog
@@ -104,9 +194,9 @@ export function CloseWarningDialog({
           <DialogDescription>{copy.description}</DialogDescription>
         </DialogHeader>
 
-        {failed && (
+        {copy.alert && (
           <Text as="p" role="alert" variant="caption" tone="destructive">
-            {singular ? '1 thread is still running.' : `${count} threads are still running.`}
+            {copy.alert}
           </Text>
         )}
 
@@ -128,21 +218,30 @@ export function CloseWarningDialog({
         )}
 
         <DialogFooter className="flex-row flex-wrap justify-end">
-          <Button
-            variant="outline"
-            onClick={failed ? onCloseAnyway : onCloseKeepingRunning}
-            disabled={ending}
-          >
-            {copy.secondaryLabel}
-          </Button>
-          <Button
-            onClick={failed ? onTryAgain : onEndAndClose}
-            disabled={ending}
-            aria-busy={ending || undefined}
-          >
-            {ending && <CircleNotchIcon className="size-3.5 animate-spin" />}
-            {copy.primaryLabel}
-          </Button>
+          {advisory ? (
+            <Button onClick={onCloseAdvisory} disabled={ending} aria-busy={ending || undefined}>
+              {ending && <CircleNotchIcon className="size-3.5 animate-spin" />}
+              {copy.primaryLabel}
+            </Button>
+          ) : (
+            <>
+              <Button
+                variant="outline"
+                onClick={failed ? onCloseAnyway : onCloseKeepingRunning}
+                disabled={ending}
+              >
+                {copy.secondaryLabel}
+              </Button>
+              <Button
+                onClick={failed ? onTryAgain : onEndAndClose}
+                disabled={ending}
+                aria-busy={ending || undefined}
+              >
+                {ending && <CircleNotchIcon className="size-3.5 animate-spin" />}
+                {copy.primaryLabel}
+              </Button>
+            </>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

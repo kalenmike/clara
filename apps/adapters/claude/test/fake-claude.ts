@@ -40,6 +40,7 @@ export class FakeClaudeGateway implements ClaudeGateway {
   projectsDirectory?: string
   script?: Script
   interruptScript?: Script
+  stopTaskError?: string
   providerValue: ClaudeProvider = { id: 'anthropic', name: 'Anthropic' }
   defaultModelValue?: string
   planUsageValue: ClaraPlanUsage | null = null
@@ -124,6 +125,7 @@ export class FakeClaudeGateway implements ClaudeGateway {
         this.permissionModes.push({ sessionId: request.sessionId, mode })
       },
       stopTask: async (taskID) => {
+        if (this.stopTaskError) throw new Error(this.stopTaskError)
         this.stoppedTasks.push({ sessionId: request.sessionId, taskID })
       },
       close: () => {

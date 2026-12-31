@@ -1,4 +1,5 @@
 import type { ClaraEvent } from '@clara/api-contract'
+import { isSubagentThread } from '@clara/shared-types'
 import {
   parseClaraThread,
   parseClaraThreadActive,
@@ -24,9 +25,10 @@ export const RESUME_WINDOW_MS = 24 * 60 * 60_000
 export const MAX_RESUMES = 3
 
 const RESUME_TEXT =
-  'Your last run was cut off because the connection to this machine or its adapter stopped. ' +
+  'Your last run was stopped before it finished. ' +
   'Continue the work from where it left off. The last step may have partly completed, ' +
-  'so check the current state before you repeat it.'
+  'so check the current state before you repeat it. ' +
+  'If delegated sub-agent work was stopped, restart any of it that is still needed.'
 
 export type ThreadResumeServiceOptions = {
   deps: ApiDependencies
@@ -113,6 +115,16 @@ export class ThreadResumeService {
   /** A closing client is about to end this run; it may resume when a client returns. */
   closing(harnessID: string, threadID: string): void {
     this.runs.close(harnessID, threadID, this.now())
+  }
+
+  /**
+   * A closing client stopped delegated work below this top-level thread. Record
+   * the parent as closed even when it was idle so opening a client resumes it.
+   */
+  closingRoot(harnessID: string, rootThreadID: string): void {
+    const state = this.deps.harness.metadata.thread(harnessID, rootThreadID)
+    if (state.archivedAt !== undefined || isAutomationThread({ metadata: state.metadata })) return
+    this.runs.close(harnessID, rootThreadID, this.now())
   }
 
   /** The closing client could not end the run, so it is still working. */
@@ -258,7 +270,8 @@ export class ThreadResumeService {
       )
     )
     // A parent run restarts its own sub-agents, and orchestration retries its steps.
-    if (thread.parentID || thread.readOnly || isAutomationThread(thread)) return false
+    // Forks carry a parent ID but stay top-level and may resume.
+    if (isSubagentThread(thread) || thread.readOnly || isAutomationThread(thread)) return false
     if (thread.time.archived) return false
     // Clara ended this run itself, so there is nothing to infer.
     if (run.state === 'pending') return true

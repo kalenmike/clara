@@ -24,6 +24,8 @@ export const CLAUDE_CAPABILITIES = {
   inbox: true,
   /** Lists running background work at `/harness/v1/threads/background`. */
   background: true,
+  /** Stops one background task at `/harness/v1/threads/:threadID/background/:workID/stop`. */
+  backgroundStop: true,
   permissions: true,
   catalog: {
     agents: true,
