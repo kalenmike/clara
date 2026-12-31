@@ -45,7 +45,7 @@ export function renderAdaptersHelp(args: readonly string[] = []): string {
       `  clara adapters ${kind} status [options]`,
       `  clara adapters ${kind} log [options]`,
       `  clara adapters ${kind} verify [--directory <path>] [--write] [--json]`,
-      `  clara adapters ${kind} upgrade [--registry <id>] [--no-start] [--json]`,
+      `  clara adapters ${kind} upgrade [--registry <id>] [--no-start] [--allow-downgrade] [--yes] [--json]`,
     ].join('\n')
   }
   return HELP
@@ -57,7 +57,7 @@ Usage:
   clara adapters search [--all] [--json]
   clara adapters list [--json]
   clara adapters install <kind>[@version] [--registry <id>] [--pair <code>] [--transport local|relay|docker] [--ws-url <url>] [--from <path>] [--container <name>] [--reuse-pairing] [--no-start]
-  clara adapters upgrade [kind] [--registry <id>] [--no-start] [--json]
+  clara adapters upgrade [kind] [--registry <id>] [--no-start] [--allow-downgrade] [--yes] [--json]
   clara adapters remove <kind> [--purge]
   clara adapters start|stop|restart
   clara adapters status [--json]

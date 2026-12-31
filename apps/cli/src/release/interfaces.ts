@@ -1,4 +1,5 @@
 import {
+  latestCandidate,
   selectTargetArtifact,
   resolveDownloadUrl,
   type RegistryCandidate,
@@ -23,6 +24,8 @@ export type InterfaceCandidateOptions = {
   baseUrl?: string
   version?: string
   set?: RegistrySet
+  /** Choose the newest candidate across active sources instead of the priority winner. */
+  latest?: boolean
 }
 
 export type InterfaceResolution = {
@@ -73,7 +76,7 @@ export async function resolveInterfaceCandidate(
       ...(options.version ? { version: options.version } : {}),
     }
   )
-  const candidate = resolution.candidate
+  const candidate = options.latest ? latestCandidate(resolution.candidates) : resolution.candidate
   if (!candidate) {
     throw interfaceError(
       kind,

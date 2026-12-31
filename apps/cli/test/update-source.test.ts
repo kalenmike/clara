@@ -215,6 +215,11 @@ describe('clara update', () => {
 
   it('resolves the configured winning source for a bare update', async () => {
     configureDev()
+    mocks.resolve.mockImplementation(async (input: RegistryQuery | string) => {
+      if (typeof input === 'string') throw new Error(`unexpected query string ${input}`)
+      if (input.section === 'core') return resolution(candidate('0.1.5'))
+      throw new Error(`unexpected query ${input.section ?? ''}/${input.product}`)
+    })
     mocks.checkForUpdate.mockResolvedValue(checkResult('0.1.5', false))
     const output = captureConsole()
     let code: number
@@ -266,6 +271,56 @@ describe('clara update', () => {
       ],
     })
     expect(report.components).toHaveLength(1)
+  })
+
+  it('explains downgrade drift with the exact opt-in command', async () => {
+    configureDev()
+    mocks.resolve.mockImplementation(async (input: RegistryQuery | string) => {
+      if (typeof input === 'string') throw new Error(`unexpected query string ${input}`)
+      if (input.section === 'core') return resolution(candidate('0.1.5'))
+      throw new Error(`unexpected query ${input.section ?? ''}/${input.product}`)
+    })
+    mocks.checkForUpdate.mockResolvedValue({
+      ...checkResult('0.1.5', false),
+      current: '0.2.0',
+    })
+
+    const output = captureConsole()
+    let code: number
+    try {
+      code = await runUpdateCommand(['--registry', 'dev'])
+    } finally {
+      output.restore()
+    }
+    expect(code).toBe(0)
+    const text = output.logs.join('\n')
+    expect(text).toContain('clara is installed at 0.2.0')
+    expect(text).toContain('active registry latest is 0.1.5 from dev')
+    expect(text).toContain('clara upgrade --allow-downgrade --registry dev')
+    expect(text).not.toContain('All up to date.')
+
+    const jsonOutput = captureConsole()
+    try {
+      code = await runUpdateCommand(['--json'])
+    } finally {
+      jsonOutput.restore()
+    }
+    expect(code).toBe(0)
+    const report = JSON.parse(jsonOutput.logs.join('\n')) as {
+      allUpToDate: boolean
+      upgrades: unknown[]
+      components: Array<Record<string, unknown>>
+    }
+    expect(report.allUpToDate).toBe(false)
+    expect(report.upgrades).toEqual([])
+    expect(report.components[0]).toMatchObject({
+      kind: 'core',
+      installed: '0.2.0',
+      latest: '0.1.5',
+      available: false,
+      downgrade: true,
+      source: 'dev',
+    })
   })
 
   it('reports a component check error in JSON and exits non-zero', async () => {

@@ -60,7 +60,7 @@ export async function applyCoreEntry(
     restarted,
     report: {
       ...publicCheck(entry),
-      status: 'upgraded',
+      status: entry.downgrade ? 'downgraded' : 'upgraded',
       from: entry.installed,
       to: update.version,
     },
@@ -94,7 +94,7 @@ export async function applyInterfaceEntry(
     path: info.path,
     report: {
       ...publicCheck(entry),
-      status: 'upgraded',
+      status: entry.downgrade ? 'downgraded' : 'upgraded',
       from: entry.installed,
       to: info.version,
     },
@@ -126,15 +126,24 @@ export async function applyAdapterEntry(
     },
     {
       ...(entry.candidate ? { candidate: entry.candidate } : {}),
+      ...(entry.downgrade ? { allowDowngrade: true } : {}),
       start: true,
     }
   )
-  setAdapterIntent(options.paths, kind, true)
+  if (!result.skipped) setAdapterIntent(options.paths, kind, true)
+  const status = result.downgraded
+    ? 'downgraded'
+    : result.changed
+      ? 'upgraded'
+      : result.skipped
+        ? 'skipped'
+        : 'up-to-date'
   return {
     ...publicCheck(entry),
-    status: result.changed ? 'upgraded' : 'up-to-date',
+    status,
     ...(result.from ? { from: result.from } : {}),
     ...(result.to ? { to: result.to } : {}),
+    ...(result.note ? { note: result.note } : {}),
     ...(result.warnings ? { warnings: result.warnings } : {}),
     ...(result.startError ? { startError: result.startError } : {}),
   }

@@ -56,7 +56,8 @@ function candidate(
   product: string,
   version: string,
   source = 'official',
-  sourceUrl = 'https://registry.example.test/v1'
+  sourceUrl = 'https://registry.example.test/v1',
+  priority = 100
 ): RegistryCandidate {
   const artifact = {
     url: `${sourceUrl}/${section}/${product}/${version}/artifact`,
@@ -70,7 +71,7 @@ function candidate(
     section,
     product,
     version,
-    priority: 100,
+    priority,
     trusted: true,
     signed: true,
     stale: false,
@@ -104,18 +105,23 @@ function candidate(
   }
 }
 
-function resolution(value: RegistryCandidate, query: RegistryQuery): RegistryResolution {
+function resolution(
+  value: RegistryCandidate | RegistryCandidate[],
+  query: RegistryQuery
+): RegistryResolution {
+  const candidates = Array.isArray(value) ? value : [value]
+  const selected = candidates[0]!
   return {
     query,
     queryText: [query.provider, query.section, query.product].filter(Boolean).join('/'),
     ambiguous: false,
     coordinates: [[query.section, query.product].filter(Boolean).join('/')],
-    candidate: value,
-    selected: value,
-    candidates: [value],
+    candidate: selected,
+    selected,
+    candidates,
     shadowed: [],
     ignored: [],
-    sources: [value.source],
+    sources: [...new Set(candidates.map((entry) => entry.source))],
   }
 }
 
@@ -137,7 +143,11 @@ function emptyResolution(query: RegistryQuery): RegistryResolution {
 type ResolveHandler = (
   query: RegistryQuery,
   options: RegistryResolveOptions
-) => RegistryCandidate | undefined | Promise<RegistryCandidate | undefined>
+) =>
+  | RegistryCandidate
+  | RegistryCandidate[]
+  | undefined
+  | Promise<RegistryCandidate | RegistryCandidate[] | undefined>
 
 function fakeSet(handler: ResolveHandler): {
   set: RegistrySet
@@ -484,6 +494,191 @@ describe('collectUpgradePlan', () => {
       available: true,
       source: 'official',
     })
+  })
+
+  it('selects the newest version across candidates even from a lower-priority source', async () => {
+    configureDev()
+    writeDesktop('1.0.0')
+    saveHostAdapter('1.0.0')
+    mocks.checkForUpdate.mockResolvedValue({
+      current: '1.0.0',
+      available: true,
+      platform: 'linux-x64',
+      artifact: { url: `${DEV_URL}/core/clara.tar.gz`, sha256: 'a'.repeat(64), size: 1 },
+      manifest: { version: '2.0.0' },
+    })
+    const { set, resolve } = fakeSet((query) => {
+      if (query.section === 'core' && query.product === 'clara') {
+        return [
+          candidate('core', 'clara', '1.5.0', 'official', 'https://registry.example.test/v1', 100),
+          candidate('core', 'clara', '2.0.0', 'dev', DEV_URL, 10),
+        ]
+      }
+      if (query.section === 'interfaces' && query.product === 'desktop') {
+        return [
+          candidate(
+            'interfaces',
+            'desktop',
+            '1.5.0',
+            'official',
+            'https://registry.example.test/v1',
+            100
+          ),
+          candidate('interfaces', 'desktop', '2.0.0', 'dev', DEV_URL, 10),
+        ]
+      }
+      if (query.section === 'adapters' && query.product === 'opencode') {
+        return [
+          candidate(
+            'adapters',
+            'opencode',
+            '1.2.0',
+            'official',
+            'https://registry.example.test/v1',
+            100
+          ),
+          candidate('adapters', 'opencode', '1.5.0', 'dev', DEV_URL, 10),
+        ]
+      }
+      throw new Error(`unexpected query ${query.section}/${query.product}`)
+    })
+
+    const plan = await collectUpgradePlan({ paths, set })
+    expect(
+      plan.entries.map((entry) => ({
+        kind: entry.kind,
+        name: entry.name,
+        installed: entry.installed,
+        latest: entry.latest,
+        available: entry.available,
+        downgrade: entry.downgrade,
+        source: entry.source,
+      }))
+    ).toEqual([
+      {
+        kind: 'core',
+        name: 'clara',
+        installed: '1.0.0',
+        latest: '2.0.0',
+        available: true,
+        downgrade: undefined,
+        source: 'dev',
+      },
+      {
+        kind: 'interface',
+        name: 'desktop',
+        installed: '1.0.0',
+        latest: '2.0.0',
+        available: true,
+        downgrade: undefined,
+        source: 'dev',
+      },
+      {
+        kind: 'adapter',
+        name: 'opencode',
+        installed: '1.0.0',
+        latest: '1.5.0',
+        available: true,
+        downgrade: undefined,
+        source: 'dev',
+      },
+    ])
+    expect(mocks.checkForUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ baseUrl: DEV_URL, publicKey: 'dev-key' })
+    )
+    expect(resolve).toHaveBeenCalledWith(
+      expect.objectContaining({ provider: 'clara', section: 'interfaces', product: 'desktop' }),
+      expect.objectContaining({ target: expect.any(String) })
+    )
+  })
+
+  it('reports lower active candidates as downgrade drift instead of upgrades', async () => {
+    writeDesktop('2.0.0')
+    saveHostAdapter('2.0.0')
+    mocks.checkForUpdate.mockResolvedValue({
+      current: '2.0.0',
+      available: false,
+      platform: 'linux-x64',
+      artifact: {
+        url: 'https://registry.example.test/clara.tar.gz',
+        sha256: 'a'.repeat(64),
+        size: 1,
+      },
+      manifest: { version: '1.5.0' },
+    })
+    const { set } = fakeSet((query) => {
+      if (query.section === 'core' && query.product === 'clara') {
+        return candidate('core', 'clara', '1.5.0')
+      }
+      if (query.section === 'interfaces' && query.product === 'desktop') {
+        return candidate('interfaces', 'desktop', '1.5.0')
+      }
+      if (query.section === 'adapters' && query.product === 'opencode') {
+        return candidate('adapters', 'opencode', '1.2.0')
+      }
+      throw new Error(`unexpected query ${query.section}/${query.product}`)
+    })
+
+    const plan = await collectUpgradePlan({ paths, set })
+    expect(
+      plan.entries.map((entry) => ({
+        kind: entry.kind,
+        installed: entry.installed,
+        latest: entry.latest,
+        available: entry.available,
+        downgrade: entry.downgrade,
+      }))
+    ).toEqual([
+      { kind: 'core', installed: '2.0.0', latest: '1.5.0', available: false, downgrade: true },
+      {
+        kind: 'interface',
+        installed: '2.0.0',
+        latest: '1.5.0',
+        available: false,
+        downgrade: true,
+      },
+      { kind: 'adapter', installed: '2.0.0', latest: '1.2.0', available: false, downgrade: true },
+    ])
+    const report = checkReport(plan.entries)
+    expect(report.allUpToDate).toBe(false)
+    expect(report.upgrades).toEqual([])
+    expect(report.components).toEqual([
+      expect.objectContaining({ kind: 'core', downgrade: true }),
+      expect.objectContaining({ kind: 'interface', downgrade: true }),
+      expect.objectContaining({ kind: 'adapter', downgrade: true }),
+    ])
+  })
+
+  it('passes an explicit registry selection through resolve queries', async () => {
+    configureDev()
+    saveHostAdapter('1.0.0')
+    mocks.checkForUpdate.mockResolvedValue({
+      current: '1.0.0',
+      available: false,
+      platform: 'linux-x64',
+      artifact: { url: `${DEV_URL}/core/clara.tar.gz`, sha256: 'a'.repeat(64), size: 1 },
+      manifest: { version: '1.0.0' },
+    })
+    const { set, resolve } = fakeSet((query) => {
+      if (query.section === 'core') return candidate('core', 'clara', '1.0.0', 'dev', DEV_URL)
+      if (query.section === 'adapters' && query.product === 'opencode') {
+        return candidate('adapters', 'opencode', '1.0.0', 'dev', DEV_URL)
+      }
+      return undefined
+    })
+    await collectUpgradePlan({ paths, set, registryId: 'dev' })
+    expect(resolve).toHaveBeenCalledWith(
+      expect.objectContaining({ registry: 'dev', section: 'core', product: 'clara' })
+    )
+    expect(resolve).toHaveBeenCalledWith(
+      expect.objectContaining({
+        registry: 'dev',
+        provider: 'clara',
+        section: 'adapters',
+        product: 'opencode',
+      }),
+      expect.objectContaining({ target: expect.any(String) })
+    )
   })
 
   it('collects one adapter entry and rejects when the adapter is absent', async () => {
