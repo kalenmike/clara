@@ -107,6 +107,16 @@ function savedThreadFromListing(listing: HistoryThreadListing): ClaraThread {
   if (listing.snoozedAt !== undefined) metadata.snoozed = true
   else delete metadata.snoozed
   const hasMetadata = Object.keys(metadata).length > 0
+  const fork =
+    listing.parentID && listing.isFork
+      ? {
+          threadID: listing.parentID,
+          // Saved history stores only fork classification, not a boundary. The
+          // API contract requires one, so use the empty through boundary while
+          // preserving the row's top-level fork classification.
+          boundary: { type: 'through' as const, messageID: '' },
+        }
+      : undefined
   const history: ClaraThreadMessagesHistory = {
     source: 'log',
     status: listing.status,
@@ -121,6 +131,8 @@ function savedThreadFromListing(listing: HistoryThreadListing): ClaraThread {
     ...(listing.spaceID ? { spaceID: listing.spaceID } : {}),
     ...(listing.projectID ? { projectID: listing.projectID } : {}),
     harnessProjectID: listing.harnessProjectID ?? listing.projectID ?? 'global',
+    ...(listing.parentID ? { parentID: listing.parentID } : {}),
+    ...(fork ? { fork } : {}),
     ...(listing.title ? { title: listing.title } : {}),
     cost: 0,
     tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
