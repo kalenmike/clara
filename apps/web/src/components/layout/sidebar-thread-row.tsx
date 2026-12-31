@@ -12,6 +12,7 @@ import { SidebarThreadInfo } from '@/components/layout/sidebar-thread-info'
 import { SidebarThreadSwipe } from '@/components/layout/sidebar-thread-swipe'
 import type { ThreadBatchAction, ThreadMenuTarget } from '@/features/threads/thread-menu'
 import type { ThreadStatusKind } from '@/features/threads/thread-status'
+import { isLocalDraftID } from '@/features/threads/local-drafts'
 import { useToggleThreadArchive } from '@/features/threads/use-toggle-thread-archive'
 import { formatCompactAge } from '@/lib/format'
 import { isDesktop } from '@/lib/runtime'
@@ -75,12 +76,14 @@ export function SidebarThreadRow({
   onInfoOpenChange: (open: boolean) => void
 }) {
   const archive = useToggleThreadArchive(thread)
+  const localDraft = isLocalDraftID(thread.id)
   const saved = thread.saved === true
   const title = thread.title || 'Untitled thread'
   const archiveLabel = archive.archived ? 'Reopen' : 'Archive'
   const archiveAriaLabel = `${archive.archived ? 'Reopen' : 'Archive'} thread: ${title}`
 
   const handleSwipeAction = () => {
+    if (localDraft) return
     onSwipeOpenChange(false)
     onInfoOpenChange(false)
     archive.toggle()
@@ -101,8 +104,8 @@ export function SidebarThreadRow({
       supportsHover={supportsHover}
       archived={archive.archived}
       archivePending={archive.pending}
-      archiveDisabled={archive.archiving}
-      onArchive={archive.toggle}
+      archiveDisabled={localDraft || archive.archiving}
+      onArchive={localDraft ? undefined : archive.toggle}
       detailsOpen={infoOpen}
       onSelect={onSelect}
       onExtend={onExtend}
@@ -166,7 +169,7 @@ export function SidebarThreadRow({
       actionAriaLabel={archiveAriaLabel}
       actionIcon={<ArchiveIcon />}
       actionPending={archive.pending}
-      actionDisabled={archive.archiving}
+      actionDisabled={localDraft || archive.archiving}
       onAction={handleSwipeAction}
     >
       {contextMenu(row)}

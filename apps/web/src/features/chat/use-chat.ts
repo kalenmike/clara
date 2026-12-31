@@ -20,6 +20,7 @@ import type { OlderPageResult } from '@/features/chat/history-fill'
 import { historyRefetchInterval } from '@/features/chat/history-state'
 import { fetchOlderHistoryPage, MESSAGE_PAGE_SIZE } from '@/features/chat/thread-history'
 import { clearThreadMailboxOnEngage } from '@/features/threads/engage'
+import { isLocalDraftID } from '@/features/threads/local-drafts'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
 
@@ -92,7 +93,7 @@ export function useThreadMessages(threadID: string) {
         ...(result.history ? { history: result.history } : {}),
       }
     },
-    enabled: Boolean(client && threadID),
+    enabled: Boolean(client && threadID && !isLocalDraftID(threadID)),
     // A newly enabled hub may still be importing this thread. The read stays
     // log-only; poll briefly for the committed transcript, then leave a manual
     // Refresh in control instead of refetching forever.
@@ -141,7 +142,7 @@ export function useThreadInbox(threadID: string) {
   return useQuery({
     queryKey: queryKeys.threadInbox(threadID),
     queryFn: () => client!.thread.inbox.list({ threadID }),
-    enabled: Boolean(client && threadID),
+    enabled: Boolean(client && threadID && !isLocalDraftID(threadID)),
   })
 }
 
@@ -155,27 +156,33 @@ export function useSendPrompt(threadID: string) {
       files?: PromptFile[]
       delivery?: 'steer' | 'queue'
       resume?: boolean
+      /** The real hub thread when a local draft is materialized by the caller. */
+      threadID?: string
     }) => {
-      await clearThreadMailboxOnEngage(client!, queryClient, threadID)
-      const sent = await withLocationRecovery({ client: client!, queryClient, threadID }, () =>
-        client!.thread.prompt({
-          threadID,
-          text: input.text,
-          files: input.files,
-          delivery: input.delivery,
-          resume: input.resume,
-        })
+      const targetID = input.threadID ?? threadID
+      await clearThreadMailboxOnEngage(client!, queryClient, targetID)
+      const sent = await withLocationRecovery(
+        { client: client!, queryClient, threadID: targetID },
+        () =>
+          client!.thread.prompt({
+            threadID: targetID,
+            text: input.text,
+            files: input.files,
+            delivery: input.delivery,
+            resume: input.resume,
+          })
       )
       // Show the prompt before the capture log catches up. The transcript
       // replaces this pending entry once the harness assigns the same ID.
-      chatStore.deliverUser(threadID, sent)
+      chatStore.deliverUser(targetID, sent)
       return sent
     },
-    onSuccess: () => {
+    onSuccess: (_data, input) => {
+      const targetID = input.threadID ?? threadID
       window.setTimeout(() => {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.messages(threadID) })
-        void queryClient.invalidateQueries({ queryKey: queryKeys.threadInbox(threadID) })
-        void queryClient.invalidateQueries({ queryKey: queryKeys.threadMailbox(threadID) })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.messages(targetID) })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.threadInbox(targetID) })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.threadMailbox(targetID) })
         void queryClient.invalidateQueries({ queryKey: ['threads'] })
       }, 200)
     },
@@ -240,11 +247,17 @@ export function useSaveDraft(threadID: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (input: { text: string; files?: PromptFile[]; title?: string }) => {
-      await clearThreadMailboxOnEngage(client!, queryClient, threadID)
-      await withLocationRecovery({ client: client!, queryClient, threadID }, () =>
+    mutationFn: async (input: {
+      text: string
+      files?: PromptFile[]
+      title?: string
+      threadID?: string
+    }) => {
+      const targetID = input.threadID ?? threadID
+      await clearThreadMailboxOnEngage(client!, queryClient, targetID)
+      await withLocationRecovery({ client: client!, queryClient, threadID: targetID }, () =>
         client!.thread.prompt({
-          threadID,
+          threadID: targetID,
           text: input.text,
           files: input.files,
           resume: false,
@@ -254,7 +267,7 @@ export function useSaveDraft(threadID: string) {
       let titleUpdated = true
       if (input.title) {
         try {
-          await client!.thread.update({ threadID, title: input.title })
+          await client!.thread.update({ threadID: targetID, title: input.title })
         } catch {
           titleUpdated = false
         }
@@ -262,11 +275,12 @@ export function useSaveDraft(threadID: string) {
 
       return { titleUpdated }
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.messages(threadID) })
-      void queryClient.invalidateQueries({ queryKey: queryKeys.threadInbox(threadID) })
-      void queryClient.invalidateQueries({ queryKey: queryKeys.threadMailbox(threadID) })
-      void queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })
+    onSuccess: (_data, input) => {
+      const targetID = input.threadID ?? threadID
+      void queryClient.invalidateQueries({ queryKey: queryKeys.messages(targetID) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.threadInbox(targetID) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.threadMailbox(targetID) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.thread(targetID) })
       void queryClient.invalidateQueries({ queryKey: ['threads'] })
     },
   })
@@ -282,11 +296,13 @@ export function useRunCommand(threadID: string) {
       text: string
       files?: PromptFile[]
       delivery?: 'steer' | 'queue'
+      threadID?: string
     }) => {
-      await clearThreadMailboxOnEngage(client!, queryClient, threadID)
-      return withLocationRecovery({ client: client!, queryClient, threadID }, () =>
+      const targetID = input.threadID ?? threadID
+      await clearThreadMailboxOnEngage(client!, queryClient, targetID)
+      return withLocationRecovery({ client: client!, queryClient, threadID: targetID }, () =>
         client!.thread.command({
-          threadID,
+          threadID: targetID,
           name: input.name,
           text: input.text,
           files: input.files,
@@ -294,9 +310,10 @@ export function useRunCommand(threadID: string) {
         })
       )
     },
-    onSuccess: () => {
+    onSuccess: (_data, input) => {
+      const targetID = input.threadID ?? threadID
       window.setTimeout(() => {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.messages(threadID) })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.messages(targetID) })
       }, 250)
     },
   })
@@ -328,7 +345,7 @@ export function useThreadModes(threadID: string, enabled = true) {
   return useQuery<ClaraThreadModes>({
     queryKey: ['thread-modes', threadID],
     queryFn: () => client!.thread.modes({ threadID }),
-    enabled: Boolean(client && threadID && enabled),
+    enabled: Boolean(client && threadID && enabled && !isLocalDraftID(threadID)),
     staleTime: 60_000,
   })
 }

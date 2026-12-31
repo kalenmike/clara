@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { withLocationRecovery } from '@/features/chat/location-recovery'
 import { clearThreadMailboxOnEngage } from '@/features/threads/engage'
+import { isLocalDraftID } from '@/features/threads/local-drafts'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
 
@@ -11,7 +12,7 @@ export function useThreadForms(threadID: string) {
   return useQuery({
     queryKey: queryKeys.forms(threadID),
     queryFn: () => client!.thread.form.list({ threadID }),
-    enabled: Boolean(client && threadID),
+    enabled: Boolean(client && threadID && !isLocalDraftID(threadID)),
     refetchInterval: 15_000,
   })
 }

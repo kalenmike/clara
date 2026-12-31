@@ -18,11 +18,7 @@ it to the thread's open composer. The source thread keeps running throughout.
    here** from its action rail. The new thread contains that message and
    everything above it. On a touch screen, tap the message to open the same
    actions menu, or use its overflow button.
-3. To start a new conversation from one message, choose **Forward to new thread**.
-   Clara creates an empty draft in the chosen active Project in the same Space,
-   switches to it, and selects its composer tab with the message text and
-   attachments already filled in. One active Project is used automatically;
-   with more, a selector opens with the source or active Project preselected.
+3. To start a new conversation from one message, choose **Forward to new thread**. Clara creates a local-only draft in the chosen active Project in the same Space, switches to it, and selects its composer tab with the message text and attachments already filled in. Nothing reaches the hub until the person sends or saves it. One active Project is used automatically; with more, a selector opens with the source or active Project preselected.
 4. To carry only part of a long reply, choose **Select part** on that message.
    Hovering outlines what a click would take: one list item, paragraph, code
    fence, table, quote, or heading section. Click a heading for its whole
@@ -57,14 +53,7 @@ it to the thread's open composer. The source thread keeps running throughout.
    immediately, and the fork starts with an empty Plan section: the copied
    to-do history stays in the transcript but only a checklist written in
    the branch is shown.
-5. Forward does not write a message to the server. Clara creates an empty
-   standalone thread in the chosen active Project, saves the forwarded text as
-   the local composer draft, and passes attachments through navigation state.
-   Active Projects are the Space's visible Projects under the Project filter
-   with an online Location; several open a selector preselecting the source or
-   active Project. The thread stays bound to that Project even for worktree or
-   unlinked harness records, inherits agent and model only on the target
-   harness, and titles from the forwarded text or first attachment name.
+5. Forward does not write anything to the server. Clara creates a local draft in the chosen active Project, saves the forwarded text as its local composer draft, and passes attachments through navigation state. Active Projects are the Space's visible Projects under the Project filter with an online Location; several open a selector preselecting the source or active Project. The draft stays bound to that Project even for worktree or unlinked harness records, inherits agent and model only on the target harness, keeps a title from the forwarded text or first attachment name, and creates the hub thread on first send or Save as draft.
 6. Section selection is structure-aware. A heading owns everything until the next
    heading of the same or a higher level, a block click takes the smallest
    block under the pointer (a list item with its nested items, paragraph, code
@@ -129,10 +118,10 @@ it to the thread's open composer. The source thread keeps running throughout.
 - Whole-thread fork: `client.thread.fork({ threadID })`
 - Message fork: `client.thread.fork({ threadID, before: nextMessageID })`
 - Forward: resolve the Project and Location in
-  `src/features/threads/forward.ts`, call
-  `client.thread.create({ projectID, locationID, harnessID, spaceID, location })`,
-  save the draft and last Project/Location, and navigate with
-  `{ compose: true, draftText, draftFiles }`
+  `src/features/threads/forward.ts`, create a local draft with
+  `createLocalDraft`, save the text and last Project/Location, and navigate with
+  `{ compose: true, draftText, draftFiles }`; the hub thread is created on first
+  send or Save as draft by `useLocalDraftMaterializer`
 - `ForwardProjectDialog` in `src/components/chat/forward-project-dialog.tsx`
   and `use-forward-message.ts` open the selector when several Projects exist
 - Selection: `src/features/chat/markdown-blocks.ts` nests sections and blocks;

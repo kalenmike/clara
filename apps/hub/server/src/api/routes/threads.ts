@@ -2128,6 +2128,7 @@ async function deleteThreadHistory(deps: ApiDependencies, target: ThreadTarget):
   deps.cases?.()?.removeThreadLinks(target.harnessID, target.harnessThreadID)
   deps.threadNotes?.()?.remove(target.publicID)
   deps.threadStars?.()?.removeThread(target.publicID)
+  deps.harness.metadata.removeThread(target.publicID, target.harnessID, target.harnessThreadID)
   const history = deps.history?.()
   if (!history) return
   try {

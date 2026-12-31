@@ -23,7 +23,6 @@ import { Checkbox } from '@clara/ui/components/checkbox'
 import { FileInput } from '@clara/ui/components/file-input'
 import { Label } from '@clara/ui/components/label'
 import { Textarea } from '@clara/ui/components/textarea'
-import { Text } from '@clara/ui/components/typography'
 import {
   Dialog,
   DialogContent,
@@ -35,7 +34,6 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@clara/ui/components/dropdown-menu'
 import { Separator } from '@clara/ui/components/separator'
@@ -56,7 +54,8 @@ import {
   useSkills,
 } from '@/features/catalog/use-catalog'
 import { primaryAgents } from '@/features/agents/default-agent'
-import { composerActions, type ComposerAction } from '@/features/chat/composer-actions'
+import { composerActions } from '@/features/chat/composer-actions'
+import { ComposerActionItem } from '@/components/chat/composer-action-item'
 import type { ComposerMenuMode } from '@/features/chat/composer-menu'
 import {
   buildPaletteGroups,
@@ -114,6 +113,12 @@ import {
 import { useStartWork } from '@/features/chat/use-start-work'
 import { draftTitleFromText } from '@/features/threads/draft-title'
 import {
+  isLocalDraftID,
+  localDraftModeFromStaged,
+  updateLocalDraft,
+  type LocalDraftPreparation,
+} from '@/features/threads/local-drafts'
+import {
   useCommitRetract,
   useRetractMessage,
   useUnretractMessage,
@@ -136,11 +141,8 @@ import {
   FileTextIcon,
   PaperclipIcon,
   PencilIcon,
-  FloppyDiskIcon,
   PaperPlaneTiltIcon,
   XIcon,
-  QueueIcon,
-  PlayIcon,
   ArrowCounterClockwiseIcon,
   SkipForwardIcon,
 } from '@phosphor-icons/react'
@@ -178,6 +180,7 @@ export function Composer({
   onStageMode,
   onStageModel,
   onSwitchDraftLocation,
+  onPrepareLocalDraft,
 }: {
   thread: ClaraThread | undefined
   threadID: string
@@ -225,6 +228,8 @@ export function Composer({
   onStageModel: (model: ClaraModelRef | undefined) => void
   /** Recreates an unsent draft in another project, device, or harness. */
   onSwitchDraftLocation?: (location: ClaraProjectLocation, selection?: DraftSettings) => void
+  /** Creates the hub thread for a local draft at its first real action. */
+  onPrepareLocalDraft?: (threadID: string) => Promise<LocalDraftPreparation>
 }) {
   const { client } = useClaraConnection()
   const [text, setText] = useState(() =>
@@ -276,6 +281,7 @@ export function Composer({
   const switchAgent = useSwitchAgent(threadID)
   const switchMode = useSwitchMode(threadID)
   const switchModel = useSwitchModel(threadID)
+  const localDraft = isLocalDraftID(threadID)
 
   const commands = useMemo(() => commandsQuery.data ?? [], [commandsQuery.data])
   const agents = useMemo(() => primaryAgents(agentsQuery.data), [agentsQuery.data])
@@ -566,7 +572,12 @@ export function Composer({
       catalogModel?.modelID ?? nextModel.id
     )
   )
-  const modelState = thread ? threadModelState(nextModel, nextModelHidden) : undefined
+  const localModelDefault = localDraft && thread !== undefined && nextModel === undefined
+  const modelState = thread
+    ? localModelDefault
+      ? 'ready'
+      : threadModelState(nextModel, nextModelHidden)
+    : undefined
   const modelReady = modelState === 'ready'
   const needsModel = modelState === 'missing' || modelState === 'hidden'
 
@@ -578,6 +589,10 @@ export function Composer({
   /** Apply the staged model and variant before a send. */
   const applyStagedModel = async (): Promise<boolean> => {
     if (!stagedModel || sameModel(stagedModel, thread?.model)) return true
+    if (localDraft) {
+      updateLocalDraft(threadID, { model: stagedModel })
+      return true
+    }
     try {
       await switchModel.mutateAsync(stagedModel)
       // The harness may report the model under another ID, so do not wait for a match.
@@ -604,6 +619,10 @@ export function Composer({
     ) {
       return true
     }
+    if (localDraft) {
+      updateLocalDraft(threadID, { mode: localDraftModeFromStaged(stagedMode) })
+      return true
+    }
     try {
       await switchMode.mutateAsync(stagedMode)
       return true
@@ -619,6 +638,10 @@ export function Composer({
   /** Apply the staged agent before a send, if it differs from the thread's. */
   const applyStagedAgent = async (): Promise<boolean> => {
     if (!stagedAgent || stagedAgent === thread?.agent) return true
+    if (localDraft) {
+      updateLocalDraft(threadID, { agent: stagedAgent })
+      return true
+    }
     try {
       await switchAgent.mutateAsync(stagedAgent)
       return true
@@ -747,6 +770,24 @@ export function Composer({
       return false
     }
 
+    let localAction: LocalDraftPreparation | undefined
+    if (localDraft) {
+      try {
+        if (!onPrepareLocalDraft) throw new Error('Local drafts need a hub connection')
+        localAction = await onPrepareLocalDraft(threadID)
+      } catch (cause) {
+        releaseSend()
+        toast.error(
+          mode === 'queue' ? 'Could not queue the message' : 'Could not send the message',
+          {
+            description: describeConnectionError(cause),
+          }
+        )
+        return false
+      }
+    }
+    const targetThreadID = localAction?.threadID ?? threadID
+
     if (edit) {
       try {
         await retract.mutateAsync({ messageID: edit.messageID, files: edit.files })
@@ -785,11 +826,14 @@ export function Composer({
           text: rest.join(' '),
           files: draftFiles,
           delivery: mode,
+          threadID: targetThreadID,
         })
         releaseSend()
         clear()
+        localAction?.commit()
         return true
       } catch (cause) {
+        await localAction?.abort()
         releaseSend()
         if (isLocationRecoveryError(cause)) return false
         toast.error('Could not run the command', {
@@ -801,12 +845,19 @@ export function Composer({
 
     if (!activeForm) {
       try {
-        await sendPrompt.mutateAsync({ text: value, files: draftFiles, delivery: mode })
+        await sendPrompt.mutateAsync({
+          text: value,
+          files: draftFiles,
+          delivery: mode,
+          threadID: targetThreadID,
+        })
         releaseSend()
         clear()
+        localAction?.commit()
         if (edit) onEditComplete()
         return true
       } catch (cause) {
+        await localAction?.abort()
         releaseSend()
         if (isLocationRecoveryError(cause)) return false
         toast.error(
@@ -820,12 +871,19 @@ export function Composer({
     if (!activeFormTouched) {
       if (!(await skipActiveForm())) return false
       try {
-        await sendPrompt.mutateAsync({ text: value, files: draftFiles, delivery: mode })
+        await sendPrompt.mutateAsync({
+          text: value,
+          files: draftFiles,
+          delivery: mode,
+          threadID: targetThreadID,
+        })
         releaseSend()
         clear()
+        localAction?.commit()
         if (edit) onEditComplete()
         return true
       } catch (cause) {
+        await localAction?.abort()
         releaseSend()
         if (isLocationRecoveryError(cause)) return false
         toast.error(
@@ -850,8 +908,10 @@ export function Composer({
         files: draftFiles,
         delivery: mode,
         resume: false,
+        threadID: targetThreadID,
       })
     } catch (cause) {
+      await localAction?.abort()
       releaseSend()
       if (isLocationRecoveryError(cause)) return false
       toast.error(mode === 'queue' ? 'Could not queue the message' : 'Could not send the message', {
@@ -872,6 +932,7 @@ export function Composer({
       } catch {
         cancelled = false
       }
+      await localAction?.abort()
       releaseSend()
       if (isLocationRecoveryError(cause)) return false
       toast.error('Could not submit the form response', {
@@ -884,6 +945,7 @@ export function Composer({
 
     releaseSend()
     clear()
+    localAction?.commit()
     return true
   }
 
@@ -947,11 +1009,25 @@ export function Composer({
     if (!value || disabled || dictation.active || pending) return
     if (!(await applyStagedSelection())) return
 
+    let localAction: LocalDraftPreparation | undefined
+    if (localDraft) {
+      try {
+        if (!onPrepareLocalDraft) throw new Error('Local drafts need a hub connection')
+        localAction = await onPrepareLocalDraft(threadID)
+      } catch (cause) {
+        toast.error('Could not save the draft', {
+          description: describeConnectionError(cause),
+        })
+        return
+      }
+    }
+
     saveAsDraft.mutate(
       {
         text: value,
         files,
         title: thread?.title?.trim() ? undefined : draftTitleFromText(value),
+        threadID: localAction?.threadID,
       },
       {
         onSuccess: ({ titleUpdated }) => {
@@ -959,8 +1035,10 @@ export function Composer({
             toast.warning('Draft saved, but the title could not be updated')
           }
           clear()
+          localAction?.commit()
         },
         onError: (cause) => {
+          void localAction?.abort()
           if (isLocationRecoveryError(cause)) return
           toast.error('Could not save the draft', {
             description: describeConnectionError(cause),
@@ -1524,60 +1602,6 @@ export function Composer({
         </DialogContent>
       </Dialog>
     </div>
-  )
-}
-
-function ComposerActionItem({
-  action,
-  hasText,
-  modelReady,
-  starting,
-  onStartPlan,
-  onSaveDraft,
-  onQueue,
-}: {
-  action: ComposerAction
-  hasText: boolean
-  modelReady: boolean
-  starting: boolean
-  onStartPlan: () => void
-  onSaveDraft: () => void
-  onQueue: () => void
-}) {
-  if (action === 'start-plan') {
-    return (
-      <DropdownMenuItem onSelect={onStartPlan} disabled={starting || !modelReady}>
-        {starting ? (
-          <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-        ) : (
-          <PlayIcon className="size-3.5" />
-        )}
-        <span className="flex-1">Start work</span>
-        <Text as="span" variant="micro" tone="muted">
-          {hasText ? 'with message' : 'from plan'}
-        </Text>
-      </DropdownMenuItem>
-    )
-  }
-  if (action === 'save-draft') {
-    return (
-      <DropdownMenuItem onSelect={onSaveDraft}>
-        <FloppyDiskIcon className="size-3.5" />
-        <span className="flex-1">Save as draft</span>
-        <Text as="span" variant="micro" tone="muted">
-          no reply
-        </Text>
-      </DropdownMenuItem>
-    )
-  }
-  return (
-    <DropdownMenuItem onSelect={onQueue} disabled={!modelReady}>
-      <QueueIcon className="size-3.5" />
-      <span className="flex-1">Send as queued</span>
-      <Text as="span" variant="micro" tone="muted">
-        after this run
-      </Text>
-    </DropdownMenuItem>
   )
 }
 

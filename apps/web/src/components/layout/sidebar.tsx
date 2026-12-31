@@ -122,6 +122,7 @@ import {
 import { useDeleteThreads } from '@/features/threads/use-delete-threads'
 import { useThreadFilter } from '@/features/threads/use-thread-filter'
 import { useThreadMailboxSignals } from '@/features/threads/use-thread-mailbox'
+import { useLocalDraftThreads } from '@/features/threads/use-local-drafts'
 import { useActiveThreads, useArchivedThreads, useThreads } from '@/features/threads/use-threads'
 import { useWaitingThreads } from '@/features/threads/use-waiting-threads'
 import { useNewThread } from '@/features/threads/use-new-thread'
@@ -479,15 +480,18 @@ export function SidebarContent({
     () => recentThreadsQuery.data?.data ?? [],
     [recentThreadsQuery.data]
   )
+  const localDraftThreads = useLocalDraftThreads(selectedSpace?.id ?? null, searchText)
   const threads = useMemo(
-    () =>
-      searchThreadRows({
+    () => [
+      ...searchThreadRows({
         loaded: recentThreads,
         server: threadsQuery.data?.data ?? [],
         search: searchText,
         serverSettled: threadsSettled,
       }),
-    [recentThreads, searchText, threadsQuery.data, threadsSettled]
+      ...localDraftThreads,
+    ],
+    [localDraftThreads, recentThreads, searchText, threadsQuery.data, threadsSettled]
   )
   const archivedThreads = useMemo(
     () =>

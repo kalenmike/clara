@@ -104,6 +104,7 @@ type ComposerContextValue = {
   setEditFiles: (threadID: string, files: boolean) => void
   selectTab: (threadID: string) => void
   closeTab: (threadID: string) => void
+  forgetTab: (threadID: string) => void
   toggleExpand: () => void
   toggleCollapse: () => void
   openModels: () => void
@@ -390,6 +391,38 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
     )
   }, [])
 
+  /**
+   * Drop a tab and all of its in-memory input after a local draft becomes a
+   * real thread, or after it was deleted from the sidebar. The current route
+   * ignores closeTab, so this also clears the current tab before navigation.
+   */
+  const forgetTab = useCallback(
+    (threadID: string) => {
+      clearStaged(threadID)
+      setTabs((current) => removeComposerTab(current, threadID))
+      setSelectedThreadID((current) => (current === threadID ? (route?.threadID ?? null) : current))
+      setEdits((current) => {
+        if (!current[threadID]) return current
+        const next = { ...current }
+        delete next[threadID]
+        return next
+      })
+      setLiveInput(threadID, false)
+      if (draftsRef.current[threadID]) {
+        const next = { ...draftsRef.current }
+        delete next[threadID]
+        draftsRef.current = next
+      }
+      setDraftFlags((current) => {
+        if (!(threadID in current)) return current
+        const next = { ...current }
+        delete next[threadID]
+        return next
+      })
+    },
+    [clearStaged, route?.threadID]
+  )
+
   /** The latest text and attachments for a tab, without re-rendering on typing. */
   const draftFor = useCallback((threadID: string) => draftsRef.current[threadID], [])
 
@@ -434,6 +467,7 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
       setEditFiles,
       selectTab,
       closeTab,
+      forgetTab,
       toggleExpand,
       toggleCollapse,
       openModels,
@@ -454,6 +488,7 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
       editFor,
       endEdit,
       focusSignal,
+      forgetTab,
       handoff,
       lastSent,
       layout.mode,

@@ -42,7 +42,7 @@ The sidebar groups threads by what they need from you.
 | ------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | **Attention** | Threads that need a person: a pending approval or question, a failed run, a finished plan, or an idle reply to review. |
 | **Working**   | Threads with an active run where the agent is working on a reply.                                                      |
-| **Drafts**    | Empty threads and first prompts saved without starting a run.                                                          |
+| **Drafts**    | Local drafts on this device with text, and first prompts saved without starting a run.                                 |
 | **Snoozed**   | Threads you postponed.                                                                                                 |
 | **Archived**  | Threads you finished or archived on the server.                                                                        |
 

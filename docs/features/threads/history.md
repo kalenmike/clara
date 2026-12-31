@@ -56,7 +56,7 @@ separate History page.
 - **Fork without a ready parent log** — the fork still returns immediately and queues a prioritized capture; a brief empty adapter copy never hides seeded rows.
 - **Anchor missing or changed** — ingestion escalates to a full bounded snapshot; a changed or rewritten history becomes an operation, not an edit to old records.
 - **Very long transcript** — full snapshots have a page bound and report truncation instead of inferring deletions.
-- **Thread deleted** — history cleanup runs even while capture is disabled, using a tombstone and hidden-trash rename so restart finishes an interrupted delete.
+- **Thread deleted** — history cleanup runs even while capture is disabled, using a tombstone and hidden-trash rename so restart finishes an interrupted delete. The permanent delete also removes the thread's `clara_threads` registry row so a deleted thread never returns as a saved row; old untitled message-free legacy draft rows are pruned when history starts.
 - **Log file missing or corrupt** — a log-backed read (offline/error fallback, context, or explicit `view=all`) reports incomplete history with an error instead of silently consulting the adapter.
 - **Crash during seal or clear** — the next maintenance pass or service start recovers the interrupted manifest seal or finishes the hidden-trash delete.
 - **History disabled** — turning capture off still retains logs on disk and keeps known threads discoverable from the saved metadata index; only explicit clear or configured retention removes its records, and transcript reads no longer consult logs.

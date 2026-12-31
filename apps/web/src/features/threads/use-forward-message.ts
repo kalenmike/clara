@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import type {
   ClaraProject,
@@ -20,8 +20,8 @@ import {
   resolveSourceForwardTarget,
   type ForwardPayload,
 } from '@/features/threads/forward'
+import { createLocalDraft } from '@/features/threads/local-drafts'
 import type { ChatComposeState } from '@/features/threads/use-start-thread'
-import { queryKeys } from '@clara/sdk'
 import { errorMessage } from '@/lib/errors'
 import {
   readLastLocation,
@@ -31,7 +31,6 @@ import {
   saveLastLocation,
   saveLastProject,
 } from '@/lib/storage'
-import { useClaraConnection } from '@clara/sdk-react'
 
 type ThreadTarget = {
   thread: ClaraThread | undefined
@@ -58,15 +57,13 @@ type ForwardRun = {
 }
 
 /**
- * Create an empty draft and hand the forwarded message to the reply window as
- * editable text. Nothing reaches the server until the person sends it.
+ * Create an empty local draft and hand the forwarded message to the reply
+ * window as editable text. Nothing reaches the server until the person sends it.
  *
  * With more than one active Project, the request waits for a Project choice in
  * the selector; with one it forwards straight away.
  */
 export function useForwardMessage({ thread, spaceID, space }: ThreadTarget) {
-  const { client } = useClaraConnection()
-  const queryClient = useQueryClient()
   const navigate = useNavigate()
   const { visibility } = useModelVisibility(thread?.harnessID)
   const [pendingChoice, setPendingChoice] = useState<PendingForwardChoice | null>(null)
@@ -74,11 +71,17 @@ export function useForwardMessage({ thread, spaceID, space }: ThreadTarget) {
 
   const { mutate: runForward, isPending } = useMutation({
     mutationFn: async ({ payload, project, location }: ForwardRun) => {
-      if (!thread || !client) throw new Error('No thread to forward from')
+      if (!thread) throw new Error('No thread to forward from')
 
       const targetSpaceID = spaceID ?? thread.spaceID
       const sameHarness = forwardInheritsSourceSettings(thread.harnessID, location.harnessID)
-      const created = await client.thread.create({
+      const draft = createLocalDraft({
+        spaceID: targetSpaceID ?? '',
+        projectID: project.id,
+        locationID: location.id,
+        harnessID: location.harnessID,
+        directory: location.canonical ?? location.directory,
+        harnessProjectID: location.harnessProjectIDs[0] ?? location.projectID,
         title: payload.title,
         ...(sameHarness
           ? {
@@ -86,32 +89,24 @@ export function useForwardMessage({ thread, spaceID, space }: ThreadTarget) {
               model: resolveInheritedModel(thread.model, visibility),
             }
           : {}),
-        harnessID: location.harnessID,
-        ...(targetSpaceID ? { spaceID: targetSpaceID } : {}),
-        projectID: project.id,
-        locationID: location.id,
-        location: { directory: location.canonical ?? location.directory },
       })
-      saveDraft(created.id, payload.text)
+      saveDraft(draft.id, payload.text)
       if (targetSpaceID) {
         saveLastProject(targetSpaceID, project.id)
         saveLastLocation(project.id, location.id)
       }
 
-      return { created, payload, targetSpaceID }
+      return { draft, payload, targetSpaceID }
     },
-    onSuccess: ({ created, payload, targetSpaceID }) => {
+    onSuccess: ({ draft, payload, targetSpaceID }) => {
       setPendingChoice(null)
-      queryClient.setQueryData(queryKeys.thread(created.id), created)
-      void queryClient.invalidateQueries({ queryKey: ['threads'] })
-
       if (!targetSpaceID) return
       const state: ChatComposeState = {
         compose: true,
         draftText: payload.text,
         draftFiles: payload.files,
       }
-      navigate(`/s/${targetSpaceID}/t/${created.id}`, { state })
+      navigate(`/s/${targetSpaceID}/t/${draft.id}`, { state })
     },
     onError: (cause) => {
       toast.error('Could not forward the message to a new thread', {
@@ -125,7 +120,7 @@ export function useForwardMessage({ thread, spaceID, space }: ThreadTarget) {
 
   const requestForward = useCallback(
     (input: ForwardInput) => {
-      if (!thread || !client) {
+      if (!thread) {
         toast.error('Could not forward the message to a new thread', {
           description: 'No thread to forward from',
         })
@@ -187,12 +182,12 @@ export function useForwardMessage({ thread, spaceID, space }: ThreadTarget) {
       submitting.current = true
       runForward({ payload, project, location })
     },
-    [client, isPending, runForward, space, spaceID, thread]
+    [isPending, runForward, space, spaceID, thread]
   )
 
   const confirmForward = useCallback(
     (projectID: string) => {
-      if (!pendingChoice || !thread || !client) return
+      if (!pendingChoice || !thread) return
       if (submitting.current || isPending) return
       const project = pendingChoice.projects.find((item) => item.id === projectID)
       if (!project) return
@@ -208,7 +203,7 @@ export function useForwardMessage({ thread, spaceID, space }: ThreadTarget) {
       submitting.current = true
       runForward({ payload: pendingChoice.payload, project, location })
     },
-    [client, isPending, pendingChoice, runForward, thread]
+    [isPending, pendingChoice, runForward, thread]
   )
 
   const cancelForward = useCallback(() => {

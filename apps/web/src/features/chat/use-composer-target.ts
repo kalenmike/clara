@@ -12,6 +12,8 @@ import {
   useThreadMessages,
 } from '@/features/chat/use-chat'
 import { isArchivedThread } from '@/features/threads/thread-archive'
+import { localDraftToThread } from '@/features/threads/local-drafts'
+import { useLocalDraft } from '@/features/threads/use-local-drafts'
 import { useThread } from '@/features/threads/use-threads'
 import { withoutRevertedMessages } from '@/features/chat/thread-revert'
 import { shallowEqual } from '@/hooks/use-stable'
@@ -27,10 +29,11 @@ const selectHasMessages = (snapshot: ChatSnapshot) => snapshot.messages.length >
  * not render the composer again.
  */
 export function useComposerTarget(threadID: string) {
+  const localDraft = useLocalDraft(threadID)
   const threadQuery = useThread(threadID || null)
   const messagesQuery = useThreadMessages(threadID)
   const inboxQuery = useThreadInbox(threadID)
-  const thread = threadQuery.data
+  const thread = localDraft ? localDraftToThread(localDraft) : threadQuery.data
   const busy = useChatSelector(threadID, selectChatBusy)
   const hasLiveMessages = useChatSelector(threadID, selectHasMessages)
 
@@ -66,8 +69,10 @@ export function useComposerTarget(threadID: string) {
     shallowEqual
   )
 
-  const ready = hasLiveMessages || messagesQuery.isSuccess
-  const menuMode: ComposerMenuMode = composerMenuMode({ ready, busy, hasAssistant })
+  const ready = localDraft !== undefined || hasLiveMessages || messagesQuery.isSuccess
+  const menuMode: ComposerMenuMode = localDraft
+    ? 'draft'
+    : composerMenuMode({ ready, busy, hasAssistant })
 
   return {
     thread,
@@ -75,11 +80,11 @@ export function useComposerTarget(threadID: string) {
     directory: thread?.location.directory,
     busy,
     ready,
-    empty,
+    empty: localDraft ? true : empty,
     menuMode,
-    planReady,
+    planReady: localDraft ? false : planReady,
     // A failed background refetch keeps the cached thread, so only a thread that
     // never loaded blocks sending, along with one its harness only lets us read.
-    disabled: (threadQuery.isError && !thread) || thread?.readOnly === true,
+    disabled: localDraft ? false : (threadQuery.isError && !thread) || thread?.readOnly === true,
   }
 }

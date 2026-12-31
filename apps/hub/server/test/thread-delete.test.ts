@@ -145,6 +145,7 @@ function createFixture() {
   return {
     api: createApiApp(deps, { token: TOKEN }),
     history,
+    metadata,
     notes,
     stars,
     requests,
@@ -188,7 +189,17 @@ describe('DELETE /v1/threads/:threadID', () => {
     expect(fixture.notes.read(fixture.publicID).body).toBe('')
     expect(fixture.stars.list(fixture.publicID).messageIDs).toEqual([])
     expect(fixture.history.threadKnown(fixture.publicID)).toBe(false)
+    expect(fixture.metadata.threadForPublicId(fixture.publicID)).toBeUndefined()
     expect(existsSync(fixture.logPath)).toBe(false)
+    expect(
+      fixture.history
+        .listIndexedThreads({ limit: 50 })
+        .data.some((thread) => thread.threadID === fixture.publicID)
+    ).toBe(false)
+    const detail = await fixture.api.fetch(
+      request(`/v1/threads/${encodeURIComponent(fixture.publicID)}`)
+    )
+    expect(detail.status).toBe(404)
   })
 
   it.each([
@@ -224,6 +235,40 @@ describe('DELETE /v1/threads/:threadID', () => {
     expect(fixture.notes.read(fixture.publicID).body).toBe('keep me')
     expect(fixture.stars.list(fixture.publicID).messageIDs).toEqual(['u1'])
     expect(fixture.history.threadKnown(fixture.publicID)).toBe(true)
+    expect(fixture.metadata.threadForPublicId(fixture.publicID)).toBeDefined()
     expect(existsSync(fixture.logPath)).toBe(true)
+  })
+})
+
+describe('HarnessMetadataStore.pruneEmptyDraftThreads', () => {
+  it('removes only untitled message-free drafts without history', () => {
+    const fixture = createFixture()
+    const draftID = fixture.metadata.ensureThread(HARNESS, 'ses_empty_draft')
+    fixture.metadata.setSignals(HARNESS, 'ses_empty_draft', {
+      last: 'none',
+      awaitingInput: false,
+      lastError: false,
+      planReply: false,
+    })
+    const realID = fixture.metadata.ensureThread(HARNESS, 'ses_real')
+    fixture.metadata.setSignals(HARNESS, 'ses_real', {
+      last: 'user',
+      awaitingInput: false,
+      lastError: false,
+      planReply: false,
+    })
+    const titledID = fixture.metadata.ensureThread(HARNESS, 'ses_titled')
+    fixture.metadata.setTitle(HARNESS, 'ses_titled', 'Keep me')
+    fixture.metadata.setSignals(HARNESS, 'ses_titled', {
+      last: 'none',
+      awaitingInput: false,
+      lastError: false,
+      planReply: false,
+    })
+
+    expect(fixture.metadata.pruneEmptyDraftThreads()).toBe(1)
+    expect(fixture.metadata.threadForPublicId(draftID)).toBeUndefined()
+    expect(fixture.metadata.threadForPublicId(realID)).toBeDefined()
+    expect(fixture.metadata.threadForPublicId(titledID)).toBeDefined()
   })
 })

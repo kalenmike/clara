@@ -202,7 +202,7 @@ None of these touch the files in the directory.
 Threads are grouped into five sections:
 
 - **Attention** — needs you; always expanded.
-- **Drafts** — empty threads or saved first prompts.
+- **Drafts** — local drafts with text on this device, and first prompts saved without starting a run.
 - **Working** — the agent is working on a reply.
 - **Snoozed** — postponed until the snooze time ends.
 - **Archived** — finished.
@@ -273,8 +273,9 @@ older ones.
 2. To work somewhere else, choose the project button in the composer and pick
    another project or device. Your text and attachments move with it.
 3. Type a prompt and send it. Until the first prompt is sent or saved as a
-   draft, you can still switch the project, harness, and model. The thread moves
-   to Working while the agent works.
+   draft, the draft stays on this device and you can still switch the project,
+   harness, and model. Sending creates the thread and moves it to Working while
+   the agent works.
 4. When the reply arrives, the thread moves to Attention if it needs review.
 5. Continue in the composer, or choose **Archive** in the right panel's thread
    actions to archive the thread.
@@ -294,18 +295,21 @@ or saving the first message fixes the project and harness; later model switches 
 available. The thread follows your **Default mode** setting for the chosen harness. Hidden
 models are not inherited.
 
-Clara keeps one empty, untitled draft per browser. If you start a thread, type
-nothing, and choose **New** again, the same draft opens with its settings reset.
-If the empty draft is in another project, a new draft replaces it. Once a draft
-has text or attachments, **New** leaves it alone and opens another. Clara never
-removes a draft just because you left it or opened Clara on another device.
+Unsent drafts belong only to the browser that made them; they are not saved to
+the hub or shown on another device. A draft with text appears in this browser's
+**Drafts** section, while an empty draft waits in the composer. Clara keeps one
+empty, untitled draft per browser: if you type nothing and choose **New** again,
+the same draft opens with its settings reset. If the empty draft is in another
+project, a new local draft replaces it. Once a draft has text or attachments,
+**New** leaves it alone and opens another. Clara never removes a draft just
+because you left it.
 
 ## Save a first prompt as a draft
 
 Before the first agent reply, the send button's menu offers **Save as draft**.
-Clara stores the prompt, renames an untitled thread from its opening words, and
-leaves it in Drafts with a **Start** card. Start delivers the draft and begins
-the run.
+This is the only action that saves an unsent prompt to the hub. Clara stores the
+prompt, renames an untitled thread from its opening words, and leaves it in
+Drafts with a **Start** card. Start delivers the draft and begins the run.
 
 ## Snooze, archive, and reopen
 

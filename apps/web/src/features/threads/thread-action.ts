@@ -5,6 +5,7 @@ import type { ClaraClient } from '@clara/sdk'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
 import { runWithConcurrencySettled } from '@/lib/concurrency'
+import { clearLocalDraft, isLocalDraftID } from './local-drafts'
 import { snoozeMetadata } from './thread-snooze'
 
 export type ThreadAction = 'snooze' | 'archive' | 'delete'
@@ -46,6 +47,13 @@ async function runOne(
   action: ThreadWriteAction,
   thread: ClaraThread
 ): Promise<void> {
+  if (isLocalDraftID(thread.id)) {
+    if (action === 'delete') {
+      clearLocalDraft(thread.id)
+      return
+    }
+    throw new Error('Local drafts only support delete')
+  }
   switch (action) {
     case 'snooze':
       await client.thread.update({
@@ -91,9 +99,9 @@ export async function invalidateThreadAction(
   await queryClient.invalidateQueries({ queryKey: queryKeys.archivedThreadsRoot })
   await queryClient.invalidateQueries({ queryKey: ['threads'] })
   await Promise.all(
-    result.completed.map((threadID) =>
-      queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })
-    )
+    result.completed
+      .filter((threadID) => !isLocalDraftID(threadID))
+      .map((threadID) => queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) }))
   )
 }
 

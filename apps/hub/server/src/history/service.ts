@@ -264,6 +264,7 @@ export class HistoryService {
     }
     this.running = true
     this.cleanupPendingDeletes()
+    this.options.harness.metadata.pruneEmptyDraftThreads()
     this.unsubscribeEvents = this.options.events.subscribe((frame) =>
       this.handleHarnessEvent(frame)
     )
@@ -742,6 +743,7 @@ export class HistoryService {
   async deleteHarnessThread(harnessID: string, harnessThreadID: string): Promise<void> {
     const publicID = this.options.harness.metadata.publicIdForThread(harnessID, harnessThreadID)
     if (!publicID) return
+    this.options.harness.metadata.removeThread(publicID, harnessID, harnessThreadID)
     await this.deleteThread(publicID, { harnessID, harnessThreadID })
   }
 
