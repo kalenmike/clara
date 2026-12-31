@@ -5,7 +5,9 @@ import {
   ALL_THEME_TOKEN_NAMES,
   DEFAULT_THEME_ID,
   MARKDOWN_THEME_TOKEN_NAMES,
+  MAX_ACTIVE_THEME_BYTES,
   MAX_CUSTOM_THEMES,
+  MAX_THEME_BYTES,
   MAX_THEME_CATALOG_BYTES,
   MAX_THEME_NAME_LENGTH,
   THEME_RADIUS_PRESETS,
@@ -14,9 +16,11 @@ import {
   resolveThemeRadius,
   themeRadiusPreset,
   createCustomThemeId,
+  parseActiveTheme,
   parseBuiltInThemeCatalog,
   parseCustomThemeCatalog,
   parseThemeFile,
+  serializeActiveTheme,
   serializeThemeCatalog,
   themeCatalogBytes,
   type StoredTheme,
@@ -43,6 +47,15 @@ function themeFile(overrides: Record<string, unknown> = {}): Record<string, unkn
 
 function storedTheme(id: string, definition: ThemeDefinition): StoredTheme {
   return { id, ...definition }
+}
+
+function activeThemePayload(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    version: 1,
+    id: 'default',
+    theme: { name: 'Test theme', light: { ...REQUIRED }, dark: { ...REQUIRED } },
+    ...overrides,
+  }
 }
 
 function longColor(index: number): string {
@@ -265,6 +278,185 @@ describe('theme catalog', () => {
       const id = createCustomThemeId(existing)
       expect(existing.has(id)).toBe(false)
       existing.add(id)
+    }
+  })
+})
+
+describe('active theme payload', () => {
+  const markdownLight = {
+    ...REQUIRED,
+    'markdown-heading': 'var(--primary)',
+    'markdown-heading-1': 'var(--markdown-heading)',
+    'markdown-strong': '#ff0000',
+    'markdown-link': 'var(--primary)',
+  }
+  const markdownDark = {
+    ...REQUIRED,
+    'markdown-heading': 'var(--primary)',
+    'markdown-strong': '#ff0000',
+  }
+
+  it('round-trips radius and Markdown tokens for built-in and custom ids', () => {
+    for (const id of [DEFAULT_THEME_ID, 'nord', 'custom-1234abcd']) {
+      const theme = storedTheme(id, {
+        name: 'Test theme',
+        radius: 'soft',
+        light: markdownLight,
+        dark: markdownDark,
+      })
+      const serialized = serializeActiveTheme(theme)
+      const payload = JSON.parse(serialized) as {
+        version: number
+        id: string
+        theme: Record<string, unknown>
+      }
+
+      expect(payload.version).toBe(1)
+      expect(payload.id).toBe(id)
+      expect(payload.theme).not.toHaveProperty('id')
+      expect(payload.theme.radius).toBe('soft')
+      expect(byteLength(serialized)).toBeLessThanOrEqual(MAX_ACTIVE_THEME_BYTES)
+
+      const result = parseActiveTheme(payload)
+      expect(result.ok).toBe(true)
+      if (result.ok) expect(result.value).toEqual(theme)
+    }
+  })
+
+  it('omits the radius when the definition has none', () => {
+    const theme = storedTheme(DEFAULT_THEME_ID, {
+      name: 'Test theme',
+      light: REQUIRED,
+      dark: REQUIRED,
+    })
+    const payload = JSON.parse(serializeActiveTheme(theme)) as {
+      theme: Record<string, unknown>
+    }
+
+    expect(payload.theme).not.toHaveProperty('radius')
+    expect(parseActiveTheme(payload).ok).toBe(true)
+  })
+
+  it('rejects invalid payload versions and ids', () => {
+    for (const version of [2, 0, '1', undefined]) {
+      const result = parseActiveTheme(activeThemePayload({ version }))
+      expect(result.ok, String(version)).toBe(false)
+      if (!result.ok) expect(result.errors).toEqual([{ path: 'version', message: 'must be 1' }])
+    }
+
+    for (const id of ['Default', 'bad_id', 'nord!', '', 'a'.repeat(33), 123, undefined]) {
+      const result = parseActiveTheme(activeThemePayload({ id }))
+      expect(result.ok, String(id)).toBe(false)
+      if (!result.ok) {
+        expect(result.errors).toEqual([
+          { path: 'id', message: 'must be 1-32 lowercase letters, numbers, or dashes' },
+        ])
+      }
+    }
+  })
+
+  it('rejects non-record payloads and themes', () => {
+    for (const input of [null, [], 'theme', 4, undefined]) {
+      const result = parseActiveTheme(input)
+      expect(result.ok, String(input)).toBe(false)
+      if (!result.ok) expect(result.errors[0]?.path).toBe('theme')
+    }
+
+    for (const theme of [null, [], 'theme', undefined]) {
+      const result = parseActiveTheme(activeThemePayload({ theme }))
+      expect(result.ok, String(theme)).toBe(false)
+      if (!result.ok) {
+        expect(result.errors).toEqual([{ path: 'theme', message: 'must be an object' }])
+      }
+    }
+  })
+
+  it('rejects invalid tokens, missing required tokens, and cycles', () => {
+    const unknown = parseActiveTheme(
+      activeThemePayload({
+        theme: {
+          name: 'Test theme',
+          light: { ...REQUIRED, backgroundx: '#ffffff' },
+          dark: REQUIRED,
+        },
+      })
+    )
+    expect(unknown.ok).toBe(false)
+    if (!unknown.ok) {
+      expect(unknown.errors).toContainEqual({
+        path: 'theme.light.backgroundx',
+        message: 'is not a recognised theme token',
+      })
+    }
+
+    const unsafe = parseActiveTheme(
+      activeThemePayload({
+        theme: {
+          name: 'Test theme',
+          light: { ...REQUIRED, primary: 'url(x)' },
+          dark: REQUIRED,
+        },
+      })
+    )
+    expect(unsafe.ok).toBe(false)
+    if (!unsafe.ok) expect(unsafe.errors[0]?.path).toBe('theme.light.primary')
+
+    const missing = parseActiveTheme(
+      activeThemePayload({
+        theme: { name: 'Test theme', light: { background: '#ffffff' }, dark: REQUIRED },
+      })
+    )
+    expect(missing.ok).toBe(false)
+    if (!missing.ok) {
+      expect(missing.errors.some((error) => error.path === 'theme.light.foreground')).toBe(true)
+    }
+
+    const cycle = parseActiveTheme(
+      activeThemePayload({
+        theme: {
+          name: 'Test theme',
+          light: { ...REQUIRED, accent: 'var(--ring)', ring: 'var(--accent)' },
+          dark: REQUIRED,
+        },
+      })
+    )
+    expect(cycle.ok).toBe(false)
+    if (!cycle.ok) {
+      expect(cycle.errors).toContainEqual({
+        path: 'theme.light',
+        message: '"accent" references itself through var()',
+      })
+    }
+
+    const radius = parseActiveTheme(
+      activeThemePayload({
+        theme: { name: 'Test theme', radius: '25px', light: REQUIRED, dark: REQUIRED },
+      })
+    )
+    expect(radius.ok).toBe(false)
+    if (!radius.ok) expect(radius.errors[0]?.path).toBe('theme.radius')
+  })
+
+  it('rejects an oversized active theme payload', () => {
+    const value = `rgb(${'0'.repeat(115)})`
+    const light = {} as Record<ThemeTokenName, string>
+    const dark = {} as Record<ThemeTokenName, string>
+    for (const name of ALL_THEME_TOKEN_NAMES) {
+      light[name] = value
+      dark[name] = value
+    }
+
+    const result = parseActiveTheme(
+      activeThemePayload({
+        id: 'custom-1234abcd',
+        theme: { name: 'Huge theme', light, dark },
+      })
+    )
+    expect(result.ok).toBe(false)
+    if (!result.ok) {
+      expect(result.errors).toEqual([
+        { path: 'theme', message: `must be at most ${MAX_THEME_BYTES} bytes` },
+      ])
     }
   })
 })

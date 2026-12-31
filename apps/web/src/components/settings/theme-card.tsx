@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { Button } from '@clara/ui/components/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
@@ -7,7 +7,12 @@ import { Switch } from '@clara/ui/components/switch'
 import { Text } from '@clara/ui/components/typography'
 import { useMatrixRain } from '@/features/background/use-matrix-rain'
 import { useColorTheme, useColorThemes } from '@/features/theme/use-color-theme'
-import type { ColorThemeOption } from '@/features/theme/color-theme'
+import {
+  readInstalledThemeErrors,
+  refreshInstalledThemes,
+  type ColorThemeOption,
+} from '@/features/theme/color-theme'
+import { isDesktop } from '@/lib/runtime'
 import { CustomThemeDialog } from './custom-theme-dialog'
 import { MessageTextSizeControl } from './message-text-size-control'
 import { UiSizeControl } from './ui-size-control'
@@ -24,6 +29,11 @@ export function ThemeCard() {
   const [importOpen, setImportOpen] = useState(false)
   const [galleryOpen, setGalleryOpen] = useState(false)
   const [removing, setRemoving] = useState<ColorThemeOption | null>(null)
+  const folderErrors = isDesktop ? readInstalledThemeErrors() : []
+
+  useEffect(() => {
+    if (isDesktop) void refreshInstalledThemes()
+  }, [])
 
   return (
     <Card>
@@ -42,16 +52,18 @@ export function ThemeCard() {
             <Text as="div" variant="caption" weight="medium" className="flex items-center gap-2">
               <SwatchesIcon className="size-3.5 text-muted-foreground" /> Color theme
             </Text>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => setGalleryOpen(true)}>
-                <StorefrontIcon className="size-3.5" />
-                Browse themes
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => setImportOpen(true)}>
-                <UploadIcon className="size-3.5" />
-                Import theme
-              </Button>
-            </div>
+            {isDesktop ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="outline" size="sm" onClick={() => setGalleryOpen(true)}>
+                  <StorefrontIcon className="size-3.5" />
+                  Browse themes
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => setImportOpen(true)}>
+                  <UploadIcon className="size-3.5" />
+                  Import theme
+                </Button>
+              </div>
+            ) : null}
           </div>
           <ThemeOptionGrid
             themes={themes}
@@ -62,8 +74,16 @@ export function ThemeCard() {
         </div>
 
         <Text variant="caption" tone="muted">
-          Custom themes stay on this device unless Theme sync is on.
+          {isDesktop
+            ? 'Installed themes are saved in this device’s Clara config folder. Only the active theme joins Theme sync.'
+            : 'This device uses Clara or the active theme shared through Theme sync.'}
         </Text>
+        {folderErrors.length > 0 ? (
+          <Text variant="caption" tone="destructive">
+            Skipped {folderErrors.length} invalid theme file{folderErrors.length === 1 ? '' : 's'}{' '}
+            in the config folder.
+          </Text>
+        ) : null}
 
         <Separator />
 

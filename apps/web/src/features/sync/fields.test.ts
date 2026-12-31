@@ -294,10 +294,47 @@ describe('spaces sync fields', () => {
 })
 
 describe('theme sync fields', () => {
-  it('applies the custom catalog before the selected theme', () => {
+  it('shares only mode and the active theme document', () => {
     const keys = buildSyncFields().theme.map((field) => field.key)
 
-    expect(keys).toEqual(['clara.theme', 'clara.customThemes', 'clara.colorTheme'])
+    expect(keys).toEqual(['clara.theme', 'clara.activeTheme'])
+  })
+
+  it('applies a full active theme document and rejects catalog payloads', () => {
+    storage.clear()
+    const field = buildSyncFields().theme.find((item) => item.key === 'clara.activeTheme')
+    expect(field).toBeDefined()
+
+    const active = {
+      version: 1,
+      id: 'custom-deadbeef',
+      theme: {
+        name: 'Aurora',
+        radius: 'soft',
+        light: {
+          background: '#ffffff',
+          foreground: '#111111',
+          primary: '#aa0000',
+          'primary-foreground': '#ffffff',
+          'markdown-heading': '#aa0000',
+        },
+        dark: {
+          background: '#000000',
+          foreground: '#eeeeee',
+          primary: '#ff0000',
+          'primary-foreground': '#000000',
+          'markdown-heading': '#ff0000',
+        },
+      },
+    }
+    expect(field!.apply(JSON.stringify(active))).toBe(true)
+    expect(storage.get('clara.colorTheme')).toBe('custom-deadbeef')
+    expect(JSON.parse(field!.read() as string)).toMatchObject({
+      id: 'custom-deadbeef',
+      theme: { radius: 'soft', dark: { 'markdown-heading': '#ff0000' } },
+    })
+
+    expect(field!.apply(JSON.stringify({ version: 1, themes: [] }))).toBe(false)
   })
 })
 

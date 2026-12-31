@@ -17,7 +17,7 @@ export function useColorTheme() {
   return { theme, setTheme }
 }
 
-/** The bundled Clara palette plus the custom themes stored on this device. */
+/** The bundled palette, desktop folder themes, and the active shared theme. */
 export function useColorThemes() {
   return useSyncExternalStore(subscribeColorThemes, readColorThemes, readColorThemes)
 }

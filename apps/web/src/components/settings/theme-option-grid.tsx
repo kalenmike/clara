@@ -51,6 +51,16 @@ export function ThemeOptionGrid({ themes, selected, onSelect, onRemove }: ThemeO
               <Text as="span" variant="caption" weight="medium" className="min-w-0 flex-1 truncate">
                 {option.label}
               </Text>
+              {option.shared && (
+                <Text
+                  as="span"
+                  variant="micro"
+                  tone="muted"
+                  className="shrink-0 rounded-trace border border-border px-1.5 py-0.5"
+                >
+                  Shared
+                </Text>
+              )}
               {active && <CheckIcon className="size-3.5 shrink-0" />}
             </Button>
             {option.custom && (
