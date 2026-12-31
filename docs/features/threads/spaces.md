@@ -11,8 +11,8 @@ sidebar_position: 3
 A Clara Space is the container the sidebar and thread list work in. People
 create Spaces, add Projects, and manage its name, icon, avatar color, and startup
 script; a Project carries its directory, label, and Locations. The Spaces section
-keeps up to five reorderable Spaces, a filter narrows threads, and Settings →
-Spaces carries the full list and detail.
+keeps up to five reorderable Spaces, a thread filter dialog narrows threads, and
+Settings → Spaces carries the full list and detail.
 
 Spaces are containers, not directories: a Space lists the Devices it uses, each
 Device holds Projects, and each Location is one `(harness, directory)` pair. A
@@ -30,8 +30,8 @@ the rules.
    at five other rows disable. Drag the icon or press `Alt+ArrowUp`/`Alt+ArrowDown`
    to reorder without switching. `Alt+1` through `Alt+5` open a saved-order slot.
    **New space** sits in the selector.
-2. The filter icon beside the search narrows the open Space to chosen Projects;
-   rule 8 owns its behavior.
+2. The filter button beside the search opens the open Space's **Thread filter**
+   dialog for custom conditions; rule 8 owns its behavior.
 3. **New space** creates an empty container. **Settings → Spaces** shows every
    active Space as a card with its Project summary, last activity, and thread
    counts; a header filter reveals archived Spaces. The card menu renames, adds
@@ -97,18 +97,16 @@ the rules.
    favicon with custom image, then color, then favicon. Thread counts combine
    every harness by archived timestamp; the statistics request is capped and
    shows `+`, and an offline harness keeps partial counts.
-8. The project filter beside the search lists every Project in the open Space.
-   No stored filter shows all and checks all; the last checked Project cannot be
-   unchecked, and **Show all projects** clears it. It changes threads and
-   counts, never where a new thread starts. A filtered-out thread cannot be selected or bulk-acted. It
-   is per Space at `clara.projectFilter:<spaceID>`.
+8. The filter button beside the search opens one custom **Thread filter** dialog per Space: a root group matches all or any of one or more groups, each group matches all or any of its conditions, and groups contain conditions, not nested groups, in this phase though the stored expression is recursive for later nesting. A condition selects a field, an operator, and where needed values; Project, Harness, and Device use **is one of**/**is not one of**, Case uses **is any of**/**is none of**/**has a Case**/**has no Case** and reads the thread's recorded Case when available, and Device choices use the Space's current devices.
+   Edits stay a draft: **Apply filter** applies them, **Cancel** discards them, and **Clear filter** removes the filter; the dialog also holds **Group by project**. An active filter marks the button and shows a compact **Filter active** summary above the sections with **Edit** and **Clear**; a filtered-empty list offers **Show all threads**, which clears the filter. It applies to loaded active and archived thread rows, section counts, and bulk-action scope, never to where a new thread starts, and a filtered-out thread cannot be selected or bulk-acted.
+   It is stored per Space on the device at `clara.threadFilter.v1:<spaceID>`; a legacy `clara.projectFilter:<spaceID>` migrates to a Project **is one of** condition for its selected Projects. Pinning filters or adding sidebar shortcuts is not part of this phase.
 9. New reopens this browser's empty draft only in the target Project and folder; an empty draft elsewhere is replaced.
 
 ## Edge cases
 
 - **No Projects** — New thread is disabled and the detail asks for a Device, then a folder.
 - **No kept Spaces or one Space** — the header renders, collapses, and keeps the picker reachable.
-- **Filter edge** — the last Project cannot be unchecked; **Show all** clears it and prunes IDs.
+- **Filter edge** — **Clear filter** removes the active filter; a filtered-empty list offers **Show all threads**, which clears it too. Device choices follow the Space's current devices, Case filtering uses each thread's recorded Case when available, and the old project filter migrates to a Project **is one of** condition.
 - **Offline or re-keyed harness** — adding works unresolved, scoped lists re-resolve the Location, and only **Archive space** hides it.
 - **Relink fails** — the Device must be online and every harness there must open the new folder; otherwise nothing changes. It moves no files.
 - **Device removed** — its folders are unlinked; a Project on no other Device leaves the Space with its Cases, and the confirmation names it.
@@ -143,7 +141,7 @@ the rules.
 - Icon: 128×128 PNG data URL, inputs over 5 MB or results over 256 KB rejected, colors `pink`, `mint`, `orange`, `purple`, `cyan`, and `lime`; startup command capped at 4,096 characters.
 - Statistics: `client.thread.list({ space, limit: 1000 })` counted by `time.archived`; `harnesses[]` marks partial counts. Only archived Spaces are filtered (`clara.showArchivedSpaces`).
 - Sidebar Spaces: `clara.activeSpaces` holds kept IDs; drag or `Alt+ArrowUp`/`Alt+ArrowDown` rewrites the order in `src/components/spaces/active-spaces-section.tsx`; `Alt+1`..`Alt+5` open it.
-- Project filter: `clara.projectFilter:<spaceID>` holds selected Project IDs, or nothing when all are visible. `src/lib/project-filter.ts` normalizes; `src/features/spaces/project-filter.ts` toggles and scopes threads; `use-project-filter.ts` prunes IDs; `project-filter-popover.tsx` renders it. Draft reuse is scoped by `selectDraftScopeThreads` in `src/features/threads/empty-draft.ts`.
+- Thread filter: `clara.threadFilter.v1:<spaceID>` holds the per-Space filter expression, or nothing when no filter is active. The stored expression is recursive for later nesting while the phase-one builder allows groups of conditions only; the dialog keeps edits as a draft until **Apply filter**, discards on **Cancel**, and removes on **Clear filter**. A legacy `clara.projectFilter:<spaceID>` migrates to a Project **is one of** condition for its selected Projects. Device choices use the Space's current devices and Case conditions use each thread's recorded Case when available. Draft reuse is scoped by `selectDraftScopeThreads` in `src/features/threads/empty-draft.ts`.
 - Page: `PageShell` with the overview, Project rows, settings, and metadata; related: [threads](index.md), [activity](activity.md), [connection](../connection.md).
 
 </details>

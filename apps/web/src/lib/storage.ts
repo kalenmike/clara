@@ -1,3 +1,4 @@
+import { parseThreadFilter, type ThreadFilter } from '@/features/threads/thread-filter'
 import { normalizeProjectFilter, type ProjectFilter } from '@/lib/project-filter'
 import { notifySettingChanged } from '@/lib/setting-events'
 import { designViewportSize } from '@/lib/ui-scale'
@@ -106,6 +107,32 @@ export function saveProjectFilter(spaceID: string, filter: ProjectFilter): void 
   if (typeof window === 'undefined') return
   const key = `${PROJECT_FILTER_PREFIX}${spaceID}`
   const normalized = filter === null ? null : normalizeProjectFilter(filter)
+  if (normalized === null) {
+    window.localStorage.removeItem(key)
+  } else {
+    window.localStorage.setItem(key, JSON.stringify(normalized))
+  }
+  notifySettingChanged(key)
+}
+
+const THREAD_FILTER_PREFIX = 'clara.threadFilter.v1:'
+
+/** The thread filter expression for one space. `null` means every thread is shown. */
+export function readThreadFilter(spaceID: string): ThreadFilter | null {
+  if (typeof window === 'undefined') return null
+  const raw = window.localStorage.getItem(`${THREAD_FILTER_PREFIX}${spaceID}`)
+  if (!raw) return null
+  try {
+    return parseThreadFilter(JSON.parse(raw) as unknown)
+  } catch {
+    return null
+  }
+}
+
+export function saveThreadFilter(spaceID: string, filter: ThreadFilter | null): void {
+  if (typeof window === 'undefined') return
+  const key = `${THREAD_FILTER_PREFIX}${spaceID}`
+  const normalized = filter === null ? null : parseThreadFilter(filter)
   if (normalized === null) {
     window.localStorage.removeItem(key)
   } else {
