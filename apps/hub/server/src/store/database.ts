@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 51
+export const SCHEMA_VERSION = 52
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1821,6 +1821,28 @@ const MIGRATIONS: Migration[] = [
         PRIMARY KEY (harness_id, thread_id)
       )
     `)
+  },
+  (db) => {
+    const hasColumns = (table: string, names: string[]): boolean => {
+      const rows = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>
+      if (rows.length === 0) return false
+      const existing = new Set(rows.map((column) => column.name))
+      return names.every((name) => existing.has(name))
+    }
+    if (hasColumns('clara_threads', ['space_id', 'project_id', 'thread_updated_at', 'id'])) {
+      db.exec(`
+        CREATE INDEX IF NOT EXISTS clara_threads_space_updated ON clara_threads(space_id, thread_updated_at DESC, id ASC);
+        CREATE INDEX IF NOT EXISTS clara_threads_project_updated ON clara_threads(project_id, thread_updated_at DESC, id ASC);
+      `)
+    }
+    const historyIndex = ['space_id', 'project_id', 'harness_id', 'thread_updated_at', 'thread_id']
+    if (hasColumns('history_threads', historyIndex)) {
+      db.exec(`
+        CREATE INDEX IF NOT EXISTS history_threads_space_updated ON history_threads(space_id, thread_updated_at DESC, thread_id ASC);
+        CREATE INDEX IF NOT EXISTS history_threads_project_updated ON history_threads(project_id, thread_updated_at DESC, thread_id ASC);
+        CREATE INDEX IF NOT EXISTS history_threads_harness_updated ON history_threads(harness_id, thread_updated_at DESC, thread_id ASC);
+      `)
+    }
   },
 ]
 

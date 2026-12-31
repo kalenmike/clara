@@ -65,6 +65,54 @@ export type HistoryDisplaySnapshot = {
   metadata?: Record<string, unknown>
 }
 
+export type SavedThreadCursor = {
+  updatedAt: number
+  threadID: string
+}
+
+export type SavedThreadIndexOptions = {
+  spaceID?: string
+  projectID?: string
+  harnessID?: string
+  status?: HistoryCaptureStatus
+  archived?: boolean
+  search?: string
+  order?: 'asc' | 'desc'
+  limit?: number
+  cursor?: SavedThreadCursor
+}
+
+type SavedThreadIndexRow = {
+  threadID: string
+  title?: string
+  harnessID?: string
+  harnessThreadID?: string
+  spaceID?: string
+  projectID?: string
+  locationID?: string
+  directory?: string
+  harnessProjectID?: string
+  status: HistoryCaptureStatus
+  createdAt: number
+  updatedAt: number
+  lastCaptureAt?: number
+  lastError?: string
+  gap?: string
+  archivedAt?: number
+  snoozedAt?: number
+  inboxAt?: number
+  viewedAt?: number
+  unreadAt?: number
+  metadata?: Record<string, unknown>
+  messageCount: number
+  latestMessage?: { preview: string; author?: string }
+}
+
+export type SavedThreadIndexPage = {
+  data: SavedThreadIndexRow[]
+  nextCursor: SavedThreadCursor | null
+}
+
 export type HistoryPendingInput = {
   threadID: string
   harnessID?: string
@@ -92,6 +140,35 @@ export type HistoryIncompleteInput = {
   lastError?: string
   gap?: string
   snapshotDigest?: string
+}
+
+type SavedThreadIndexSqlRow = {
+  thread_id: string
+  harness_id: string | null
+  harness_thread_id: string | null
+  space_id: string | null
+  project_id: string | null
+  location_id: string | null
+  directory: string | null
+  harness_project_id: string | null
+  title_override: string | null
+  adapter_title: string | null
+  fallback_title: string | null
+  latest_message_preview: string | null
+  status: string
+  created_at: number
+  updated_at: number
+  last_capture_at: number | null
+  last_error: string | null
+  gap: string | null
+  archived_at: number | null
+  snoozed_at: number | null
+  inbox_at: number | null
+  viewed_at: number | null
+  unread_at: number | null
+  metadata_json: string
+  message_count: number
+  latest_message_author: string | null
 }
 
 type HistoryThreadRow = {
@@ -188,6 +265,55 @@ function fromRow(row: HistoryThreadRow): HistoryThreadMetadata {
   }
 }
 
+function cleanIndexTitle(value: string | null): string | undefined {
+  const title = value?.trim()
+  return title ? title : undefined
+}
+
+function indexRowFromSql(row: SavedThreadIndexSqlRow): SavedThreadIndexRow {
+  const title =
+    cleanIndexTitle(row.title_override) ??
+    cleanIndexTitle(row.adapter_title) ??
+    cleanIndexTitle(row.fallback_title)
+  const latestMessagePreview =
+    row.latest_message_preview !== null && row.latest_message_preview.length > 0
+      ? row.latest_message_preview
+      : undefined
+  const latestMessage =
+    latestMessagePreview !== undefined
+      ? {
+          preview: latestMessagePreview,
+          ...(row.latest_message_author ? { author: row.latest_message_author } : {}),
+        }
+      : undefined
+  const metadata = parseMetadata(row.metadata_json ?? '{}')
+  return {
+    threadID: row.thread_id,
+    ...(title ? { title } : {}),
+    ...(row.harness_id ? { harnessID: row.harness_id } : {}),
+    ...(row.harness_thread_id ? { harnessThreadID: row.harness_thread_id } : {}),
+    ...(row.space_id ? { spaceID: row.space_id } : {}),
+    ...(row.project_id ? { projectID: row.project_id } : {}),
+    ...(row.location_id ? { locationID: row.location_id } : {}),
+    ...(row.directory ? { directory: row.directory } : {}),
+    ...(row.harness_project_id ? { harnessProjectID: row.harness_project_id } : {}),
+    status: statusValue(row.status),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    ...(row.last_capture_at !== null ? { lastCaptureAt: row.last_capture_at } : {}),
+    ...(row.last_error ? { lastError: row.last_error } : {}),
+    ...(row.gap ? { gap: row.gap } : {}),
+    ...(row.archived_at !== null ? { archivedAt: row.archived_at } : {}),
+    ...(row.snoozed_at !== null ? { snoozedAt: row.snoozed_at } : {}),
+    ...(row.inbox_at !== null ? { inboxAt: row.inbox_at } : {}),
+    ...(row.viewed_at !== null ? { viewedAt: row.viewed_at } : {}),
+    ...(row.unread_at !== null ? { unreadAt: row.unread_at } : {}),
+    ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
+    messageCount: row.message_count ?? 0,
+    ...(latestMessage ? { latestMessage } : {}),
+  }
+}
+
 /**
  * SQLite capture metadata for log-backed thread history. The append-only log
  * directory owns every message record; this store only tracks which public
@@ -230,6 +356,179 @@ export class HistoryMetadataStore {
       .prepare(`SELECT ${COLUMNS} FROM history_threads WHERE deleting = 1`)
       .all() as HistoryThreadRow[]
     return rows.map(fromRow)
+  }
+
+  /**
+   * One keyset page of the hub's saved-thread index. Membership is the union of
+   * registered `clara_threads` rows and `history_threads` display metadata; no
+   * transcript log or manifest is read. Display/state columns prefer the
+   * registered row, while capture status always comes from history metadata.
+   */
+  listIndexedThreads(options: SavedThreadIndexOptions = {}): SavedThreadIndexPage {
+    const order = options.order === 'asc' ? 'asc' : 'desc'
+    const conditions: string[] = []
+    const params: unknown[] = []
+
+    if (options.spaceID) {
+      conditions.push('space_id = ?')
+      params.push(options.spaceID)
+    }
+    if (options.projectID) {
+      conditions.push('project_id = ?')
+      params.push(options.projectID)
+    }
+    if (options.harnessID) {
+      conditions.push('harness_id = ?')
+      params.push(options.harnessID)
+    }
+    if (options.status) {
+      conditions.push('status = ?')
+      params.push(options.status)
+    }
+    if (options.archived === true) {
+      conditions.push('archived_at IS NOT NULL')
+    } else if (options.archived === false) {
+      conditions.push('archived_at IS NULL')
+    }
+    const search = options.search?.trim().toLowerCase()
+    if (search) {
+      conditions.push(`(
+        instr(lower(COALESCE(title_override, '')), ?) > 0 OR
+        instr(lower(COALESCE(adapter_title, '')), ?) > 0 OR
+        instr(lower(COALESCE(fallback_title, '')), ?) > 0 OR
+        instr(lower(COALESCE(latest_message_preview, '')), ?) > 0 OR
+        instr(lower(thread_id), ?) > 0 OR
+        instr(lower(COALESCE(harness_thread_id, '')), ?) > 0
+      )`)
+      for (let index = 0; index < 6; index += 1) params.push(search)
+    }
+    if (options.cursor) {
+      if (order === 'asc') {
+        conditions.push('(updated_at > ? OR (updated_at = ? AND thread_id > ?))')
+      } else {
+        conditions.push('(updated_at < ? OR (updated_at = ? AND thread_id > ?))')
+      }
+      params.push(options.cursor.updatedAt, options.cursor.updatedAt, options.cursor.threadID)
+    }
+
+    const limit =
+      options.limit !== undefined && options.limit > 0 ? Math.floor(options.limit) : undefined
+    if (options.limit !== undefined && limit === undefined) {
+      return { data: [], nextCursor: null }
+    }
+
+    const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : ''
+    const orderBy =
+      order === 'asc'
+        ? 'ORDER BY updated_at ASC, thread_id ASC'
+        : 'ORDER BY updated_at DESC, thread_id ASC'
+    const limitClause = limit !== undefined ? 'LIMIT ?' : ''
+    if (limit !== undefined) params.push(limit + 1)
+
+    const rows = this.db
+      .prepare(
+        `WITH saved AS (
+           SELECT
+             c.id AS thread_id,
+             COALESCE(c.harness_id, h.harness_id) AS harness_id,
+             COALESCE(c.thread_id, h.harness_thread_id) AS harness_thread_id,
+             COALESCE(c.space_id, h.space_id) AS space_id,
+             COALESCE(c.project_id, h.project_id) AS project_id,
+             COALESCE(c.location_id, h.location_id) AS location_id,
+             CASE
+               WHEN c.id IS NOT NULL THEN COALESCE(
+                 NULLIF(TRIM(loc.directory), ''),
+                 NULLIF(TRIM(loc.canonical), ''),
+                 NULLIF(TRIM(proj.canonical), ''),
+                 h.location_directory
+               )
+               ELSE h.location_directory
+             END AS directory,
+             COALESCE(c.harness_project_id, h.harness_project_id) AS harness_project_id,
+             COALESCE(c.title_override, h.title_override) AS title_override,
+             COALESCE(c.adapter_title, h.adapter_title) AS adapter_title,
+             h.fallback_title AS fallback_title,
+             COALESCE(c.thread_created_at, h.thread_created_at, h.created_at, 0) AS created_at,
+             COALESCE(
+               c.thread_updated_at,
+               h.thread_updated_at,
+               c.thread_created_at,
+               h.thread_created_at,
+               h.created_at,
+               0
+             ) AS updated_at,
+             COALESCE(c.archived_at, h.archived_at) AS archived_at,
+             COALESCE(c.snoozed_at, h.snoozed_at) AS snoozed_at,
+             COALESCE(c.inbox_at, h.inbox_at) AS inbox_at,
+             COALESCE(c.viewed_at, h.viewed_at) AS viewed_at,
+             COALESCE(c.unread_at, h.unread_at) AS unread_at,
+             CASE
+               WHEN c.id IS NOT NULL THEN c.metadata_json
+               ELSE h.thread_metadata_json
+             END AS metadata_json,
+             COALESCE(h.status, 'pending') AS status,
+             h.last_capture_at AS last_capture_at,
+             h.last_error AS last_error,
+             h.gap AS gap,
+             h.message_count AS message_count,
+             h.latest_message_preview AS latest_message_preview,
+             h.latest_message_author AS latest_message_author
+           FROM clara_threads c
+           LEFT JOIN history_threads h
+             ON h.thread_id = c.id AND h.deleting = 0
+           LEFT JOIN clara_project_locations loc ON loc.id = c.location_id
+           LEFT JOIN clara_projects proj ON proj.id = c.project_id
+           WHERE c.id IS NOT NULL
+           UNION ALL
+           SELECT
+             h.thread_id,
+             h.harness_id,
+             h.harness_thread_id,
+             h.space_id,
+             h.project_id,
+             h.location_id,
+             h.location_directory,
+             h.harness_project_id,
+             h.title_override,
+             h.adapter_title,
+             h.fallback_title,
+             COALESCE(h.thread_created_at, h.created_at, 0),
+             COALESCE(h.thread_updated_at, h.thread_created_at, h.created_at, 0),
+             h.archived_at,
+             h.snoozed_at,
+             h.inbox_at,
+             h.viewed_at,
+             h.unread_at,
+             h.thread_metadata_json,
+             h.status,
+             h.last_capture_at,
+             h.last_error,
+             h.gap,
+             h.message_count,
+             h.latest_message_preview,
+             h.latest_message_author
+           FROM history_threads h
+           WHERE h.deleting = 0
+             AND NOT EXISTS (
+               SELECT 1 FROM clara_threads c WHERE c.id = h.thread_id
+             )
+         )
+         SELECT * FROM saved
+         ${where}
+         ${orderBy}
+         ${limitClause}`
+      )
+      .all(...params) as SavedThreadIndexSqlRow[]
+
+    const hasMore = limit !== undefined && rows.length > limit
+    const selected = hasMore && limit !== undefined ? rows.slice(0, limit) : rows
+    const last = selected[selected.length - 1]
+    const nextCursor =
+      hasMore && last ? { updatedAt: last.updated_at, threadID: last.thread_id } : null
+    return {
+      data: selected.map(indexRowFromSql),
+      nextCursor,
+    }
   }
 
   /** Persist the latest display/routing snapshot without touching capture state. */

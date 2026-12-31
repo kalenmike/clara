@@ -46,11 +46,13 @@ function makeThread(input: {
   harnessID?: string
   directory?: string
   projectID?: string
+  saved?: boolean
 }): ClaraThread {
   return {
     id: input.id,
     harnessID: input.harnessID ?? 'harness_a',
     ...(input.projectID ? { projectID: input.projectID } : {}),
+    ...(input.saved ? { saved: true } : {}),
     harnessProjectID: 'harness-project-1',
     cost: 0,
     tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
@@ -172,6 +174,44 @@ describe('groupThreadsByProject unresolved threads', () => {
     expect(groups[1].project).toBeNull()
     expect(groups[1].label).toBe('Other')
     expect(groups[1].threads.map((thread) => thread.id)).toEqual(['orphan_1', 'orphan_2'])
+  })
+
+  it('groups a saved thread under its stored project with no current locations', () => {
+    const alpha = makeProject({
+      id: 'project_alpha',
+      name: 'Alpha',
+      locations: [],
+    })
+    const saved = makeThread({
+      id: 'saved',
+      projectID: 'project_alpha',
+      harnessID: 'removed_harness',
+      saved: true,
+    })
+
+    const groups = groupThreadsByProject([saved], [alpha], [])
+
+    expect(groups.map((group) => group.key)).toEqual(['project_alpha'])
+    expect(groups[0].threads.map((thread) => thread.id)).toEqual(['saved'])
+  })
+
+  it('keeps a saved thread without a resolvable project in Other', () => {
+    const alpha = makeProject({
+      id: 'project_alpha',
+      name: 'Alpha',
+      locations: [],
+    })
+    const saved = makeThread({
+      id: 'saved_orphan',
+      harnessID: 'removed_harness',
+      saved: true,
+    })
+
+    const groups = groupThreadsByProject([saved], [alpha], [])
+
+    expect(groups.map((group) => group.key)).toEqual(['other'])
+    expect(groups[0].project).toBeNull()
+    expect(groups[0].threads.map((thread) => thread.id)).toEqual(['saved_orphan'])
   })
 
   it('does not mutate the input thread array', () => {

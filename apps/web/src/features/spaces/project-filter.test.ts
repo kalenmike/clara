@@ -13,11 +13,13 @@ function makeThread(input: {
   projectID?: string
   harnessID?: string
   directory?: string
+  saved?: boolean
 }): ClaraThread {
   return {
     id: input.id,
     ...(input.projectID ? { projectID: input.projectID } : {}),
     ...(input.harnessID ? { harnessID: input.harnessID } : {}),
+    ...(input.saved ? { saved: true } : {}),
     harnessProjectID: 'harness-project-1',
     cost: 0,
     tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
@@ -165,5 +167,34 @@ describe('filterThreadsByProject', () => {
     })
 
     expect(filterThreadsByProject([thread], ['project_a'], locations)).toEqual([])
+  })
+
+  it('keeps a saved thread by its stored project even with no current locations', () => {
+    const saved = makeThread({
+      id: 'saved',
+      projectID: 'project_a',
+      harnessID: 'removed_harness',
+      directory: '/work/a',
+      saved: true,
+    })
+    const otherProject = makeThread({
+      id: 'other',
+      projectID: 'project_b',
+      saved: true,
+    })
+
+    expect(filterThreadsByProject([saved], ['project_a'], [])).toEqual([saved])
+    expect(filterThreadsByProject([saved, otherProject], ['project_a'], [])).toEqual([saved])
+  })
+
+  it('keeps a saved thread without a resolvable project in an unfiltered list', () => {
+    const saved = makeThread({
+      id: 'saved-orphan',
+      harnessID: 'removed_harness',
+      directory: '/work/elsewhere',
+      saved: true,
+    })
+
+    expect(filterThreadsByProject([saved], null, [])).toEqual([saved])
   })
 })

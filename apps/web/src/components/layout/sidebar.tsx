@@ -426,25 +426,30 @@ export function SidebarContent({
     return sortSpacesByRecency([...byID.values()])
   }, [activeSpaceIDs, spaceOptions, selectedSpace, visibleSpaceOptions])
 
-  const spaceHasLocations = Boolean(filteredLocationList.length)
-  const threadsQuery = useThreads(selectedSpace?.id ?? null, serverSearch, spaceHasLocations)
+  /**
+   * Saved history rows can belong to a Space with no current locations, so the
+   * list queries follow the selected Space rather than its live locations.
+   * Actions that need a live location stay gated on `filteredLocationList`.
+   */
+  const threadListsEnabled = Boolean(selectedSpace?.id)
+  const threadsQuery = useThreads(selectedSpace?.id ?? null, serverSearch, threadListsEnabled)
   /**
    * The unsearched lists stay loaded so a search filters them at once, and so
    * new-thread defaults do not follow the search. Without a search they share
    * their cache entry with the queries beside them.
    */
-  const recentThreadsQuery = useThreads(selectedSpace?.id ?? null, '', spaceHasLocations)
+  const recentThreadsQuery = useThreads(selectedSpace?.id ?? null, '', threadListsEnabled)
   const archivedQuery = useArchivedThreads(
     selectedSpace?.id ?? null,
     serverSearch,
-    spaceHasLocations
+    threadListsEnabled
   )
-  const loadedArchivedQuery = useArchivedThreads(selectedSpace?.id ?? null, '', spaceHasLocations)
+  const loadedArchivedQuery = useArchivedThreads(selectedSpace?.id ?? null, '', threadListsEnabled)
   const searchCurrent = serverSearch === searchText
   const threadsSettled = searchCurrent && !threadsQuery.isLoading && !threadsQuery.isPlaceholderData
   const archivedSettled =
     searchCurrent && !archivedQuery.isLoading && !archivedQuery.isPlaceholderData
-  const searchPending = searching && spaceHasLocations && !(threadsSettled && archivedSettled)
+  const searchPending = searching && threadListsEnabled && !(threadsSettled && archivedSettled)
   const archivedHasMore = archivedSettled && archivedQuery.hasNextPage
 
   // Only a space named by the route or chosen in the sidebar is remembered.
