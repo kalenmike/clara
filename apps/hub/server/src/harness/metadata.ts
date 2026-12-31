@@ -50,6 +50,10 @@ export type ThreadDisplayInput = {
   harnessProjectID?: string
   createdAt?: number
   updatedAt?: number
+  /** Hub public ID of the parent thread when the harness reports one. */
+  parentID?: string
+  /** True when the thread was forked from its parent rather than delegated. */
+  isFork?: boolean
 }
 
 /** Hub-owned display/routing data for one public thread, readable without an adapter. */
@@ -64,6 +68,8 @@ export type StoredThreadInfo = {
   locationID?: string
   directory?: string
   harnessProjectID?: string
+  parentID?: string
+  isFork?: boolean
   createdAt?: number
   updatedAt?: number
   archivedAt?: number
@@ -158,19 +164,27 @@ export class HarnessMetadataStore {
     const now = Date.now()
     const adapterTitle = display?.adapterTitle?.trim() || null
     const harnessProjectID = display?.harnessProjectID?.trim() || null
+    const parentPublicID = display?.parentID?.trim() || null
+    const isFork = display?.isFork === true ? 1 : 0
     const createdAt = finiteTime(display?.createdAt)
     const updatedAt = finiteTime(display?.updatedAt)
     this.db
       .prepare(
         `INSERT INTO clara_threads
            (id, harness_id, thread_id, space_id, project_id, location_id,
+            parent_public_id, is_fork,
             adapter_title, harness_project_id, thread_created_at, thread_updated_at,
             inbox_at, first_seen_at, last_seen_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(harness_id, thread_id) DO UPDATE SET
            space_id = COALESCE(clara_threads.space_id, excluded.space_id),
            project_id = COALESCE(clara_threads.project_id, excluded.project_id),
            location_id = COALESCE(clara_threads.location_id, excluded.location_id),
+           parent_public_id = COALESCE(excluded.parent_public_id, clara_threads.parent_public_id),
+           is_fork = CASE
+             WHEN excluded.is_fork = 1 THEN 1
+             ELSE clara_threads.is_fork
+           END,
            adapter_title = CASE
              WHEN excluded.adapter_title IS NOT NULL AND TRIM(excluded.adapter_title) <> ''
                THEN excluded.adapter_title
@@ -195,6 +209,8 @@ export class HarnessMetadataStore {
         spaceId ?? null,
         projectId ?? null,
         locationId ?? null,
+        parentPublicID,
+        isFork,
         adapterTitle,
         harnessProjectID,
         createdAt ?? null,
@@ -215,6 +231,8 @@ export class HarnessMetadataStore {
              ELSE adapter_title
            END,
            harness_project_id = COALESCE(?, harness_project_id),
+           parent_id = COALESCE(?, parent_id),
+           is_fork = CASE WHEN ? = 1 THEN 1 ELSE is_fork END,
            thread_created_at = COALESCE(thread_created_at, ?),
            thread_updated_at = COALESCE(?, thread_updated_at),
            inbox_at = CASE
@@ -228,6 +246,8 @@ export class HarnessMetadataStore {
         adapterTitle,
         adapterTitle,
         harnessProjectID,
+        parentPublicID,
+        isFork,
         createdAt ?? null,
         updatedAt ?? null,
         row.inbox_at,
@@ -334,12 +354,18 @@ export class HarnessMetadataStore {
       .prepare(
         `SELECT t.harness_id, t.thread_id, t.title_override, t.adapter_title,
                 t.space_id, t.project_id, t.location_id, t.harness_project_id,
+                COALESCE(t.parent_public_id, parent.id) AS parent_public_id,
+                t.is_fork,
                 t.archived_at, t.snoozed_at, t.inbox_at, t.viewed_at, t.unread_at,
                 t.signals_json, t.metadata_json, t.thread_created_at, t.thread_updated_at,
                 loc.directory AS location_directory,
                 loc.canonical AS location_canonical,
                 proj.canonical AS project_canonical
            FROM clara_threads t
+           LEFT JOIN clara_threads parent
+             ON t.parent_thread_id IS NOT NULL
+            AND parent.harness_id = t.harness_id
+            AND parent.thread_id = t.parent_thread_id
            LEFT JOIN clara_project_locations loc ON loc.id = t.location_id
            LEFT JOIN clara_projects proj ON proj.id = t.project_id
           WHERE t.id = ?`
@@ -354,6 +380,8 @@ export class HarnessMetadataStore {
           project_id: string | null
           location_id: string | null
           harness_project_id: string | null
+          parent_public_id: string | null
+          is_fork: number
           archived_at: number | null
           snoozed_at: number | null
           inbox_at: number | null
@@ -389,6 +417,8 @@ export class HarnessMetadataStore {
       ...(row.location_id ? { locationID: row.location_id } : {}),
       ...(directory ? { directory } : {}),
       ...(row.harness_project_id ? { harnessProjectID: row.harness_project_id } : {}),
+      ...(row.parent_public_id ? { parentID: row.parent_public_id } : {}),
+      ...(row.is_fork ? { isFork: true } : {}),
       ...(row.thread_created_at !== null ? { createdAt: row.thread_created_at } : {}),
       ...(row.thread_updated_at !== null ? { updatedAt: row.thread_updated_at } : {}),
       ...(row.archived_at !== null ? { archivedAt: row.archived_at } : {}),
@@ -586,6 +616,15 @@ export class HarnessMetadataStore {
       this.spaces.touchSpaceActivity(project.spaceID, thread.time.updated)
     }
     const adapterTitle = thread.title?.trim() || undefined
+    const parentHarnessThreadID =
+      thread.parentID?.trim() || thread.fork?.threadID?.trim() || undefined
+    const parentPublicID = parentHarnessThreadID
+      ? this.threadForPublicId(parentHarnessThreadID)
+        ? parentHarnessThreadID
+        : (this.publicIdForThread(harnessId, parentHarnessThreadID) ??
+          this.ensureThread(harnessId, parentHarnessThreadID))
+      : undefined
+    const isFork = Boolean(thread.fork)
     const publicID = this.ensureThread(
       harnessId,
       thread.id,
@@ -597,6 +636,8 @@ export class HarnessMetadataStore {
         harnessProjectID: thread.harnessProjectID,
         createdAt: thread.time.created,
         updatedAt: thread.time.updated,
+        ...(parentPublicID ? { parentID: parentPublicID } : {}),
+        ...(isFork ? { isFork: true } : {}),
       }
     )
     const metadata: NonNullable<ClaraThread['metadata']> = {
