@@ -61,7 +61,7 @@ export function useThemeImport() {
     }
   }
 
-  function addTheme(): boolean {
+  async function addTheme(): Promise<boolean> {
     if (!parsed?.ok) return false
 
     let input: unknown
@@ -71,7 +71,7 @@ export function useThemeImport() {
       return false
     }
 
-    const result = importCustomTheme(input)
+    const result = await importCustomTheme(input)
     if (!result.ok) {
       setImportErrors(result.errors)
       return false

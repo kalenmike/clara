@@ -26,8 +26,8 @@ export function CustomThemeDialog({ open, onOpenChange }: CustomThemeDialogProps
     onOpenChange(next)
   }
 
-  function submit() {
-    if (addTheme()) handleOpenChange(false)
+  async function submit() {
+    if (await addTheme()) handleOpenChange(false)
   }
 
   return (
@@ -36,8 +36,9 @@ export function CustomThemeDialog({ open, onOpenChange }: CustomThemeDialogProps
         <DialogHeader>
           <DialogTitle>Import a theme</DialogTitle>
           <DialogDescription>
-            Upload or paste a Clara theme JSON. Only the known colour tokens and an optional radius
-            preset or pixel length are accepted; extra CSS is rejected and never injected.
+            Upload or paste a Clara theme JSON. Clara saves it in this device's config folder. Only
+            the known colour tokens and an optional radius preset or pixel length are accepted;
+            extra CSS is rejected and never injected.
           </DialogDescription>
         </DialogHeader>
 
@@ -56,7 +57,7 @@ export function CustomThemeDialog({ open, onOpenChange }: CustomThemeDialogProps
           <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
             Cancel
           </Button>
-          <Button type="button" onClick={submit} disabled={!parsed?.ok}>
+          <Button type="button" onClick={() => void submit()} disabled={!parsed?.ok}>
             Add theme
           </Button>
         </DialogFooter>

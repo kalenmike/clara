@@ -1,6 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraThemeCatalog, ClaraThemeCatalogEntry } from '@clara/api-contract'
 import type { ThemeCatalogSource } from './theme-gallery'
+
+vi.mock('@/lib/runtime', () => ({ isDesktop: true }))
 
 type FakeRoot = {
   properties: Map<string, string>
@@ -14,6 +16,7 @@ type FakeRoot = {
 
 let root: FakeRoot
 let store: Map<string, string>
+let files: Map<string, string>
 
 const THEME_FILE = {
   schemaVersion: 1,
@@ -84,17 +87,43 @@ async function loadGallery() {
 }
 
 beforeEach(() => {
+  vi.resetModules()
   root = createRoot()
   store = new Map()
+  files = new Map()
+  const invoke = async (command: string, args?: Record<string, unknown>) => {
+    if (command === 'theme_file_list') {
+      return [...files.entries()].map(([fileName, content]) => ({ fileName, content }))
+    }
+    if (command === 'theme_file_write') {
+      const fileName = String(args?.fileName ?? 'theme')
+        .toLowerCase()
+        .replace(/\.json$/i, '')
+        .replace(/[^a-z0-9_-]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+      const saved = `${fileName || 'theme'}.json`
+      files.set(saved, String(args?.content ?? ''))
+      return saved
+    }
+    if (command === 'theme_file_delete') {
+      files.delete(String(args?.fileName ?? ''))
+      return undefined
+    }
+    throw new Error(`Unexpected command ${command}`)
+  }
   Object.assign(globalThis, {
     document: { documentElement: root },
     window: {
       localStorage: {
         getItem: (key: string) => store.get(key) ?? null,
         setItem: (key: string, value: string) => store.set(key, value),
+        removeItem: (key: string) => {
+          store.delete(key)
+        },
       },
       addEventListener: () => undefined,
       matchMedia: () => ({ matches: false, addEventListener: () => undefined }),
+      __TAURI__: { core: { invoke } },
     },
   })
 })
@@ -130,13 +159,13 @@ describe('theme gallery', () => {
     expect(invalid.ok).toBe(false)
   })
 
-  it('imports a catalog theme through the custom-theme path and selects it', async () => {
+  it('imports a catalog theme into the config folder and selects it', async () => {
     const gallery = await loadGallery()
     const result = await gallery.importThemeFromCatalog(fakeClient(), entry)
 
     expect(result.ok).toBe(true)
     if (!result.ok) return
-    expect(store.has('clara.customThemes')).toBe(true)
+    expect(files.has('aurora.json')).toBe(true)
     expect(store.get('clara.colorTheme')).toBe(result.theme.id)
     expect(root.dataset.theme).toBe(result.theme.id)
     expect(root.properties.get('--background')).toBe('#ffffff')
@@ -154,7 +183,7 @@ describe('theme gallery', () => {
     )
 
     expect(result).toMatchObject({ ok: false, message: 'registry_unavailable' })
-    expect(store.has('clara.customThemes')).toBe(false)
+    expect(files.size).toBe(0)
   })
 
   it('groups by source and provider and filters shadowed entries', async () => {

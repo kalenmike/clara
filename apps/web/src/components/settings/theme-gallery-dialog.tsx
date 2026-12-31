@@ -148,7 +148,8 @@ export function ThemeGalleryDialog({
           </DialogTitle>
           <DialogDescription>
             Themes come from the registry sources your hub has verified. Clara fetches the file
-            through the hub and stores a local copy; CSS and unknown tokens are rejected.
+            through the hub and saves it in this device's config folder; CSS and unknown tokens are
+            rejected.
           </DialogDescription>
         </DialogHeader>
 

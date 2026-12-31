@@ -318,6 +318,10 @@ clara registry remove dev
   imported; raise the other source or remove it.
 - An **unsigned** theme can still be imported, but the hub verified only its hash
   chain. An **invalid** theme lists the failing paths and is refused.
+- Themes already saved as JSON files in `~/.config/clara/themes` appear in
+  Clara Desktop without importing them. Invalid files there are skipped and
+  reported. Browser and installed PWA clients cannot save theme files and use
+  only Clara or the active theme shared through Theme sync.
 - If the gallery says it cannot reach the hub, reconnect Clara and try again.
 
 ## Orchestration is not available

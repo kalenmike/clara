@@ -39,8 +39,9 @@ adapter install sidecar. Adapter installs run through hub-server.
 2. The app connects through the same hub and the same E2EE WebSocket as a
    browser. Its endpoint comes from the pairing payload, so relay and local-only
    codes both work without a desktop-specific URL.
-3. Pairing, drafts, layout, theme, and settings live in the webview's storage and
-   belong to the installation; removing the app removes them.
+3. Pairing, drafts, layout, and settings live in the webview's storage; installed
+   themes live in `<config>/themes/` via the shell's file commands, shared with CLI
+   installs and removed by Appearance delete.
 4. Links are contained. Only `http`, `https`, and `mailto` leave the app: the
    desktop web client routes external anchor clicks through the shell's
    `open_external_url` command, while new windows stay denied and navigation interception keeps the same scheme gate as a fallback; the window keeps the deployed web CSP so no remote page is trusted inside the app.
@@ -142,9 +143,6 @@ adapter install sidecar. Adapter installs run through hub-server.
   renders `@clara/lab` and calls `/v1/lab`, which forwards to the lab service's `/api/*`;
   hub-owned `/v1/lab/service` status and start/restart routes sit before that tunnel. Both
   routes are registered only when `CLARA_DESKTOP` is set.
-- Adapter installs are hub-server install jobs. The shell's `clara://adapter`
-  watcher receives a link and forwards its code to the web client's pairing
-  flow.
-- Related: [hub service](hub-service.md) · [harness adapters](harness-adapters.md) · [panel](panel/index.md) · [lab](orchestration/lab.md) · [install](install.md) · [voice input](voice-input.md) · [voice output](voice-output.md) · [wake word](wake-word.md). Voice output no longer lives in the shell; the web client uses the hub voice API (`/v1/voice/*`) and Web Audio. Wake word lives in `apps/desktop/src-tauri/src/wake.rs` (`wake_check`, `wake_start`, `wake_monitor`, `wake_pause`, `wake_resume`, `wake_stop`, and normalized `wake-event` payloads including `monitoring`, `speech`, and `silence`), sharing Blab config in `blab.rs`. Its listener remains single-session, idempotent, latched while monitoring until `resume`, and released on disable, failure, page load/navigation, window close, or exit.
+- Adapter installs are hub-server install jobs. The shell's `clara://adapter` watcher receives a link and forwards its code to the web client's pairing flow. Related: [hub service](hub-service.md) · [harness adapters](harness-adapters.md) · [panel](panel/index.md) · [lab](orchestration/lab.md) · [install](install.md) · [voice input](voice-input.md) · [voice output](voice-output.md) · [wake word](wake-word.md). Voice output no longer lives in the shell; the web client uses the hub voice API (`/v1/voice/*`) and Web Audio. Wake word lives in `apps/desktop/src-tauri/src/wake.rs` (`wake_check`, `wake_start`, `wake_monitor`, `wake_pause`, `wake_resume`, `wake_stop`, and normalized `wake-event` payloads including `monitoring`, `speech`, and `silence`), sharing Blab config in `blab.rs`. Its listener remains single-session, idempotent, latched while monitoring until `resume`, and released on disable, failure, page load/navigation, window close, or exit.
 
 </details>

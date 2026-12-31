@@ -19,10 +19,11 @@ The official source publishes only completed stable versions and keeps every suc
    badges, plus a read-only catalog: one winning row per coordinate across core,
    interfaces, adapters, themes, and plugins, with filters, search, latest and
    current versions, and update badges on core and adapters.
-6. In **Settings → Appearance → Browse themes**, filter by source and provider,
-   preview a theme, and import it. A shadowed theme is shown but not importable.
-7. With **Theme** sync on, imported themes and the selection reach other paired
-   devices.
+6. On desktop, **Settings → Appearance → Browse themes** previews and imports a
+   verified theme into that device's config folder; shadowed themes cannot be
+   imported, and browser/PWA clients only use Clara or the active shared theme.
+7. With **Theme** sync on, selecting a theme shares its complete active document;
+   installed theme libraries stay on each device.
 8. Use **Update** on an adapter's card in **Devices** to update from the source
    it recorded at install time.
 
@@ -45,8 +46,9 @@ The official source publishes only completed stable versions and keeps every suc
    verified packages and labels a source serving a stale cache.
 4. **Section behavior differs.** Adapters use the installer with the resolved
    source; interfaces install `desktop`/`tui`; core installs the resolved
-   candidate source; themes validate under `<config>/themes/`; plugins resolve
-   without activating. `clara update` checks and `clara upgrade` installs with
+   candidate; themes validate and install as JSON files under
+   `<config>/themes/`, auto-detected by desktop (CLI writes the same folder);
+   plugins resolve without activating. `clara update` checks and `clara upgrade` installs with
    the same resolution. Store shows core and adapter versions; others report none. After a successful install or update, local installed copies are pruned per package to `install.keepVersions` (default 3): the active version is always kept, core also keeps its previous rollback version, and the newest remaining versions fill the limit; only version-shaped directories are removed, adapter runtime data beside them is untouched, and cleanup is best-effort.
 5. **The browser never contacts a source.** The hub serves adapter manifests and
    theme bytes over `/v1`, so registry URLs and credentials stay on the hub.
@@ -123,13 +125,13 @@ candidate lists the coordinates and exits non-zero. `--all` lists every candidat
 with its source, version, priority, and status (`winner`, `candidate`, or
 `shadowed by <source>`).
 
-| Section      | Behavior                                                              |
-| ------------ | --------------------------------------------------------------------- |
-| `adapters`   | Adapter installer with the resolved source; records provenance.       |
-| `interfaces` | Desktop app or terminal client.                                       |
-| `core`       | `clara registry install` and `clara upgrade`; resolved signed source. |
-| `themes`     | Fetch, validate, and write under `<config>/themes/`.                  |
-| `plugins`    | Resolve and report; activation unavailable.                           |
+| Section      | Behavior                                                               |
+| ------------ | ---------------------------------------------------------------------- |
+| `adapters`   | Adapter installer with the resolved source; records provenance.        |
+| `interfaces` | Desktop app or terminal client.                                        |
+| `core`       | `clara registry install` and `clara upgrade`; resolved signed source.  |
+| `themes`     | Fetch, validate, and write under `<config>/themes/`; desktop scans it. |
+| `plugins`    | Resolve and report; activation unavailable.                            |
 
 Hub API: `GET|POST /v1/registry-sources`,
 `GET|PATCH|DELETE /v1/registry-sources/:id`, and `POST .../:id/check` manage
@@ -145,5 +147,4 @@ Cache: the CLI and hub cache verified documents in memory and on disk; the hub m
 
 Related: [registry architecture](../architecture/registry.md),
 [harness adapters](harness-adapters.md), [theme](theme.md), [settings](settings.md), [panel](panel/index.md).
-
 </details>

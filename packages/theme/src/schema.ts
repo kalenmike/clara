@@ -44,6 +44,13 @@ export type ThemeCatalog = {
   themes: StoredTheme[]
 }
 
+/** The single active theme document synchronized through the hub. */
+export type ActiveThemePayload = {
+  version: typeof THEME_SCHEMA_VERSION
+  id: string
+  theme: ThemeDefinition
+}
+
 export type ThemeParseError = {
   path: string
   message: string
@@ -60,6 +67,8 @@ export const MAX_THEME_NAME_LENGTH = 48
 export const MAX_CUSTOM_THEMES = 20
 export const MAX_THEME_BYTES = 16 * 1024
 export const MAX_THEME_IMPORT_BYTES = 64 * 1024
+/** Active theme payloads add only the small version/id wrapper around the definition. */
+export const MAX_ACTIVE_THEME_BYTES = MAX_THEME_BYTES + 64
 export const MAX_THEME_CATALOG_BYTES = 60 * 1024
 export const MAX_THEME_RADIUS_PX = 24
 
@@ -166,6 +175,61 @@ export function serializeThemeCatalog(themes: StoredTheme[]): string {
 
 export function themeCatalogBytes(themes: StoredTheme[]): number {
   return byteLength(serializeThemeCatalog(themes))
+}
+
+/**
+ * Serialize the active theme as one synchronized document. The theme
+ * definition carries no id; the wrapper keeps the selected theme id beside the
+ * complete validated definition.
+ */
+export function serializeActiveTheme(theme: StoredTheme): string {
+  const payload: ActiveThemePayload = {
+    version: THEME_SCHEMA_VERSION,
+    id: theme.id,
+    theme: {
+      name: theme.name,
+      ...(theme.radius === undefined ? {} : { radius: theme.radius }),
+      light: theme.light,
+      dark: theme.dark,
+    },
+  }
+  return JSON.stringify(payload)
+}
+
+/**
+ * Parse and validate a synchronized active theme payload. The id accepts any
+ * built-in or generated custom theme id, and the definition follows the custom
+ * catalog rules (no browser-support check, required tokens, radius, cycles, and
+ * the `MAX_THEME_BYTES` per-theme limit).
+ */
+export function parseActiveTheme(input: unknown): ThemeParseResult<StoredTheme> {
+  if (!isRecord(input)) return failure('theme', 'must be a JSON object')
+  if (input.version !== THEME_SCHEMA_VERSION) {
+    return failure('version', `must be ${THEME_SCHEMA_VERSION}`)
+  }
+  if (typeof input.id !== 'string' || !THEME_ID_PATTERN.test(input.id)) {
+    return failure('id', 'must be 1-32 lowercase letters, numbers, or dashes')
+  }
+  if (!isRecord(input.theme)) return failure('theme', 'must be an object')
+
+  const definition = parseDefinition(input.theme, 'theme', false)
+  if (!definition.ok) return definition
+
+  const theme: StoredTheme = { id: input.id, ...definition.value }
+  if (byteLength(JSON.stringify(theme)) > MAX_THEME_BYTES) {
+    return failure('theme', `must be at most ${MAX_THEME_BYTES} bytes`)
+  }
+
+  const payload: ActiveThemePayload = {
+    version: THEME_SCHEMA_VERSION,
+    id: theme.id,
+    theme: definition.value,
+  }
+  if (byteLength(JSON.stringify(payload)) > MAX_ACTIVE_THEME_BYTES) {
+    return failure('theme', `must be at most ${MAX_ACTIVE_THEME_BYTES} bytes`)
+  }
+
+  return { ok: true, value: theme }
 }
 
 function parseCatalog(input: unknown, customOnly: boolean): ThemeParseResult<ThemeCatalog> {
