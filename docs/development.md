@@ -49,9 +49,10 @@ first. Builds and checks can be cancelled; publishing and install actions
 cannot.
 
 Only one changing finite action runs at a time; long-lived servers do not hold
-the lock. **Rebuild & serve** runs the dev-store rebuild as a tailed job in the
-activity bar, then starts the console-managed registry automatically when the
-build succeeds; a failed or cancelled build starts no server. The console owns
+the lock. **Rebuild & serve** runs `pnpm task registry --build-only all` as a
+tailed job in the activity bar, then starts the console-managed registry with
+`pnpm task registry` when the build succeeds; a failed or cancelled build starts
+no server. The console owns
 only the dev registry process it starts, detects a registry started elsewhere
 as external, and stops its managed registry when the console exits. It does not
 adopt or kill other checkout dev servers. State refreshes live over SSE, release
@@ -395,6 +396,8 @@ pnpm task release test cli adapters            # selected channels
 pnpm task registry                             # serve the existing store at the configured dev URL
 pnpm task registry --build                     # build all channels, then serve
 pnpm task registry --build cli adapters        # build selected channels, then serve
+pnpm task registry --build-only                # build all channels, then exit
+pnpm task registry --build-only cli adapters   # build selected channels, then exit
 clara update --registry dev                    # check the local test components
 clara upgrade --registry dev --force           # install them from a checkout and restart
 ```
@@ -435,7 +438,8 @@ version is stamped into the built artifacts and local manifests. The store keeps
 the latest test build per channel and preserves unselected channels;
 `pnpm task registry` reuses a server already serving the store at the configured
 address, or starts one. `pnpm task registry --build` refreshes the store before
-serving all channels or the selected channels. Bare `clara update` and `clara upgrade` resolve
+serving all channels or the selected channels; `--build-only` refreshes the
+store and exits without serving. Bare `clara update` and `clara upgrade` resolve
 configured sources, so a trusted `dev` source at priority `1000` shadows
 `official`; `--registry <id>` restricts one command to a configured signed
 source. Registry HTTP URLs are allowed for loopback and private/local IP
@@ -561,7 +565,7 @@ The direct `pnpm` scripts live behind the separate `scripts` reference command,
 so the dashboard stays short.
 
 ```bash
-pnpm task registry [-b|--build] [channels...]
+pnpm task registry [channels...] [-b|--build] [--build-only]
 pnpm task deploy web|relay|registry
 pnpm task release status
 pnpm task release test [channels...]

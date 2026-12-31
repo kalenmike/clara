@@ -478,10 +478,12 @@ describe('dev console HTTP surface', () => {
     expect(previewResponse.status).toBe(200)
     const preview = await previewResponse.json()
     expect(preview).toMatchObject({
-      command: 'pnpm task release test all',
+      command: 'pnpm task registry --build-only all',
       followUpCommand: 'pnpm task registry',
     })
     expect(preview.effects).toContain('as a job')
+    expect(preview.warning).toBeUndefined()
+    expect(preview.command).not.toContain('release')
 
     const run = await api(entry, '/api/actions/registry.startBuild/run', {
       method: 'POST',
@@ -495,7 +497,7 @@ describe('dev console HTTP surface', () => {
         actionID: 'registry.startBuild',
         status: 'running',
         cancellable: true,
-        command: 'pnpm task release test all',
+        command: 'pnpm task registry --build-only all',
       },
     })
     expect(harness.registryStartCalls).toHaveLength(0)

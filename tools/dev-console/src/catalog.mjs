@@ -258,7 +258,7 @@ const ACTIONS = [
     runMode: 'job',
     followUp: 'registry.start',
     params: [],
-    command: () => pnpm(['task', 'release', 'test', 'all']),
+    command: () => pnpm(['task', 'registry', '--build-only', 'all']),
     effects:
       'Rebuilds the local dev store as a job, then starts a console-managed registry server.',
   },
@@ -272,7 +272,7 @@ const ACTIONS = [
     cancellable: true,
     runMode: 'job',
     params: [],
-    command: () => pnpm(['task', 'release', 'test']),
+    command: () => pnpm(['task', 'registry', '--build-only', 'all']),
     effects: 'Refreshes the signed local dev store; does not commit, tag, push, or deploy.',
   },
   {

@@ -129,12 +129,16 @@ it('release test help documents channels and the configured dev source', () => {
 it('registry help documents serve, build, channels, and the dev store', () => {
   const result = run(['registry', '--help'])
   expect(result.status, result.stderr).toBe(0)
-  expect(result.stdout).toMatch(/pnpm task registry \[channels\.\.\.\] \[-b\|--build\]/)
+  expect(result.stdout).toMatch(
+    /pnpm task registry \[channels\.\.\.\] \[-b\|--build\] \[--build-only\]/
+  )
   expect(result.stdout).toMatch(/--build/)
   expect(result.stdout).toMatch(/-b/)
+  expect(result.stdout).toMatch(/--build-only/)
   expect(result.stdout).toMatch(/default all channels/)
   expect(result.stdout).toMatch(/pnpm task registry --build/)
   expect(result.stdout).toMatch(/pnpm task registry --build cli adapters/)
+  expect(result.stdout).toMatch(/pnpm task registry --build-only cli adapters/)
   expect(result.stdout).toMatch(/dist\/dev-registry/)
   expect(result.stdout).toMatch(/configured `dev` source URL/)
   expect(result.stdout).toMatch(/pnpm task deploy registry/)
@@ -159,6 +163,14 @@ it('registry --build validates channels before building', () => {
   expect(result.status).toBe(2)
   expect(result.stderr).toMatch(/registry: unknown channel "bogus"/)
   expect(result.stderr).not.toMatch(/Building Clara command/)
+})
+
+it('registry --build-only validates channels before building and never serves', () => {
+  const result = run(['registry', '--build-only', 'bogus'])
+  expect(result.status).toBe(2)
+  expect(result.stderr).toMatch(/registry: unknown channel "bogus"/)
+  expect(result.stderr).not.toMatch(/Building Clara command/)
+  expect(result.stderr).not.toMatch(/Starting dev registry/)
 })
 
 it('registry fails before serving when the dev registry source is missing', () => {
