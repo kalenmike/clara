@@ -333,7 +333,10 @@ The local `dev` source is a signed store under `dist/dev-registry`.
 `pnpm task release test` builds every release channel for the host platform
 only (or selected channels), signs the tree with a local Ed25519 key, refreshes
 the store, and updates the existing shared `dev` source's signing public key.
-`pnpm task registry` serves the existing store at the configured dev URL, and
+After the store refresh succeeds it keeps only the two newest staging builds in
+`dist/test-release` (the new build and the previous one) and removes older
+ones; failed builds leave the staging directories untouched. `pnpm task registry`
+serves the existing store at the configured dev URL, and
 `pnpm task registry --build` refreshes it from an all-channel test release first:
 
 ```bash
