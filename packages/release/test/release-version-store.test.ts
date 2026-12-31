@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -6,6 +6,7 @@ import { resolvePaths, type ClaraPaths } from '../src/paths.ts'
 import {
   activateVersion,
   compareVersions,
+  pruneVersionDirectories,
   pruneVersions,
   readInstallInfo,
   stageBinary,
@@ -74,6 +75,74 @@ describe('version store', () => {
 
   it('refuses to activate a missing version', () => {
     expect(() => activateVersion(paths, '9.9.9', binDir)).toThrow()
+  })
+
+  it('keeps protected and newest versions up to the limit', () => {
+    const versions = join(paths.dataDir, 'versions')
+    for (const version of ['0.1.0', '0.2.0', '0.3.0', '0.4.0', '0.5.0']) {
+      mkdirSync(join(versions, version), { recursive: true })
+    }
+    const removed = pruneVersionDirectories(versions, { limit: 3, keep: ['0.2.0'] })
+    expect(removed.sort()).toEqual(['0.1.0', '0.3.0'])
+    expect(existsSync(join(versions, '0.2.0'))).toBe(true)
+    expect(existsSync(join(versions, '0.4.0'))).toBe(true)
+    expect(existsSync(join(versions, '0.5.0'))).toBe(true)
+    expect(existsSync(join(versions, '0.1.0'))).toBe(false)
+    expect(existsSync(join(versions, '0.3.0'))).toBe(false)
+  })
+
+  it('keeps protected entries even when they exceed the limit', () => {
+    const versions = join(paths.dataDir, 'versions')
+    for (const version of ['0.1.0', '0.2.0', '0.3.0']) {
+      mkdirSync(join(versions, version), { recursive: true })
+    }
+    const removed = pruneVersionDirectories(versions, {
+      limit: 1,
+      keep: ['0.1.0', '0.2.0'],
+    })
+    expect(removed).toEqual(['0.3.0'])
+    expect(existsSync(join(versions, '0.1.0'))).toBe(true)
+    expect(existsSync(join(versions, '0.2.0'))).toBe(true)
+  })
+
+  it('ignores non-version directories and files', () => {
+    const versions = join(paths.dataDir, 'versions')
+    for (const dir of ['0.1.0', '0.2.0', 'prompts', 'modes', 'telemetry']) {
+      mkdirSync(join(versions, dir), { recursive: true })
+    }
+    writeFileSync(join(versions, 'README.md'), 'x')
+    writeFileSync(join(versions, '0.9.0'), 'not a directory')
+    const removed = pruneVersionDirectories(versions, { limit: 1, keep: ['prompts'] })
+    expect(removed).toEqual(['0.1.0'])
+    for (const kept of ['0.2.0', 'prompts', 'modes', 'telemetry', 'README.md', '0.9.0']) {
+      expect(existsSync(join(versions, kept)), kept).toBe(true)
+    }
+  })
+
+  it('is a no-op when the directory is missing', () => {
+    expect(pruneVersionDirectories(join(root, 'missing'), { limit: 2, keep: ['0.1.0'] })).toEqual(
+      []
+    )
+  })
+
+  it('normalizes limits below one and keeps only protected versions', () => {
+    const versions = join(paths.dataDir, 'versions')
+    for (const version of ['0.1.0', '0.2.0']) {
+      mkdirSync(join(versions, version), { recursive: true })
+    }
+    expect(pruneVersionDirectories(versions, { limit: 0, keep: ['0.1.0'] })).toEqual(['0.2.0'])
+    expect(existsSync(join(versions, '0.1.0'))).toBe(true)
+  })
+
+  it('pruneVersions accepts an optional limit', () => {
+    const versions = join(paths.dataDir, 'versions')
+    for (const version of ['0.1.0', '0.2.0', '0.3.0']) {
+      mkdirSync(join(versions, version), { recursive: true })
+    }
+    pruneVersions(paths, ['0.2.0'], 2)
+    expect(existsSync(join(versions, '0.2.0'))).toBe(true)
+    expect(existsSync(join(versions, '0.3.0'))).toBe(true)
+    expect(existsSync(join(versions, '0.1.0'))).toBe(false)
   })
 })
 

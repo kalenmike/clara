@@ -14,6 +14,7 @@ import {
 } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
+import { REGISTRY_VERSION_PATTERN } from '@clara/registry'
 import type { ClaraPaths } from './paths.ts'
 
 export type InstallInfo = {
@@ -123,13 +124,57 @@ export function activateVersion(
   return target
 }
 
-/** Remove every version except the current one and its predecessor. */
-export function pruneVersions(paths: ClaraPaths, keep: readonly string[]): void {
-  const root = installsDir(paths)
-  if (!existsSync(root)) return
-  for (const entry of readdirSync(root)) {
-    if (!keep.includes(entry)) rmSync(join(root, entry), { recursive: true, force: true })
+/**
+ * Remove the oldest version directories beyond `limit`, always protecting
+ * `keep`. Non-version directories (such as prompts, modes, or telemetry) and
+ * files are left untouched. Cleanup failures are ignored.
+ */
+export function pruneVersionDirectories(
+  directory: string,
+  options: { limit: number; keep?: readonly string[] }
+): string[] {
+  if (!existsSync(directory)) return []
+  let entries
+  try {
+    entries = readdirSync(directory, { withFileTypes: true })
+  } catch {
+    return []
   }
+  const keep = new Set(options.keep ?? [])
+  const requested = Number.isFinite(options.limit) ? Math.trunc(options.limit) : 1
+  const limit = Math.max(1, requested)
+  let protectedCount = 0
+  const eligible: string[] = []
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue
+    const isVersion = REGISTRY_VERSION_PATTERN.test(entry.name)
+    if (keep.has(entry.name)) {
+      if (isVersion) protectedCount += 1
+      continue
+    }
+    if (isVersion) eligible.push(entry.name)
+  }
+  const remaining = Math.max(0, limit - protectedCount)
+  eligible.sort((left, right) => compareVersions(right, left))
+  const removed: string[] = []
+  for (const name of eligible.slice(remaining)) {
+    try {
+      rmSync(join(directory, name), { recursive: true, force: true })
+      removed.push(name)
+    } catch {
+      // Cleanup is best-effort; keep pruning the remaining directories.
+    }
+  }
+  return removed
+}
+
+/** Remove old version directories, keeping protected versions up to `limit`. */
+export function pruneVersions(
+  paths: ClaraPaths,
+  keep: readonly string[],
+  limit = keep.length
+): void {
+  pruneVersionDirectories(installsDir(paths), { keep, limit })
 }
 
 export function defaultBinDir(env: NodeJS.ProcessEnv = process.env): string {
