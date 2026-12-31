@@ -1360,10 +1360,7 @@ export function SidebarContent({
           <div
             data-sidebar-scroll="primary"
             onScroll={closeThreadSurface}
-            className={cn(
-              'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-none px-2.5 md:px-2',
-              '[scrollbar-gutter:stable] [scrollbar-width:thin]'
-            )}
+            className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-none px-2.5 md:px-2 [scrollbar-gutter:stable] [scrollbar-width:thin]"
           >
             <div className="shrink-0">
               {listPending && (
@@ -1477,10 +1474,7 @@ export function SidebarContent({
             <div
               data-sidebar-pinned=""
               onScroll={closeThreadSurface}
-              className={cn(
-                'max-h-[45%] shrink-0 overflow-y-auto overscroll-none border-t px-2.5 pt-1 md:px-2',
-                '[scrollbar-gutter:stable] [scrollbar-width:thin]'
-              )}
+              className="max-h-[45%] shrink-0 overflow-y-auto overscroll-none border-t px-2.5 pt-1 md:px-2 [scrollbar-gutter:stable] [scrollbar-width:thin]"
             >
               {sectionGroups.pinned.map(renderSection)}
             </div>
