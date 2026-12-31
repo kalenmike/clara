@@ -1,6 +1,6 @@
 ---
 title: Threads
-description: Find work in the Spaces section, project filter, and five mailbox sections.
+description: Find work in the Spaces section, thread filter, and five mailbox sections.
 sidebar_position: 1
 ---
 
@@ -11,19 +11,16 @@ sidebar_position: 1
 The sidebar keeps up to five Spaces close and sorts every thread into five
 mailbox sections so waiting, running, draft, and closed work stay apart. Spaces
 sit above a separator and the search row; its header holds the picker, always
-collapses, and supports drag reordering. A project filter beside the search
-narrows threads and counts, and groups sections by Project. Rows are
-metadata-only: adapters plus inline mailbox signals, never fetched messages.
+collapses, and supports drag reordering. A thread filter beside the search opens
+a dialog for per-Space conditions, narrows threads and counts, and groups sections by Project. Rows are metadata-only: adapters plus inline mailbox signals, never fetched messages.
 
 ## User flow
 
 1. After connecting, Clara opens the start view with the last Space, or the first when none has been used. During the current client session, switching to a different Space reopens the thread last open there, while activating the Space already on screen opens its start view placeholder instead, and closing a full-window destination returns to the chat route it was opened from or the last chat route shown, including that remembered thread; the remembered threads and last chat route live only in memory, reset on reload or close, and never carry over to another client. The start view's placeholder content sits over a faint, palette-colored matrix rain where each glyph falls straight down until the pointer hits it: a swipe throws it along with its momentum, a resting pointer makes it slide off, and it then keeps falling from where it ended up, while rain that was not hit is unaffected; clicking the rain pours a short burst of fresh streams out of the pointer, and holding keeps pouring as the pointer moves, the canvas is neither selectable nor draggable, and the placeholder content above it stays selectable. **Use animated background** in [Settings → Appearance](../settings.md), on by default, turns the rain on or off for the start view and threads together, and the device remembers the choice. One canvas in the shell sits behind the center view, outside the scroller. In a thread it is dimmer and answers swipes and clicks only in open space: the gutters, below the last message, or an empty thread. Elements marked `data-rain="none"` (messages, notices, files, the composer, the side panel) ignore the pointer, and `data-rain="swipe"` (placeholder content) takes swipes but no clicks. Off mounts no canvas and never loads the engine chunk. The full-window pages have no rain. A card in the start view lists the three most recently updated active threads, each led by the same status mark as its sidebar row, and reports how many threads are in progress.
-2. The sidebar order is the Spaces section, separator, the **Threads** row (search, project filter, new-thread; the heading yields while search is open), then threads. The sidebar, the terminal client, and settings name the two active sections **Attention** and **Working**; the hub API and harness protocol still carry them as the `inbox` and `outbox` mailbox values. The Spaces header always renders and collapses, shows **No spaces selected**
+2. The sidebar order is the Spaces section, separator, the **Threads** row (search, thread filter, new-thread; the heading yields while search is open), then threads. The sidebar, the terminal client, and settings name the two active sections **Attention** and **Working**; the hub API and harness protocol still carry them as the `inbox` and `outbox` mailbox values. The Spaces header always renders and collapses, shows **No spaces selected**
    when empty, and reorders by dragging or `Alt+ArrowUp`/`Alt+ArrowDown`
    without switching. `Alt+1` through `Alt+5` open a slot in that order.
-3. The filter icon beside the search lists every Project in the open Space. All
-   start checked; the last cannot be unchecked, and **Show all projects** clears
-   the filter. It changes threads and counts, and holds **Group by project**.
+3. The filter button beside the search opens the **Thread filter** dialog, which builds one custom filter per Space: a root group matches all or any of its groups, each group matches all or any of its conditions, and groups hold conditions only in this phase. Conditions choose Project, Harness, Device, or Case with **is one of**/**is not one of** for the first three and **is any of**/**is none of**/**has a Case**/**has no Case** for Case. Edits stay a draft until **Apply filter**, **Cancel** discards them, and **Clear filter** removes the filter; the dialog holds **Group by project** too. An active filter marks the button and shows **Filter active** above the sections with **Edit** and **Clear**, a filtered-empty list offers **Show all threads**, and the filter changes threads, counts, and bulk-action scope while migrating the old project filter.
 4. Choosing a Space loads five sections: Attention always expands; Drafts, Working,
    Snoozed, and Archived collapse, with empty Drafts, Snoozed, and Archived
    hidden. Attention holds work that needs the person; Working active agent work; grouping shows a collapsible heading per Project that holds threads.
@@ -89,19 +86,19 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
    seen. Drag or use `Alt+ArrowUp`/`Alt+ArrowDown` to reorder without switching;
    `Alt+1` through `Alt+5` open a slot in that order. The list and its order can
    follow the person across devices; see [sync](../sync.md).
-9. The project filter lists every Project in the open Space and starts checked.
-   No stored filter shows all; the last checked Project cannot be unchecked and
-   its checkbox is disabled. **Show all projects** clears the filter. It changes
-   threads and counts, never where a new thread starts. A filtered-out thread cannot be selected
-   or bulk-acted. It is per Space at `clara.projectFilter:<spaceID>`. **Group by project** is a device setting at `clara.groupThreadsByProject` that splits every section into Project-ordered, collapsible headings named by the Project or directory; only groups with threads appear, each count sits beside its label, unresolved threads collect in **Other**, rows drop their directory subtitle, and each Attention heading has a ghost **+** button whose center shares the status-mark column (disabled without an online location).
+9. The filter button beside the search opens one custom filter per Space: a
+   root group matches all or any of one or more groups, each group matches all
+   or any of its conditions, and groups contain conditions, not nested groups, in this phase though the stored expression model is recursive so deeper nesting can be added later without changing stored data. A condition selects a field, an operator, and where needed one or more values; values within a condition are alternatives. Project, Harness, and Device use **is one of**/**is not one of**; Case uses **is any of**/**is none of**/**has a Case**/**has no Case** and reads the thread's recorded Case when available; Device choices use the Space's current devices.
+   Edits stay a draft: **Apply filter** applies them, **Cancel** discards them, and **Clear filter** removes the filter; the dialog also holds the **Group by project** display switch. An active filter marks the filter button and shows a compact **Filter active** summary above the sections with **Edit** and **Clear**; a filtered-empty list offers **Show all threads**, which clears the filter. The filter applies to loaded active and archived rows, section counts, and bulk-action scope, never to where a new thread starts; a filtered-out thread cannot be selected or bulk-acted.
+   It is stored per Space on the device at `clara.threadFilter.v1:<spaceID>`; an existing `clara.projectFilter:<spaceID>` migrates to a Project **is one of** condition for its selected Projects. **Group by project** is a device setting at `clara.groupThreadsByProject` that splits every section into Project-ordered, collapsible headings named by the Project or directory; only groups with threads appear, each count sits beside its label, unresolved threads collect in **Other**, rows drop their directory subtitle, and each Attention heading has a ghost **+** button whose center shares the status-mark column (disabled without an online location). Pinning filters or adding sidebar shortcuts is not part of this phase.
 10. New reopens this browser's empty draft only in the target Project and
     folder; an empty draft in another Project is replaced, not reused.
 
 ## Edge cases
 
 - **No Spaces or one Space** — the header still renders and collapses.
-- **Filter edge** — the last Project cannot be unchecked; **Show all** clears it;
-  removed IDs are pruned, and no matches offers **Show all projects**; a Project group with no threads is hidden, Attention returns to **Nothing to review**, and a collapsed group keeps its state per Space and section.
+- **Filter edge** — **Clear filter** removes the active filter; a filtered-empty list offers **Show all threads**, which clears it too. The old project filter
+  migrates to a Project **is one of** condition, Device choices follow the Space's current devices, and Case filtering uses the thread's recorded Case when available. A Project group with no threads is hidden, Attention returns to **Nothing to review**, and a collapsed group keeps its state per Space and section.
 - **Open Space outside the selection** — added automatically; full drops the first.
 - **No threads or search misses** — the list says so and keeps the query. A search with no loaded match reads **Searching…** until the server answers; if it fails, loaded matches stay beside the refresh notice.
 - **Start-view card loading** — the card shows a loading line until the thread
@@ -116,6 +113,8 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
 - Sharing, export, or import
 - Historical activity, usage charts, or per-file timelines
 - Grouping or hiding orchestration worker threads in this client
+- Pinning thread filters or adding sidebar shortcuts
+- Nested condition groups inside a group (the stored expression is recursive for later nesting)
 
 ## Known gaps
 
@@ -137,11 +136,7 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
 - Section state: `clara.sidebarSections`; Attention never stores a collapsed state.
 - Active Spaces: `clara.activeSpaces` (max five); drag or `Alt+ArrowUp`/`Alt+ArrowDown` rewrites the order without switching, and `Alt+1` through `Alt+5` open that rendered
   slot (`src/features/spaces/use-space-shortcuts.ts`); inactive probes read the newest 12 threads and share the `threads` invalidation root.
-- Project filter: `clara.projectFilter:<spaceID>` holds selected Project IDs, or nothing when all are visible. `src/lib/project-filter.ts` normalizes,
-  `src/features/spaces/project-filter.ts` toggles and scopes threads,
-  `use-project-filter.ts` prunes stale IDs, and `ProjectFilterPopover` sits beside
-  the search. New-thread draft reuse uses `selectDraftScopeThreads` in
-  `src/features/threads/empty-draft.ts`. Project grouping stores `clara.groupThreadsByProject` (`on`/`off`) in `src/lib/storage.ts` and collapsed headings at `clara.collapsedProjectGroups` (`src/features/threads/collapsed-project-groups.ts`); `src/features/threads/thread-project-groups.ts` emits only populated Projects plus unresolved **Other** threads, and `SidebarProjectGroup` draws the collapsible heading, count, and Attention **+**.
+- Thread filter: `clara.threadFilter.v1:<spaceID>` holds the per-Space filter expression, or nothing when no filter is active. The expression is recursive (root group containing groups of conditions) so deeper nesting can be added later without changing stored data, while the phase-one builder allows groups of conditions only; a legacy `clara.projectFilter:<spaceID>` value migrates to a Project **is one of** condition for its selected Project IDs. Device choices use the Space's current devices, Case conditions use each thread's recorded Case when available, and the dialog keeps edits as a draft until **Apply filter**, discards on **Cancel**, and removes on **Clear filter**. New-thread draft reuse uses `selectDraftScopeThreads` in `src/features/threads/empty-draft.ts`. Project grouping stores `clara.groupThreadsByProject` (`on`/`off`) in `src/lib/storage.ts` and collapsed headings at `clara.collapsedProjectGroups` (`src/features/threads/collapsed-project-groups.ts`); `src/features/threads/thread-project-groups.ts` emits only populated Projects plus unresolved **Other** threads, and `SidebarProjectGroup` draws the collapsible heading, count, and Attention **+**.
 - Start-view card: `src/components/start/recent-threads-card.tsx`, `src/features/threads/use-start-threads.ts`.
 - Unread: `isThreadUnread` honors `time.unread`, then compares `time.idle` with
   `time.viewed`. The hub stamps `clara_threads.idle_at` on `thread.idle` and supplies it when a harness reports no idle time (Claude Code, Pi, Antigravity). `useMarkThreadViewed` reports the newest idle watermark, or none to clear only a manual mark, and the hub then publishes `thread.viewed`. Landing on a thread, including through a notification link, counts as viewing while the page is visible even before the window reports focus; a later unread turn in an already open unfocused page waits for focus. A successful report also invalidates the local thread and list queries. The row menu writes `client.thread.update({ unread: true })`, which the hub announces as `thread.metadata.updated`.

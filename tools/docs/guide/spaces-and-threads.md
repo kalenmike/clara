@@ -105,12 +105,30 @@ cannot be selected or dragged, while the placeholder content stays selectable.
 To turn it off on this device, use **Use animated background** in **Settings →
 Appearance**. The setting applies inside threads too; see [Background animation](chat.md#background-animation).
 
-The filter icon beside the sidebar search opens a list of the open Space's
-Projects. Every Project is checked until you uncheck one; the last checked
-Project stays checked, and **Show all projects** clears the filter. The filter
-changes which threads and section counts you see. It does not change where a new
-thread starts. Clara remembers the filter for each Space on this device, so
-another Space or browser keeps its own.
+The filter button beside the sidebar search opens the **Thread filter** dialog
+for the open Space. It builds one custom filter per Space from a root group and
+one or more groups. The root chooses **Match all** or **Match any** of its
+groups, and each group independently chooses **Match all** or **Match any** of
+its conditions. Groups hold conditions rather than nested groups in this phase.
+A condition chooses a field, an operator, and, where needed, one or more values:
+Project, Harness, and Device use **is one of** or **is not one of**, while Case
+uses **is any of**, **is none of**, **has a Case**, or **has no Case**. Values
+within a condition are alternatives. Device choices use the Space's current
+devices, and Case filtering uses the thread's recorded Case when available.
+
+Changes stay as a draft inside the dialog. **Apply filter** applies them,
+**Cancel** discards them, and **Clear filter** removes the filter. The dialog
+also contains the **Group by project** display switch. While a filter is active,
+its button shows a marker and a compact **Filter active** summary appears above
+the thread sections with **Edit** and **Clear** actions. When the filter hides
+every loaded thread, the list offers **Show all threads**, which clears the
+filter. The filter applies to the thread rows already loaded in the active and
+archived sections, just as the previous project filter did; section counts and
+bulk-action scope follow the visible rows. It does not change where a new thread
+starts. Pinning a filter or adding sidebar shortcuts is not part of this phase.
+Clara remembers the filter for each Space on this device, so another Space or
+browser keeps its own; a previously saved project filter becomes a Project
+**is one of** condition for its selected Projects.
 
 Open **Settings → Spaces** to see every active Space inside the Spaces card.
 The filter beside **New space** reveals archived Spaces. A Space card shows its
@@ -210,7 +228,7 @@ On a wide screen, the toggle at the right edge of the sidebar's header hides the
 sidebar. While it is hidden, choose the Clara logo or name in the header to show it
 again. On other screens, such as Settings, the logo still returns you to your chat.
 
-The filter beside the sidebar search also has a **Group by project** switch.
+The **Thread filter** dialog also contains the **Group by project** switch.
 Turn it on and every section splits into project headings in your Space's
 order, named with the Project's custom name, label, or folder name;
 threads whose project is not known gather under **Other**. A project heading
@@ -238,7 +256,7 @@ whose Project is not known yet keep just the time.
 Delegated sub-agent runs do not appear as separate mailbox rows. Open the thread
 that started them to see its **Sub-agents** section on the right panel's **Activity** tab.
 
-Choose the search icon beside the project filter to expand the search box. It
+Choose the search icon beside the filter button to expand the search box. It
 filters by title and expands every collapsible section while it is active.
 Threads already in the sidebar filter as you type, and older matches from the
 server join them a moment later; the search icon spins until they arrive.
