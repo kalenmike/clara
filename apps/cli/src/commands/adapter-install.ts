@@ -10,12 +10,13 @@ import {
   type UpgradeReport,
 } from '../adapters/install.ts'
 import { issueAdapterPairing, type PairingTransport } from '../adapters/pairing.ts'
+import { disableAdapterLoginService } from '../adapters/login-service.ts'
 import {
   adapterHasPairing,
   readAdapterRecords,
   type AdapterInstallRecord,
 } from '../adapters/state.ts'
-import { setAdapterIntent } from '../lifecycle/composition.ts'
+import { adapterDesired, readComposition, setAdapterIntent } from '../lifecycle/composition.ts'
 import { resolvePaths } from '../paths.ts'
 import { createRegistrySet } from '../registry/set.ts'
 import { detectRole } from '../state/role.ts'
@@ -206,12 +207,14 @@ export async function runAdapterUpgrade(args: readonly string[]): Promise<number
   const spinner =
     json || !process.stdout.isTTY ? undefined : startSpinner('Checking adapter releases')
   const deps = installDeps(paths, spinner, json)
+  const composition = readComposition(paths)
+  const noStart = parsed.flags.has('--no-start')
   const reports: UpgradeReport[] = []
   for (const kind of requested) {
     spinner?.update(`Checking the ${kind} adapter release`)
     try {
       const report = await upgradeAdapter(kind, deps, {
-        start: !parsed.flags.has('--no-start'),
+        start: !noStart && adapterDesired(composition, kind),
         ...(requestedTarget ? { target: requestedTarget as AdapterTarget } : {}),
         ...(registryId ? { registryId } : {}),
         ...(allowDowngrade ? { allowDowngrade: true } : {}),
@@ -262,11 +265,6 @@ export async function runAdapterUpgrade(args: readonly string[]): Promise<number
     }
     const footer = adapterIssuesFooter(reports, paths)
     if (footer) console.log(`\n${footer}`)
-  }
-  if (!parsed.flags.has('--no-start')) {
-    for (const report of reports) {
-      if (!report.error && !report.skipped) setAdapterIntent(paths, report.kind, true)
-    }
   }
   return reports.every((report) => !report.error) ? 0 : 1
 }
@@ -397,6 +395,7 @@ function installDeps(
     registry: createRegistrySet(),
     paths,
     captureOutput: true,
+    disableLoginService: disableAdapterLoginService,
     ...(json
       ? {}
       : {

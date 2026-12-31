@@ -85,6 +85,8 @@ export type InstallDeps = {
   captureOutput?: boolean
   /** Receive the adapter's warnings instead of streaming its output to the terminal. */
   onWarning?: (message: string) => void
+  /** Disable the adapter's user login service when an upgrade leaves it stopped. */
+  disableLoginService?: (kind: AdapterKind) => void
 }
 
 export type InstallRequest = {
@@ -702,6 +704,11 @@ export async function upgradeAdapter(
     },
     setupDeps
   )
+  if (options.start === false) {
+    deps.onPhase?.('stopping')
+    await runAdapterCommand(setupDeps, adapterCommand(next), ['stop'], kind, { capture: true })
+    deps.disableLoginService?.(kind)
+  }
   const changed = record.version !== next.version
   return {
     kind,

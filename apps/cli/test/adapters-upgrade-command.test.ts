@@ -8,7 +8,6 @@ const mocks = vi.hoisted(() => ({
   upgradeAdapter: vi.fn(),
   checkAdapterUpgrade: vi.fn(),
   createRegistrySet: vi.fn(),
-  setAdapterIntent: vi.fn(),
 }))
 
 vi.mock('../src/adapters/install.ts', async (importOriginal) => {
@@ -25,13 +24,9 @@ vi.mock('../src/registry/set.ts', async (importOriginal) => {
   return { ...actual, createRegistrySet: mocks.createRegistrySet }
 })
 
-vi.mock('../src/lifecycle/composition.ts', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../src/lifecycle/composition.ts')>()
-  return { ...actual, setAdapterIntent: mocks.setAdapterIntent }
-})
-
 import { runAdapters } from '../src/commands/adapters.ts'
 import { saveAdapterRecord } from '../src/adapters/state.ts'
+import { readComposition, setAdapterIntent } from '../src/lifecycle/composition.ts'
 import { readCliRegistryConfig, writeCliRegistryConfig } from '../src/registry/config.ts'
 import { resolvePaths } from '../src/paths.ts'
 
@@ -124,6 +119,7 @@ function restore(name: string, value: string | undefined): void {
 describe('clara adapters upgrade routing', () => {
   it('routes kind-first upgrade with registry and --no-start options', async () => {
     saveHostAdapter('opencode')
+    setAdapterIntent(resolvePaths(), 'opencode', true)
     configureDev()
     const output = captureConsole()
     let code: number
@@ -140,10 +136,11 @@ describe('clara adapters upgrade routing', () => {
         registry: fakeRegistrySet,
         paths: expect.objectContaining({ configDir: join(dir, 'config') }),
         captureOutput: true,
+        disableLoginService: expect.any(Function),
       }),
       { start: false, registryId: 'dev' }
     )
-    expect(mocks.setAdapterIntent).not.toHaveBeenCalled()
+    expect(readComposition(resolvePaths()).adapters.opencode).toBe(true)
     expect(JSON.parse(output.logs.join('\n'))).toEqual([
       { kind: 'opencode', from: '1.0.0', to: '2.0.0', changed: true },
     ])
@@ -151,6 +148,7 @@ describe('clara adapters upgrade routing', () => {
 
   it('routes old adapters upgrade <kind> and reports an explicit same-version reinstall', async () => {
     saveHostAdapter('opencode', '1.2.3')
+    setAdapterIntent(resolvePaths(), 'opencode', true)
     mocks.upgradeAdapter.mockResolvedValue({
       kind: 'opencode',
       from: '1.2.3',
@@ -175,16 +173,13 @@ describe('clara adapters upgrade routing', () => {
     expect(JSON.parse(output.logs.join('\n'))).toEqual([
       { kind: 'opencode', from: '1.2.3', to: '1.2.3', changed: false, reinstalled: true },
     ])
-    expect(mocks.setAdapterIntent).toHaveBeenCalledWith(
-      expect.objectContaining({ configDir: join(dir, 'config') }),
-      'opencode',
-      true
-    )
+    expect(readComposition(resolvePaths()).adapters.opencode).toBe(true)
   })
 
-  it('upgrades every installed adapter through the old top-level route', async () => {
+  it('upgrades every installed adapter without changing which ones are desired', async () => {
     saveHostAdapter('opencode')
     saveHostAdapter('claude')
+    setAdapterIntent(resolvePaths(), 'opencode', true)
     mocks.upgradeAdapter.mockImplementation(async (kind: string) => ({
       kind,
       from: '1.0.0',
@@ -200,7 +195,14 @@ describe('clara adapters upgrade routing', () => {
     }
 
     expect(code).toBe(0)
-    expect(mocks.upgradeAdapter.mock.calls.map((call) => call[0])).toEqual(['opencode', 'claude'])
+    expect(mocks.upgradeAdapter.mock.calls.map((call) => [call[0], call[2]])).toEqual([
+      ['opencode', { start: true }],
+      ['claude', { start: false }],
+    ])
+    expect(readComposition(resolvePaths()).adapters).toMatchObject({
+      opencode: true,
+      claude: false,
+    })
     expect(JSON.parse(output.logs.join('\n'))).toEqual([
       { kind: 'opencode', from: '1.0.0', to: '2.0.0', changed: true },
       { kind: 'claude', from: '1.0.0', to: '2.0.0', changed: true },
@@ -255,7 +257,7 @@ describe('clara adapters upgrade routing', () => {
     expect(mocks.upgradeAdapter).toHaveBeenCalledWith(
       'opencode',
       expect.objectContaining({ registry: fakeRegistrySet }),
-      { start: true }
+      { start: false }
     )
     const logs = human.logs.join('\n')
     expect(logs).toContain('skipped')
@@ -317,6 +319,7 @@ describe('clara adapters upgrade routing', () => {
 
   it('applies an adapter downgrade with --allow-downgrade --yes and reports downgraded', async () => {
     saveHostAdapter('opencode', '2.0.0')
+    setAdapterIntent(resolvePaths(), 'opencode', true)
     mocks.checkAdapterUpgrade.mockResolvedValue({
       kind: 'opencode',
       installed: '2.0.0',
@@ -393,6 +396,5 @@ describe('clara adapters upgrade routing', () => {
           'Rebuild and recreate the container to upgrade it.',
       },
     ])
-    expect(mocks.setAdapterIntent).not.toHaveBeenCalled()
   })
 })

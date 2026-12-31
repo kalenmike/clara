@@ -270,7 +270,9 @@ create a hub on the adapter machine too.
 Restarting the hub does not require restarting the adapter. A running adapter
 keeps retrying the link and returns to **Online** on its own once the hub is
 back; `clara adapters start <kind>` is only for an adapter process that is
-actually stopped.
+actually stopped. Global `clara adapters stop` stops every installed adapter
+without changing which ones start with the stack; `clara adapters start` and
+`clara adapters restart` act only on adapters you have turned on.
 
 ### Adapter in Docker
 
@@ -618,8 +620,12 @@ the source, and records the installed registry source. It also reinstalls the
 same version from the saved pairing and original install flags, so it repairs a
 build without a new pairing code; `clara upgrade` instead upgrades only adapters
 with a newer published version. The compatibility form
-`clara adapters upgrade [kind...]` still works. A container-backed adapter is not
-upgraded from the host: the single-kind command explains how to rebuild and
+`clara adapters upgrade [kind...]` still works. Upgrading never turns on an
+adapter you stopped: it keeps your saved start/stop choice, restarts an adapter
+that was on, and leaves one that was off stopped and disabled. `--no-start`
+leaves an upgraded adapter stopped even if it was on; use Start or
+`clara adapters <kind> start` to turn it back on. A container-backed adapter is
+not upgraded from the host: the single-kind command explains how to rebuild and
 recreate the container, and `clara upgrade` skips it with a warning.
 
 After a successful install, upgrade, or panel update, old local versions of that

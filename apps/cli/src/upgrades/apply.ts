@@ -1,7 +1,8 @@
 import { applyUpdate, defaultBinDir, type UpdateResult } from '@clara/release'
 import type { AdapterKind } from '../adapters/registry.ts'
 import { upgradeAdapter, type InstallDeps } from '../adapters/install.ts'
-import { setAdapterIntent } from '../lifecycle/composition.ts'
+import { disableAdapterLoginService } from '../adapters/login-service.ts'
+import { adapterDesired, readComposition } from '../lifecycle/composition.ts'
 import type { ClaraPaths } from '../paths.ts'
 import type { Ports } from '../ports.ts'
 import { installInterfaceCandidate, type InterfaceKind } from '../release/interfaces.ts'
@@ -114,12 +115,14 @@ export async function applyAdapterEntry(
 ): Promise<UpgradeReport> {
   if (entry.kind !== 'adapter') throw new Error('The adapter update entry is invalid.')
   const kind = entry.name as AdapterKind
+  const desired = adapterDesired(readComposition(options.paths), kind)
   const result = await upgradeAdapter(
     kind,
     {
       registry: options.registry,
       paths: options.paths,
       captureOutput: options.captureOutput ?? true,
+      disableLoginService: disableAdapterLoginService,
       ...(options.onProgress ? { onProgress: options.onProgress } : {}),
       ...(options.log ? { log: options.log } : {}),
       ...(options.onPhase ? { onPhase: options.onPhase } : {}),
@@ -127,10 +130,9 @@ export async function applyAdapterEntry(
     {
       ...(entry.candidate ? { candidate: entry.candidate } : {}),
       ...(entry.downgrade ? { allowDowngrade: true } : {}),
-      start: true,
+      start: desired,
     }
   )
-  if (!result.skipped) setAdapterIntent(options.paths, kind, true)
   const status = result.downgraded
     ? 'downgraded'
     : result.changed

@@ -34,7 +34,8 @@ one harness machine can be ahead or behind another.
 `clara adapters <kind> upgrade` moves that adapter to the newest version active
 sources publish and also reinstalls the same version from the saved pairing and
 install flags; the compatibility form `clara adapters upgrade <kind>` still
-works. Updates never downgrade automatically. When the active latest is lower
+works. Upgrading keeps your saved start/stop choice and never turns a stopped
+adapter back on. Updates never downgrade automatically. When the active latest is lower
 than an installed version, `clara update` explains the drift and
 `clara upgrade --allow-downgrade` asks before replacing it; non-interactive use
 requires `--yes`. `clara registry install clara/adapters/<kind>@<version>` pins a

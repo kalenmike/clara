@@ -183,4 +183,32 @@ describe('adapter downgrade safety', () => {
     expect(record?.registryId).toBe('official')
     expect(record?.registryUrl).toBe('https://registry.example.test/v1')
   })
+
+  it('stops and disables the service after an upgrade that must stay stopped', async () => {
+    const paths = tempPaths()
+    mkdirSync(paths.configDir, { recursive: true })
+    saveAdapterRecord(
+      {
+        kind: 'opencode',
+        version: '1.0.0',
+        platform: 'linux-x64',
+        path: join(paths.dataDir, 'adapters', 'opencode', '1.0.0'),
+        installedAt: '2026-01-01T00:00:00.000Z',
+      },
+      paths
+    )
+    const calls: string[][] = []
+    const disabled: string[] = []
+    const report = await upgradeAdapter(
+      'opencode',
+      {
+        ...deps(paths, calls),
+        disableLoginService: (kind) => disabled.push(kind),
+      },
+      { target: 'linux-x64', candidate: candidate('2.0.0'), start: false }
+    )
+    expect(report).toEqual({ kind: 'opencode', from: '1.0.0', to: '2.0.0', changed: true })
+    expect(calls).toEqual([['install', '--help'], ['install', '--reuse-pairing'], ['stop']])
+    expect(disabled).toEqual(['opencode'])
+  })
 })
