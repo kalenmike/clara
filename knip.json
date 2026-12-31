@@ -8,7 +8,7 @@
         "../build/icons.mjs"
       ],
       "project": ["src/**/*.mjs", "test/**/*.mjs"],
-      "ignoreBinaries": ["xauth"]
+      "ignoreBinaries": ["pass", "xauth"]
     },
     "apps/web": {
       "entry": ["index.html", "ui.html", "src/dev/ui-kit/main.tsx"],
