@@ -1,3 +1,5 @@
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { bumpVersion, compareVersions } from '../src/lib/release-version.mjs'
@@ -29,6 +31,7 @@ import {
   parseConfiguredDevSource,
   parseTestReleaseArgs,
   probeDevRegistry,
+  pruneTestReleaseStages,
   registryConfigPathForEnv,
   renderTestReleaseSummary,
   resolveConfiguredDevSource,
@@ -926,4 +929,55 @@ it('renders a summary with target, versions, store, URL, and dev-source hints', 
   expect(summary).toContain('clara update --registry dev')
   expect(summary).toContain('pnpm task registry')
   expect(summary).toContain('Warning: Desktop test releases are not supported')
+})
+
+it('prunes older test release stages while keeping the previous and new builds', () => {
+  const root = mkdtempSync(join(tmpdir(), 'clara-test-release-stages-'))
+  try {
+    const stagesDir = join(root, 'dist', 'test-release')
+    for (const name of ['900-9', '1000-1', '1100-2', '200-7']) {
+      mkdirSync(join(stagesDir, name), { recursive: true })
+    }
+    writeFileSync(join(stagesDir, 'notes.txt'), 'keep')
+    mkdirSync(join(stagesDir, 'not-a-stage'))
+
+    const result = pruneTestReleaseStages(root, { keepDir: join(stagesDir, '1100-2') })
+
+    expect(result.kept).toEqual(['1100-2', '1000-1'])
+    expect(result.removed.sort()).toEqual(['200-7', '900-9'])
+    expect(result.failed).toEqual([])
+    expect(existsSync(join(stagesDir, '1100-2'))).toBe(true)
+    expect(existsSync(join(stagesDir, '1000-1'))).toBe(true)
+    expect(existsSync(join(stagesDir, '900-9'))).toBe(false)
+    expect(existsSync(join(stagesDir, '200-7'))).toBe(false)
+    expect(existsSync(join(stagesDir, 'notes.txt'))).toBe(true)
+    expect(existsSync(join(stagesDir, 'not-a-stage'))).toBe(true)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+it('keeps the current stage even when an older stage sorts newer', () => {
+  const root = mkdtempSync(join(tmpdir(), 'clara-test-release-current-'))
+  try {
+    const stagesDir = join(root, 'dist', 'test-release')
+    for (const name of ['100-1', '200-2', '300-3']) {
+      mkdirSync(join(stagesDir, name), { recursive: true })
+    }
+
+    const result = pruneTestReleaseStages(root, { keepDir: join(stagesDir, '100-1') })
+
+    expect(result.kept).toEqual(['300-3', '100-1'])
+    expect(result.removed).toEqual(['200-2'])
+    expect(existsSync(join(stagesDir, '300-3'))).toBe(true)
+    expect(existsSync(join(stagesDir, '100-1'))).toBe(true)
+    expect(existsSync(join(stagesDir, '200-2'))).toBe(false)
+    expect(pruneTestReleaseStages(join(root, 'missing'))).toEqual({
+      kept: [],
+      removed: [],
+      failed: [],
+    })
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })
