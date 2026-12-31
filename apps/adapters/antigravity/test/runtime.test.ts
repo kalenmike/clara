@@ -216,6 +216,21 @@ describe('Antigravity runtime', () => {
     await idle()
   })
 
+  it('reports a running forked child thread in the active map', async () => {
+    const { project, threads, runtime, idle } = setup()
+    const parent = await threads.create({ location: { directory: project }, title: 'Work' })
+    await runtime.prompt(parent.id, { text: 'one' })
+    await idle()
+    const child = await threads.fork(parent.id)
+    expect(child.parentID).toBe(parent.id)
+
+    await runtime.prompt(child.id, { text: 'wait' })
+    expect(runtime.activeThreads()).toEqual({ [child.id]: { type: 'running' } })
+    runtime.interrupt(child.id)
+    await idle(2)
+    expect(runtime.activeThreads()).toEqual({})
+  })
+
   it('reports a failed prompt and a process that exits', async () => {
     const { project, events, threads, runtime, idle } = setup()
     const thread = await threads.create({ location: { directory: project } })

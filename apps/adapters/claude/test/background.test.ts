@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { ClaraBackgroundWork, ClaraEvent } from '@clara/api-contract'
 import { BackgroundWorkTracker } from '../src/background.ts'
+import { CLAUDE_CAPABILITIES } from '../src/capabilities.ts'
+import { createAdapterApp } from '../src/handler.ts'
 import { EventBus } from '@clara/adapter-runtime'
 import { ClaudeRuntime } from '../src/runtime.ts'
 import { translateTaskMessage, type ClaudeTurnEvent } from '../src/sdk.ts'
@@ -248,7 +250,19 @@ function runtimeFixture() {
   const store = new ThreadStore(join(tmpdir(), `clara-claude-background-${randomUUID()}.json`))
   const threads = new ThreadService(gateway, store, '0.1.0', (event) => events.publish(event))
   const runtime = new ClaudeRuntime(gateway, threads, events, {})
-  return { gateway, received, threads, runtime }
+  const app = createAdapterApp({
+    claude: gateway,
+    threads,
+    runtime,
+    events,
+    info: {
+      protocol: 3,
+      adapter: { name: 'claude', version: '0.1.0' },
+      harness: { kind: 'claude', version: '2.1.325' },
+      capabilities: CLAUDE_CAPABILITIES,
+    },
+  })
+  return { gateway, received, threads, runtime, app }
 }
 
 function count(received: ClaraEvent[], type: ClaraEvent['type']): number {
@@ -279,6 +293,11 @@ function result(sessionId: string): ClaudeTurnEvent {
 }
 
 describe('Claude runtime background work', () => {
+  it('advertises stopping background work alongside listing it', () => {
+    expect(CLAUDE_CAPABILITIES.background).toBe(true)
+    expect(CLAUDE_CAPABILITIES.backgroundStop).toBe(true)
+  })
+
   it('reports background work past the turn and streams the reply Claude starts itself', async () => {
     const { gateway, received, threads, runtime } = runtimeFixture()
     const thread = await threads.create({ location: { directory: '/tmp' } })
@@ -371,5 +390,78 @@ describe('Claude runtime background work', () => {
       data: { work: { id: 'agent-1', kind: 'agent', status: 'stopped' } },
     })
     expect(runtime.backgroundWork()).toEqual([])
+  })
+
+  it('stops a background task through the handler and ends its work', async () => {
+    const { app, gateway, received, threads, runtime } = runtimeFixture()
+    const thread = await threads.create({ location: { directory: '/tmp' } })
+    gateway.script = async (_request, send) => {
+      send({
+        type: 'task-started',
+        taskID: 'b1',
+        description: 'Watch the build',
+        taskType: 'local_bash',
+        backgrounded: true,
+      })
+      send(result(thread.id))
+    }
+    await runtime.prompt(thread.id, { text: 'Start in the background' })
+    await waitUntil(() => count(received, 'thread.idle') === 1)
+    expect(runtime.backgroundWork()).toHaveLength(1)
+
+    const response = await app.request(`/harness/v1/threads/${thread.id}/background/b1/stop`, {
+      method: 'POST',
+    })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ stopped: true })
+    expect(gateway.stoppedTasks).toEqual([{ sessionId: thread.id, taskID: 'b1' }])
+    expect(gateway.interrupts).toEqual([])
+    expect(runtime.backgroundWork()).toEqual([])
+    expect(received.filter((event) => event.type === 'thread.background.ended')).toMatchObject([
+      { data: { threadID: thread.id, work: { id: 'b1', status: 'stopped' } } },
+    ])
+
+    // Stopping it again reports nothing left to stop and emits no second end.
+    expect(await runtime.stopBackground(thread.id, 'b1')).toEqual({ stopped: false })
+    expect(gateway.stoppedTasks).toHaveLength(1)
+    expect(count(received, 'thread.background.ended')).toBe(1)
+  })
+
+  it('reports false when the task is missing, the session is gone, or stop fails', async () => {
+    const { app, gateway, received, threads, runtime } = runtimeFixture()
+    const thread = await threads.create({ location: { directory: '/tmp' } })
+    expect(await runtime.stopBackground(thread.id, 'missing')).toEqual({ stopped: false })
+
+    gateway.script = async (_request, send) => {
+      send({
+        type: 'task-started',
+        taskID: 'b1',
+        description: 'Wait',
+        taskType: 'local_bash',
+        backgrounded: true,
+      })
+      send(result(thread.id))
+    }
+    await runtime.prompt(thread.id, { text: 'Wait in the background' })
+    await waitUntil(() => count(received, 'thread.idle') === 1)
+
+    const missingTask = await app.request(
+      `/harness/v1/threads/${thread.id}/background/missing/stop`,
+      { method: 'POST' }
+    )
+    expect(await missingTask.json()).toEqual({ stopped: false })
+    const missingThread = await app.request('/harness/v1/threads/unknown/background/b1/stop', {
+      method: 'POST',
+    })
+    expect(await missingThread.json()).toEqual({ stopped: false })
+
+    gateway.stopTaskError = 'stop failed'
+    const failed = await app.request(`/harness/v1/threads/${thread.id}/background/b1/stop`, {
+      method: 'POST',
+    })
+    expect(await failed.json()).toEqual({ stopped: false })
+    expect(runtime.backgroundWork()).toHaveLength(1)
+    expect(count(received, 'thread.background.ended')).toBe(0)
+    expect(gateway.stoppedTasks).toEqual([])
   })
 })

@@ -97,6 +97,9 @@ export function createAdapterApp(context: AdapterContext): Hono {
   app.get('/harness/v1/threads/background', (c) =>
     c.json({ data: context.runtime.backgroundWork() })
   )
+  app.post('/harness/v1/threads/:threadID/background/:workID/stop', async (c) =>
+    c.json(await context.runtime.stopBackground(c.req.param('threadID'), c.req.param('workID')))
+  )
 
   app.post('/harness/v1/threads/:threadID/:action', async (c, next) => {
     if (

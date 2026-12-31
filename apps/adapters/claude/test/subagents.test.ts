@@ -323,6 +323,31 @@ describe('live subagents', () => {
     expect(await context.runtime.interrupt(background)).toEqual({ interrupted: false })
   })
 
+  it('stops a background subagent through its background work without interrupting the parent', async () => {
+    const context = fixture()
+    const { sessionId, emit, eventsFor } = await openTurn(context)
+    const background = subagentThreadID(sessionId, 'a2')
+    emit(started('a2', { backgrounded: true }))
+    emit(result(sessionId))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    const response = await context.app.request(
+      `/harness/v1/threads/${sessionId}/background/a2/stop`,
+      { method: 'POST' }
+    )
+    expect(await response.json()).toEqual({ stopped: true })
+    expect(context.gateway.stoppedTasks).toEqual([{ sessionId, taskID: 'a2' }])
+    expect(context.gateway.interrupts).toEqual([])
+    expect(context.runtime.backgroundWork()).toEqual([])
+    expect(context.runtime.activeThreads()).toEqual({ [background]: { type: 'running' } })
+
+    emit({ type: 'task-ended', taskID: 'a2', status: 'stopped', summary: '' })
+    expect(context.runtime.activeThreads()).toEqual({})
+    expect(eventsFor(background).map((event) => event.type)).toContain(
+      'thread.execution.interrupted'
+    )
+  })
+
   it('nests under a known parent agent only', async () => {
     const context = fixture()
     const { sessionId, emit, eventsFor } = await openTurn(context)
