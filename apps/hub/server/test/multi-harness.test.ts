@@ -864,7 +864,7 @@ describe('multi-harness threads and projects', () => {
     })
   })
 
-  it('fails the list when no linked harness can answer', async () => {
+  it('returns an empty list with offline statuses when no linked harness can answer and nothing is saved', async () => {
     const fake = fixture({
       offline: ['harness-a', 'harness-b'],
       links: {
@@ -877,9 +877,24 @@ describe('multi-harness threads and projects', () => {
     const api = createTestApi(fake.harness)
 
     const response = await api.fetch(request('/v1/threads?space=s_demo'))
-    expect(response.status).toBe(503)
-    const body = (await response.json()) as { error: { code: string } }
-    expect(body.error.code).toBe('harness_offline')
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as {
+      data: ClaraThread[]
+      harnesses: Array<{
+        harnessID: string
+        online: boolean
+        ok: boolean
+        code?: string
+      }>
+    }
+    expect(body.data).toEqual([])
+    expect(body.harnesses).toHaveLength(2)
+    expect(body.harnesses).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ harnessID: 'harness-a', online: false, ok: false }),
+        expect.objectContaining({ harnessID: 'harness-b', online: false, ok: false }),
+      ])
+    )
   })
 
   it('merges active threads across online harnesses', async () => {

@@ -250,13 +250,16 @@ function addSpaceThread(
     id: string
     directory?: string
     harnessProjectID?: string
+    spaceID?: string
     thread?: Partial<ClaraThread>
     messages?: ClaraThreadMessage[]
   }
 ) {
   const directory = input.directory ?? '/repo/demo'
   const harnessProjectID = input.harnessProjectID ?? 'hp-demo'
-  const space = fixture.spaces.create({ name: `Space ${input.id}` })
+  const space = input.spaceID
+    ? fixture.spaces.space(input.spaceID)!
+    : fixture.spaces.create({ name: `Space ${input.id}` })
   const location = fixture.spaces.addProject(space.id, {
     harnessID: HARNESS,
     directory,
@@ -584,13 +587,12 @@ describe('hub-owned normal thread list with retained history', () => {
     expect(body.data.map((thread) => thread.id)).toEqual([first.publicID])
     expect(readSpy).not.toHaveBeenCalled()
     expect(listSpy).not.toHaveBeenCalled()
+    expect(manifestSpy).not.toHaveBeenCalled()
     expect(writeSpy).not.toHaveBeenCalled()
-    expect(manifestSpy.mock.calls.map(([threadID]) => threadID)).toEqual([first.publicID])
     expect(fixture.db.prepare('SELECT * FROM history_threads ORDER BY thread_id').all()).toEqual(
       beforeRows
     )
 
-    manifestSpy.mockClear()
     const allInSpace = await fixture.api.fetch(
       request(`/v1/threads?space=${encodeURIComponent(first.space.id)}&limit=50`)
     )
@@ -600,16 +602,14 @@ describe('hub-owned normal thread list with retained history', () => {
       [first.publicID, secondPublicID].sort()
     )
     expect(readSpy).not.toHaveBeenCalled()
+    expect(listSpy).not.toHaveBeenCalled()
+    expect(manifestSpy).not.toHaveBeenCalled()
     expect(writeSpy).not.toHaveBeenCalled()
-    expect(manifestSpy.mock.calls.map(([threadID]) => threadID).sort()).toEqual(
-      [first.publicID, secondPublicID].sort()
-    )
     expect(fixture.db.prepare('SELECT * FROM history_threads ORDER BY thread_id').all()).toEqual(
       beforeRows
     )
 
     // A scoped list whose metadata filter matches nothing does no manifest work.
-    manifestSpy.mockClear()
     readSpy.mockClear()
     expect(fixture.service.listCapturedThreads({ spaceID: 'missing-space' })).toEqual([])
     expect(manifestSpy).not.toHaveBeenCalled()
@@ -619,8 +619,9 @@ describe('hub-owned normal thread list with retained history', () => {
       request(`/v1/threads?space=${encodeURIComponent(other.space.id)}&limit=50`)
     )
     expect(otherResponse.status).toBe(200)
-    expect(manifestSpy.mock.calls.map(([threadID]) => threadID)).toEqual([other.publicID])
     expect(readSpy).not.toHaveBeenCalled()
+    expect(listSpy).not.toHaveBeenCalled()
+    expect(manifestSpy).not.toHaveBeenCalled()
     expect(writeSpy).not.toHaveBeenCalled()
     expect(fixture.db.prepare('SELECT * FROM history_threads ORDER BY thread_id').all()).toEqual(
       beforeRows
@@ -688,7 +689,7 @@ describe('hub-owned normal thread list with retained history', () => {
     })
     expect(fixture.fake.requests).toHaveLength(0)
   })
-  it('omits saved-only rows from the online list and returns inline signals without message reads', async () => {
+  it('includes saved-only rows in the online list and returns inline live signals without message reads', async () => {
     const fixture = createFixture({ history: true })
     const live = addSpaceThread(fixture, {
       id: 'ses_live_meta',
@@ -697,6 +698,7 @@ describe('hub-owned normal thread list with retained history', () => {
     })
     const savedOnly = addSpaceThread(fixture, {
       id: 'ses_saved_only',
+      spaceID: live.space.id,
       thread: { title: 'Old saved session' },
       messages: [user('u2', 1, 'older'), assistant('a2', 2, 'older reply')],
     })
@@ -717,14 +719,25 @@ describe('hub-owned normal thread list with retained history', () => {
     )
     expect(response.status).toBe(200)
     const body = (await response.json()) as { data: ClaraThread[] }
-    expect(body.data.map((thread) => thread.id)).toEqual([live.publicID])
-    expect(body.data[0]?.signals).toEqual({
+    expect(body.data.map((thread) => thread.id).sort()).toEqual(
+      [live.publicID, savedOnly.publicID].sort()
+    )
+    const liveRow = body.data.find((thread) => thread.id === live.publicID)
+    expect(liveRow?.saved).toBeUndefined()
+    expect(liveRow?.signals).toEqual({
       last: 'assistant',
       awaitingInput: false,
       lastError: true,
       planReply: false,
     })
-    expect(body.data.some((thread) => thread.id === savedOnly.publicID)).toBe(false)
+    const savedRow = body.data.find((thread) => thread.id === savedOnly.publicID)
+    expect(savedRow).toMatchObject({
+      id: savedOnly.publicID,
+      title: 'Old saved session',
+      saved: true,
+      history: { source: 'log', status: 'ready' },
+    })
+    expect(savedRow?.signals).toBeUndefined()
     expect(fixture.fake.requests.map((entry) => entry.path)).toContain('/threads')
     expect(
       fixture.fake.requests.some(

@@ -77,13 +77,14 @@ import { refreshScopeLocations } from '../space-service.ts'
 import {
   cursorForRecord,
   decodeMergedThreadCursor,
+  mergeScopedThreadList,
   mergeThreadPages,
   type ThreadPage,
 } from '../thread-pages.ts'
 import { emptyResponse, jsonResponse, responses, statusResponses } from '../schemas.ts'
 import { optionalBooleanQuery, optionalPositiveIntQuery } from '../query.ts'
 import { readHistoryContext, readHistoryMessagePage } from '../thread-history.ts'
-import { getSavedThread, listSavedThreads } from '../saved-threads.ts'
+import { getSavedThread, listSavedThreads, loadScopedSavedPage } from '../saved-threads.ts'
 import type { HistoryReadResult } from '../../history/service.ts'
 import type { HomedThreadRow } from '../../harness/metadata.ts'
 import type { ProjectLocationState, ProjectState } from '../../spaces/store.ts'
@@ -275,41 +276,40 @@ export function registerThreadRoutes(
       // session IDs, so translate before forwarding.
       const parent = params.parentID ? resolveThreadTarget(deps, params.parentID) : undefined
       const forwardFilters = parent ? { ...filters, parentID: parent.harnessThreadID } : filters
-      let saved: ClaraThread[] = []
-      let result: ClaraThreadsResponse | undefined
-      try {
-        if (space || project) {
-          const explicitHarnessID = !parent
-            ? undefined
-            : harnessID
-              ? harnessID
-              : params.directory
-                ? resolveHarnessForDirectory(deps, params.directory)
-                : undefined
-          if (parent && explicitHarnessID && explicitHarnessID !== parent.harnessID) {
-            throw parentHarnessMismatch(explicitHarnessID, parent)
-          }
-          result = await listScopedThreads(
-            deps,
-            forwardFilters,
-            {
-              ...(space ? { spaceID: space } : {}),
-              ...(project ? { projectID: project } : {}),
-            },
-            c.req.raw.signal,
-            harnessID
-          )
-        } else {
-          const targetHarnessID = harnessID
-            ? requireHarness(deps, harnessID)
+      let result: ClaraThreadsResponse
+      if (space || project) {
+        const explicitHarnessID = !parent
+          ? undefined
+          : harnessID
+            ? harnessID
             : params.directory
               ? resolveHarnessForDirectory(deps, params.directory)
-              : parent
-                ? requireHarness(deps, parent.harnessID)
-                : requireHarnessContext(deps, undefined)
-          if (parent && targetHarnessID !== parent.harnessID) {
-            throw parentHarnessMismatch(targetHarnessID, parent)
-          }
+              : undefined
+        if (parent && explicitHarnessID && explicitHarnessID !== parent.harnessID) {
+          throw parentHarnessMismatch(explicitHarnessID, parent)
+        }
+        result = await listScopedThreads(
+          deps,
+          forwardFilters,
+          {
+            ...(space ? { spaceID: space } : {}),
+            ...(project ? { projectID: project } : {}),
+          },
+          c.req.raw.signal,
+          harnessID
+        )
+      } else {
+        const targetHarnessID = harnessID
+          ? requireHarness(deps, harnessID)
+          : params.directory
+            ? resolveHarnessForDirectory(deps, params.directory)
+            : parent
+              ? requireHarness(deps, parent.harnessID)
+              : requireHarnessContext(deps, undefined)
+        if (parent && targetHarnessID !== parent.harnessID) {
+          throw parentHarnessMismatch(targetHarnessID, parent)
+        }
+        try {
           result = overlayThreadListFor(
             deps,
             targetHarnessID,
@@ -321,26 +321,24 @@ export function registerThreadRoutes(
               parseClaraThreads
             )
           )
+        } catch (cause) {
+          if (params.parentID || params.cursor) throw cause
+          const savedPage = listSavedThreads(deps, {
+            ...(harnessID ? { harnessID } : {}),
+            ...(params.search ? { search: params.search } : {}),
+            ...(params.archived !== undefined ? { archived: params.archived } : {}),
+            ...(params.order ? { order: params.order } : {}),
+            ...(params.limit !== undefined ? { limit: params.limit } : {}),
+          })
+          if (savedPage.data.length === 0) throw cause
+          result = { data: savedPage.data, cursor: { previous: null, next: null } }
         }
-      } catch (cause) {
-        saved = listSavedThreads(deps, {
-          ...(space ? { spaceID: space } : {}),
-          ...(project ? { projectID: project } : {}),
-          ...(harnessID ? { harnessID } : {}),
-          ...(params.search ? { search: params.search } : {}),
-          ...(params.archived !== undefined ? { archived: params.archived } : {}),
-          ...(params.cursor ? { cursor: params.cursor } : {}),
-          ...(params.parentID ? { parentID: params.parentID } : {}),
-        })
-        if (saved.length === 0) throw cause
-        result = { data: [], cursor: { previous: null, next: null } }
       }
-      const merged = saved.length > 0 ? mergeThreadListResults(result, saved, params) : result
       const data =
         params.archived === undefined
-          ? merged.data
-          : merged.data.filter((thread) => Boolean(thread.time.archived) === params.archived)
-      return c.json({ ...merged, data })
+          ? result.data
+          : result.data.filter((thread) => Boolean(thread.time.archived) === params.archived)
+      return c.json({ ...result, data })
     }
   )
 
@@ -1592,12 +1590,7 @@ type GroupLoad = {
   error?: ApiRequestError
 }
 
-/**
- * Fetch the scope's page from every harness that owns a linked record. A
- * harness that is offline or fails is reported in `harnesses` instead of
- * failing the whole list, so one unavailable machine never hides the others.
- * The request only fails when no harness returned anything.
- */
+/** Fetch every linked harness page, then always merge the SQLite saved stream. */
 async function listScopedThreads(
   deps: ApiDependencies,
   params: ThreadListParams,
@@ -1605,6 +1598,19 @@ async function listScopedThreads(
   signal: AbortSignal,
   harnessID?: string
 ): Promise<ClaraThreadsResponse> {
+  const merged = decodeMergedThreadCursor(params.cursor)
+  const priorSeenLive = merged?.seenLive ?? []
+  const savedOptions = {
+    ...(scope.spaceID ? { spaceID: scope.spaceID } : {}),
+    ...(scope.projectID ? { projectID: scope.projectID } : {}),
+    ...(harnessID ? { harnessID } : {}),
+    ...(params.search ? { search: params.search } : {}),
+    ...(params.archived !== undefined ? { archived: params.archived } : {}),
+    order: params.order ?? ('desc' as const),
+    ...(params.limit !== undefined ? { limit: params.limit } : {}),
+    ...(merged?.saved !== undefined ? { cursor: merged.saved } : {}),
+    ...(params.parentID ? { parentID: params.parentID } : {}),
+  }
   const scopeGroups = async (refresh: 'probe' | 'none') =>
     (await resolveHarnessProjectGroups(deps, scope, signal, refresh)).filter(
       (group) => !harnessID || group.harnessID === harnessID
@@ -1621,11 +1627,29 @@ async function listScopedThreads(
       groups,
       []
     )
-    if (explicit.length === 0) throw unmappedProjectError(scope.projectID ?? scope.spaceID ?? '')
-    return { data: explicit, cursor: { previous: null, next: null } }
+    const savedPage = loadScopedSavedPage(
+      deps,
+      savedOptions,
+      new Set(explicit.map((thread) => thread.id)),
+      priorSeenLive
+    )
+    if (
+      !params.cursor &&
+      scope.projectID &&
+      explicit.length === 0 &&
+      (savedPage === undefined || savedPage.data.length === 0)
+    ) {
+      throw unmappedProjectError(scope.projectID)
+    }
+    return mergeScopedThreadList({
+      pages: [],
+      explicit,
+      savedPage,
+      priorSeenLive,
+      ...(params.order ? { order: params.order } : {}),
+    })
   }
 
-  const merged = decodeMergedThreadCursor(params.cursor)
   const load = async (records: HarnessProjectGroup[]) => {
     const totalRecords = records.reduce((count, group) => count + group.projectIDs.length, 0)
     // A cursor that is not a hub envelope belongs to the harness. It can only be
@@ -1655,7 +1679,7 @@ async function listScopedThreads(
   }
 
   const { totalRecords, loads, pages } = result
-  if (pages.length === 0) {
+  if (pages.length === 0 && params.parentID) {
     const failure = loads.find((load) => load.error)?.error
     throw failure ?? new ApiRequestError(502, 'upstream_error', 'No harness returned threads')
   }
@@ -1673,21 +1697,33 @@ async function listScopedThreads(
     groups,
     pages.flatMap((page) => page.data)
   )
-  const singlePage = totalRecords === 1 ? pages[0] : undefined
-  if (singlePage) {
+  if (params.parentID) {
+    const singlePage = totalRecords === 1 ? pages[0] : undefined
+    if (singlePage) {
+      return {
+        data: mergeExplicitThreads(singlePage.data, explicitHome, params.order),
+        cursor: singlePage.cursor,
+        ...(harnesses ? { harnesses } : {}),
+      }
+    }
+    const mergedPages = mergeThreadPages(pages, params.order)
     return {
-      data: mergeExplicitThreads(singlePage.data, explicitHome, params.order),
-      cursor: singlePage.cursor,
+      ...mergedPages,
+      data: mergeExplicitThreads(mergedPages.data, explicitHome, params.order),
       ...(harnesses ? { harnesses } : {}),
     }
   }
-
-  const mergedPages = mergeThreadPages(pages, params.order)
-  return {
-    ...mergedPages,
-    data: mergeExplicitThreads(mergedPages.data, explicitHome, params.order),
+  const liveIDs = new Set(pages.flatMap((page) => page.data.map((thread) => thread.id)))
+  for (const thread of explicitHome) liveIDs.add(thread.id)
+  const savedPage = loadScopedSavedPage(deps, savedOptions, liveIDs, priorSeenLive)
+  return mergeScopedThreadList({
+    pages,
+    explicit: explicitHome,
+    savedPage,
+    priorSeenLive,
+    ...(params.order ? { order: params.order } : {}),
     ...(harnesses ? { harnesses } : {}),
-  }
+  })
 }
 
 /**
@@ -1747,7 +1783,7 @@ async function loadExplicitHomeThreads(
         ...(row.spaceID ? { spaceID: row.spaceID } : {}),
         ...(row.locationID ? { locationID: row.locationID } : {}),
       }
-      return overlayThread(deps, row.harnessID, thread, scope, hint)
+      return overlayThread(deps, row.harnessID, thread, scope, hint, { recordDisplay: false })
     })
   )
   const threads: ClaraThread[] = []
@@ -1900,7 +1936,9 @@ async function loadRecord(
     if (previous === undefined) previous = result.cursor?.previous
     next = result.cursor?.next ?? null
     for (const thread of result.data) {
-      const overlaid = overlayThread(deps, harnessID, thread, scope)
+      const overlaid = overlayThread(deps, harnessID, thread, scope, undefined, {
+        recordDisplay: false,
+      })
       // Separate copies of one repository can share a harness record.
       if (scope.projectID && overlaid.projectID && overlaid.projectID !== scope.projectID) continue
       if (!rows.has(overlaid.id)) rows.set(overlaid.id, overlaid)
@@ -2002,36 +2040,14 @@ function overlayThread(
   harnessID: string,
   thread: ClaraThread,
   scope?: { spaceID?: string; projectID?: string },
-  hint?: { spaceID?: string; projectID: string; locationID?: string }
+  hint?: { spaceID?: string; projectID: string; locationID?: string },
+  options: { recordDisplay?: boolean } = {}
 ): ClaraThread {
   const overlaid = deps.harness.overlayThread(harnessID, thread, scope, hint)
   const publicThread = deps.harness.publicThread(harnessID, overlaid)
-  // Keep the saved-history copy of display/routing metadata current alongside
-  // the hub registry, including title overrides and adapter titles.
-  deps.history?.()?.recordThreadDisplay(publicThread.id)
+  // Lists skip this write and read the registered row directly from SQLite.
+  if (options.recordDisplay !== false) deps.history?.()?.recordThreadDisplay(publicThread.id)
   return publicThread
-}
-
-function mergeThreadListResults(
-  result: ClaraThreadsResponse,
-  saved: readonly ClaraThread[],
-  params: ThreadListParams
-): ClaraThreadsResponse {
-  if (saved.length === 0) return result
-  const byID = new Map<string, ClaraThread>()
-  for (const thread of result.data) byID.set(thread.id, thread)
-  for (const thread of saved) {
-    if (!byID.has(thread.id)) byID.set(thread.id, thread)
-  }
-  const order = params.order ?? 'desc'
-  const data = [...byID.values()].sort((left, right) =>
-    order === 'asc'
-      ? left.time.updated - right.time.updated
-      : right.time.updated - left.time.updated
-  )
-  const limited =
-    params.limit !== undefined && data.length > params.limit ? data.slice(0, params.limit) : data
-  return { ...result, data: limited }
 }
 
 function isMessageHistoryFallback(cause: unknown): boolean {
@@ -2058,7 +2074,9 @@ function overlayThreadListFor(
 ): ClaraThreadsResponse {
   return {
     ...value,
-    data: value.data.map((thread) => overlayThread(deps, harnessID, thread)),
+    data: value.data.map((thread) =>
+      overlayThread(deps, harnessID, thread, undefined, undefined, { recordDisplay: false })
+    ),
   }
 }
 

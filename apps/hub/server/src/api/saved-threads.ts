@@ -4,6 +4,7 @@ import type {
   ClaraThreadMetadata,
 } from '@clara/api-contract'
 import type { HistoryThreadListing } from '../history/service.ts'
+import type { SavedThreadCursor } from '../history/store.ts'
 import type { ApiDependencies } from './context.ts'
 
 export type SavedThreadListOptions = {
@@ -12,37 +13,85 @@ export type SavedThreadListOptions = {
   harnessID?: string
   search?: string
   archived?: boolean
-  /** Cursor pages come from the adapter; saved rows only augment the first page. */
-  cursor?: string
+  order?: 'asc' | 'desc'
+  limit?: number
+  /** Keyset cursor over saved order; `null` marks the saved stream exhausted. */
+  cursor?: SavedThreadCursor | null
+  /** Parent listings stay adapter-authoritative. */
   parentID?: string
 }
 
+export type SavedThreadListPage = {
+  data: ClaraThread[]
+  nextCursor: SavedThreadCursor | null
+  /** True when the saved stream was queried (first page or cursor carried in). */
+  participated: boolean
+}
+
 /**
- * Hub-owned saved threads for the normal thread list. Only retained-history
- * data is merged here so turning history off keeps the adapter-only behavior.
+ * One saved-stream page for the normal thread list. Membership comes from the
+ * hub's SQLite index (registered threads plus history display metadata), so it
+ * stays available while capture is off and never reads transcript logs.
  */
 export function listSavedThreads(
   deps: ApiDependencies,
   options: SavedThreadListOptions = {}
-): ClaraThread[] {
+): SavedThreadListPage {
+  if (options.parentID) return { data: [], nextCursor: null, participated: false }
   const history = deps.history?.()
-  if (!history || !history.historyEnabled()) return []
-  if (options.cursor || options.parentID) return []
-  const listings = history.listCapturedThreads({
+  if (!history) return { data: [], nextCursor: null, participated: false }
+  if (options.cursor === null) return { data: [], nextCursor: null, participated: true }
+  const page = history.listIndexedThreads({
     ...(options.harnessID ? { harnessID: options.harnessID } : {}),
     ...(options.spaceID ? { spaceID: options.spaceID } : {}),
     ...(options.projectID ? { projectID: options.projectID } : {}),
     ...(options.archived !== undefined ? { archived: options.archived } : {}),
     ...(options.search?.trim() ? { search: options.search } : {}),
+    ...(options.order ? { order: options.order } : {}),
+    ...(options.limit !== undefined ? { limit: options.limit } : {}),
+    ...(options.cursor !== undefined ? { cursor: options.cursor } : {}),
   })
-  const search = options.search?.trim().toLowerCase()
-  const results: ClaraThread[] = []
-  for (const listing of listings) {
-    if (options.archived !== undefined && Boolean(listing.archivedAt) !== options.archived) continue
-    if (search && !matchesSavedThread(listing, search)) continue
-    results.push(savedThreadFromListing(listing))
+  return {
+    data: page.data.map(savedThreadFromListing),
+    nextCursor: page.nextCursor,
+    participated: page.data.length > 0 || options.cursor !== undefined,
   }
-  return results
+}
+
+/**
+ * Load one saved-stream page for a scoped list, advancing through pages that
+ * contain only rows already seen live so no empty stream is emitted.
+ */
+export function loadScopedSavedPage(
+  deps: ApiDependencies,
+  options: SavedThreadListOptions,
+  liveIDs: ReadonlySet<string>,
+  priorSeenLive: readonly string[]
+): SavedThreadListPage | undefined {
+  if (options.parentID) return undefined
+  if (options.cursor === null) return { data: [], nextCursor: null, participated: true }
+  const startedWithSavedCursor = options.cursor !== undefined
+  let cursor = options.cursor
+  const data: ClaraThread[] = []
+  let nextCursor: SavedThreadListPage['nextCursor'] = null
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const page = listSavedThreads(deps, {
+      ...options,
+      ...(cursor !== undefined ? { cursor } : {}),
+    })
+    data.push(...page.data)
+    nextCursor = page.nextCursor
+    const hasUnseen = page.data.some(
+      (thread) => !liveIDs.has(thread.id) && !priorSeenLive.includes(thread.id)
+    )
+    if (hasUnseen || page.nextCursor === null || page.data.length === 0) break
+    cursor = page.nextCursor
+  }
+  return {
+    data,
+    nextCursor,
+    participated: data.length > 0 || startedWithSavedCursor,
+  }
 }
 
 /** One saved hub thread for direct links while its adapter is offline or gone. */
@@ -88,13 +137,4 @@ function savedThreadFromListing(listing: HistoryThreadListing): ClaraThread {
     saved: true,
     history,
   }
-}
-
-function matchesSavedThread(listing: HistoryThreadListing, search: string): boolean {
-  return [
-    listing.title,
-    listing.latestMessage?.preview,
-    listing.threadID,
-    listing.harnessThreadID,
-  ].some((value) => value?.toLowerCase().includes(search))
 }

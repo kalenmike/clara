@@ -38,6 +38,8 @@ import {
   type HistoryMaintenanceStatus,
   type HistoryThreadMetadata,
   type HistoryThreadProjection,
+  type SavedThreadCursor,
+  type SavedThreadIndexOptions,
 } from './store.ts'
 
 const REQUEST_TIMEOUT_MS = 60_000
@@ -522,6 +524,17 @@ export class HistoryService {
       ...(state.gap ? { gap: state.gap } : {}),
       ...(metadata?.snapshotDigest ? { snapshotDigest: metadata.snapshotDigest } : {}),
     }
+  }
+
+  /**
+   * One keyset page of the hub's saved-thread index from SQLite metadata only.
+   * It never reads transcript logs or manifests and works while capture is off.
+   */
+  listIndexedThreads(options: SavedThreadIndexOptions = {}): {
+    data: HistoryThreadListing[]
+    nextCursor: SavedThreadCursor | null
+  } {
+    return this.store.listIndexedThreads(options)
   }
 
   /**
