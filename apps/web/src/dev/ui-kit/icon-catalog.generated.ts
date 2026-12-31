@@ -357,7 +357,7 @@ export const ICON_CATALOG: readonly IconCatalogEntry[] = [
     name: 'CaretLeftIcon',
     label: 'Caret Left',
     Icon: CaretLeftIcon,
-    sources: ['panel'],
+    sources: ['web', 'panel'],
   },
   {
     name: 'CaretRightIcon',

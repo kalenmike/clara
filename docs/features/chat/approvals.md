@@ -11,10 +11,10 @@ than fake prompts.
 
 ## User flow
 
-1. When a tool needs approval, a permission card appears above the message list
-   with **Allow once**, **Always allow**, and **Reject**. See
-   [always allow](always-allow.md) for what it remembers. The card starts expanded
-   and folds to its header with a click while the request stays pending.
+1. When a tool needs approval, a permission bar appears above the message list
+   with **Allow once**, **Always allow**, and **Reject**; see
+   [always allow](always-allow.md) for what it remembers. Waiting permissions
+   share one card with a count and side-only arrows, advancing as one clears.
 2. A collapsed **Agent's thinking** disclosure on the same card expands to the
    reasoning that led to the request. It is available whether or not internal
    output is on.
@@ -45,10 +45,12 @@ than fake prompts.
 ## Core business rules
 
 1. Permissions block tool execution until the person chooses once, always, or
-   reject; the turn waits on that choice. Each prompt starts expanded and can be
-   folded to its header while it stays pending, independently of other cards.
-   Folded content is clipped and not focusable, and fold state is held in memory
-   for the mounted card only.
+   reject; the turn waits on that choice. Pending permissions share one bar
+   with one card at a time; side-only arrows step through them, and clearing a
+   request advances to the next. A chosen action spins and all actions stay
+   disabled until the request clears; failures re-enable retry. Cards start
+   expanded and fold while pending; folded content is clipped, unfocusable,
+   and fold state lasts only while mounted.
 2. The **Agent's thinking** disclosure uses the request's tool source to show the
    reasoning that came before that tool call in the same assistant step. It falls
    back to the newest assistant step when the source is unavailable, and stays
@@ -81,8 +83,12 @@ than fake prompts.
 
 ## Edge cases
 
-- **Permission rejected** — the request disappears and the agent continues or
-  fails according to its own behavior.
+- **Permission rejected** — the request disappears, the agent continues or
+  fails by its own behavior, and the next queued permission takes its place.
+- **Multiple permissions waiting** — one card shows a count and only the
+  applicable arrows; clearing another request keeps the selected one.
+- **Permission reply in flight** — actions stay disabled with a spinner on the
+  chosen one until the server clears it; a failure allows retry.
 - **Form with no message** — an untouched form leaves Send disabled and Skip
   available; once a field is touched, Send answers the form alone.
 - **Untouched form with a message** — Send cancels the selected form first, then
@@ -98,8 +104,7 @@ than fake prompts.
   decision continues in the background; re-expanding shows the current state.
 - **Request resolves while folded** — the card disappears when the request is
   completed or withdrawn, and the next request mounts expanded.
-- **Thread switch** — every request card returns to expanded; fold state is
-  never stored across threads or reloads.
+- **Thread switch** — every request card returns to expanded; fold state is never stored across threads or reloads.
 - **Plan reply without `stop`** — a Plan run that ends on a tool call, an error,
   or a non-stop finish does not show the handoff. A failed mode switch leaves
   Start work in place; a failed handoff asks the person to send from the reply
@@ -123,27 +128,23 @@ than fake prompts.
 <details>
 <summary>Routes, data, and references</summary>
 
-- Approvals: `client.permission.request.list`, `client.permission.reply`;
+- Approvals: `client.permission.request.list` and `client.permission.reply`;
   thinking in `src/features/chat/permission-thinking.ts`
-- Forms: `client.thread.form.list`, `client.thread.form.reply`,
-  `client.thread.form.cancel`; pending forms live in the composer through
-  `src/components/chat/composer-request-list.tsx` and `form-fields.tsx`
+- Forms: `client.thread.form.list`, `.reply`, and `.cancel`; pending forms
+  live in `src/components/chat/composer-request-list.tsx` and `form-fields.tsx`
 - Form with message: `thread.prompt({ ..., resume: false })` admits the message
-  first, then the selected form is answered, and a failed reply cancels the item
-  through `thread.inbox.cancel`
+  first, then answers the form; a failed reply cancels via `thread.inbox.cancel`
 - Request cards: `src/components/chat/request-card.tsx` renders the header
-  toggle, per-card expanded state, and top-anchored reveal shared by the
-  draft-start, question, and permission cards; the permission card itself is
+  toggle and reveal; the paged bar and action states live in
   `src/components/chat/permission-panel.tsx`
 - Saved draft: `client.thread.inbox.list({ threadID })`,
   `src/components/chat/draft-start-panel.tsx`, and
   `client.thread.synthetic({ ..., delivery: 'steer' })`
 - Plan handoff: `src/features/chat/plan-ready.ts` detects it;
-  `src/features/chat/use-start-work.ts` switches to Act and sends the
-  synthetic approval or the typed first Build prompt
+  `src/features/chat/use-start-work.ts` switches to Act and sends the synthetic
+  approval or typed Build prompt
 - Q&A rows: `src/features/chat/questions.ts` derives them from the completed
-  `question` tool; `src/components/chat/system-event-row.tsx` renders them as
-  user-input rows with a **Questions** chip
+  `question` tool; `src/components/chat/system-event-row.tsx` renders the chip
 - Related: [chat](index.md), [composer](composer.md), [thread panel](../thread-panel.md)
 
 </details>
