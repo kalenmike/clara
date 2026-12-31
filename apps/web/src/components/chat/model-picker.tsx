@@ -24,6 +24,7 @@ import {
 } from '@/features/chat/composer-staging'
 import { harnessConnectionsForLocations, isHarnessReady } from '@/features/models/harness-models'
 import { resolveCatalogModel } from '@/features/models/model-resolution'
+import { isLocalDraftID } from '@/features/threads/local-drafts'
 import { threadModelState } from '@/features/models/thread-model'
 import { useModelVisibility } from '@/features/models/use-model-visibility'
 import { toast } from '@clara/ui/components/sonner'
@@ -93,7 +94,9 @@ export function ModelPicker({
     model &&
     isModelHidden(catalogModel?.providerID ?? model.providerID, catalogModel?.modelID ?? model.id)
   )
-  const needsModel = thread != null && threadModelState(model, hidden) !== 'ready'
+  const localModelDefault = isLocalDraftID(thread?.id) && model === undefined
+  const needsModel =
+    thread != null && !localModelDefault && threadModelState(model, hidden) !== 'ready'
   const harness = useMemo(
     () => threadHarness(harnessesQuery.data ?? [], harnessID),
     [harnessID, harnessesQuery.data]

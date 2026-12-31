@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { useQueryClient } from '@tanstack/react-query'
-import type { ClaraProjectLocation, ClaraSpace, ClaraThread } from '@clara/api-contract'
+import type { ClaraModelRef, ClaraProjectLocation, ClaraSpace } from '@clara/api-contract'
 import { resolveDefaultModeRequest } from '@/features/agents/default-mode'
 import { hasUnsentInput } from '@/features/chat/unsent-input'
 import type { PromptFile } from '@/features/chat/use-chat'
@@ -12,19 +11,19 @@ import {
 } from '@/features/models/visibility'
 import type { StartFallback } from '@/features/projects/new-thread-target'
 import { setStartFallback } from '@/features/projects/start-fallback-store'
-import { isLocationStartable } from '@/features/projects/project-locations'
+import { isLocationStartable, latestThreadForHarness } from '@/features/projects/project-locations'
 import {
-  canResetDraft,
-  discardEmptyDraft,
-  findOwnEmptyDrafts,
-  selectDraftScopeThreads,
-} from '@/features/threads/empty-draft'
-import { latestThreadForHarness } from '@/features/projects/project-locations'
-import { useCreateThread, useThreads, type CreateThreadInput } from '@/features/threads/use-threads'
-import { queryKeys, type ClaraClient } from '@clara/sdk'
-import { rememberOwnDraft, saveLastLocation, saveLastProject } from '@/lib/storage'
+  createLocalDraft,
+  localDraftModeFromRequest,
+  readLocalDrafts,
+  removeLocalDraft,
+  selectReusableLocalDraft,
+  updateLocalDraft,
+  type LocalDraft,
+} from '@/features/threads/local-drafts'
+import { useThreads } from '@/features/threads/use-threads'
+import { saveDraft, saveLastLocation, saveLastProject } from '@/lib/storage'
 import { spaceHomePath } from '@/lib/routes'
-import { useClaraConnection } from '@clara/sdk-react'
 
 export type ChatComposeState = {
   compose?: boolean
@@ -36,7 +35,7 @@ export type ChatComposeState = {
 
 type StartThreadOptions = {
   /** A harness and model chosen in the New thread picker. */
-  model?: CreateThreadInput['model']
+  model?: ClaraModelRef
   /** A mode chosen while creating the thread. Defaults to the saved preference. */
   mode?: 'plan' | 'act'
   modeID?: string
@@ -54,30 +53,6 @@ type StartThreadOptions = {
 /** Guard creation across New buttons on different screens for the same space. */
 const startingSpaces = new Set<string>()
 
-type DraftSettings = Pick<CreateThreadInput, 'model' | 'mode' | 'modeID'>
-
-/** Put a reused draft back to the settings a new thread would start with. */
-async function resetDraft(
-  client: ClaraClient,
-  thread: ClaraThread,
-  { model, mode, modeID }: DraftSettings
-): Promise<boolean> {
-  if (!canResetDraft(thread, { model, mode, modeID })) return false
-  try {
-    if (model) await client.thread.switchModel({ threadID: thread.id, model })
-    if (mode || modeID) {
-      await client.thread.switchMode({
-        threadID: thread.id,
-        ...(mode ? { mode } : {}),
-        ...(modeID ? { optionID: modeID } : {}),
-      })
-    }
-    return true
-  } catch {
-    return false
-  }
-}
-
 function rememberStart(
   threadID: string,
   spaceID: string,
@@ -92,7 +67,6 @@ function rememberStart(
 
 export function useStartThread({
   spaceID,
-  space,
   location,
 }: {
   spaceID: string | undefined
@@ -100,9 +74,6 @@ export function useStartThread({
   location: ClaraProjectLocation | null | undefined
 }) {
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
-  const { client } = useClaraConnection()
-  const createThread = useCreateThread()
   const threadsQuery = useThreads(spaceID ?? null, '', Boolean(spaceID && location))
   const [starting, setStarting] = useState(false)
 
@@ -113,9 +84,9 @@ export function useStartThread({
    * harness default.
    */
   const modelForHarness = useCallback(
-    (harnessID: string, emptyDrafts: readonly ClaraThread[] = []) => {
+    (harnessID: string, emptyDrafts: readonly { id: string }[] = []) => {
       // An empty draft's own model is what New resets, so it is not a source.
-      const ignored = new Set(emptyDrafts.map((thread) => thread.id))
+      const ignored = new Set(emptyDrafts.map((draft) => draft.id))
       const threads = (threadsQuery.data?.data ?? []).filter((thread) => !ignored.has(thread.id))
       const latest = latestThreadForHarness(threads, harnessID)
       return resolveInheritedModel(latest?.model, hiddenModelsFor(readHiddenModels(), harnessID))
@@ -146,68 +117,67 @@ export function useStartThread({
       try {
         // A composer handoff asks for a specific harness and carries its text,
         // so it keeps the create path instead of reusing a draft elsewhere.
-        const reuseAllowed =
-          client != null && options?.draftText === undefined && options?.draftFiles === undefined
-
-        const emptyDrafts = reuseAllowed ? await findOwnEmptyDrafts(client) : []
+        const reuseAllowed = options?.draftText === undefined && options?.draftFiles === undefined
+        const emptyDrafts = reuseAllowed
+          ? readLocalDrafts().filter((draft) => !hasUnsentInput(draft.id))
+          : []
         const model = options?.model ?? modelForHarness(target.harnessID, emptyDrafts)
+        const mode = localDraftModeFromRequest(modeRequest)
+        const harnessProjectID = target.harnessProjectIDs[0] ?? target.projectID
 
         /** Keep one empty draft: drop the others once the view has moved on. */
         const removeOtherDrafts = (keptID: string) => {
-          const others = emptyDrafts.filter((draft) => draft.id !== keptID)
-          if (!client || others.length === 0) return
-          void Promise.all(
-            others.map((draft) =>
-              discardEmptyDraft(client, draft.id, () => !hasUnsentInput(draft.id))
-            )
-          ).then((results) => {
-            if (!results.includes('deleted')) return
-            void queryClient.invalidateQueries({ queryKey: ['threads'] })
-          })
+          for (const draft of emptyDrafts) {
+            if (draft.id !== keptID) removeLocalDraft(draft.id)
+          }
         }
 
-        // A thread cannot change project or harness, so only a draft already in
-        // the target can be reopened. Any other is replaced by the new thread.
-        const reusable = selectDraftScopeThreads(
-          emptyDrafts,
-          target,
-          space?.projects.find((project) => project.id === target.projectID)?.locations
-        )[0]
-        if (
-          client &&
-          reusable &&
-          (await resetDraft(client, reusable, { model, ...modeRequest })) &&
-          !hasUnsentInput(reusable.id)
-        ) {
+        // A local draft can be reopened only in the same Project, folder, and
+        // harness; any other empty draft is replaced by the new one.
+        const reusable = selectReusableLocalDraft(emptyDrafts, {
+          projectID: target.projectID,
+          harnessID: target.harnessID,
+          directory,
+        })
+        if (reusable) {
+          updateLocalDraft(reusable.id, {
+            spaceID: targetSpaceID,
+            projectID: target.projectID,
+            locationID: target.id,
+            harnessID: target.harnessID,
+            directory,
+            harnessProjectID,
+            model,
+            mode,
+          })
           rememberStart(reusable.id, targetSpaceID, target, options?.fallback)
-          void queryClient.invalidateQueries({ queryKey: queryKeys.thread(reusable.id) })
-          void queryClient.invalidateQueries({ queryKey: ['threads'] })
           navigate(`${spaceHomePath(targetSpaceID)}/t/${reusable.id}`, {
             state: { compose: true, resetStaged: true } satisfies ChatComposeState,
           })
           removeOtherDrafts(reusable.id)
-          return reusable
+          return { ...reusable, model, mode } satisfies LocalDraft
         }
 
-        const thread = await createThread.mutateAsync({
-          directory,
-          harnessID: target.harnessID,
+        const draft = createLocalDraft({
           spaceID: targetSpaceID,
           projectID: target.projectID,
           locationID: target.id,
-          ...modeRequest,
-          model,
+          harnessID: target.harnessID,
+          directory,
+          harnessProjectID,
+          ...(model ? { model } : {}),
+          ...(mode ? { mode } : {}),
         })
-        rememberOwnDraft(thread.id)
-        rememberStart(thread.id, targetSpaceID, target, options?.fallback)
+        if (options?.draftText !== undefined) saveDraft(draft.id, options.draftText)
+        rememberStart(draft.id, targetSpaceID, target, options?.fallback)
         const state: ChatComposeState = {
           compose: true,
           ...(options?.draftText !== undefined ? { draftText: options.draftText } : {}),
           ...(options?.draftFiles !== undefined ? { draftFiles: options.draftFiles } : {}),
         }
-        navigate(`${spaceHomePath(targetSpaceID)}/t/${thread.id}`, { state })
-        removeOtherDrafts(thread.id)
-        return thread
+        navigate(`${spaceHomePath(targetSpaceID)}/t/${draft.id}`, { state })
+        removeOtherDrafts(draft.id)
+        return draft
       } catch {
         return undefined
       } finally {
@@ -215,8 +185,8 @@ export function useStartThread({
         setStarting(false)
       }
     },
-    [client, createThread, location, modelForHarness, navigate, queryClient, space, spaceID]
+    [location, modelForHarness, navigate, spaceID]
   )
 
-  return { startThread, pending: createThread.isPending || starting }
+  return { startThread, pending: starting }
 }

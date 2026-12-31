@@ -24,6 +24,7 @@ import {
   handleNavigationKeyDownCapture,
 } from '@/features/navigation/use-navigation-region'
 import { rememberChatRoute } from '@/features/spaces/active-thread'
+import { useLegacyDraftMigration } from '@/features/threads/use-legacy-draft-migration'
 import { isThreadPath } from '@/lib/routes'
 import { UpdateBanner } from '@/components/pwa/update-banner'
 import { ArchiveCheckDialog } from '@/components/threads/archive-check-dialog'
@@ -75,6 +76,7 @@ export function AppShell() {
   }, [])
 
   useLeaderCommands({ 'thread-list': requestThreadListFocus })
+  useLegacyDraftMigration()
 
   if (status === 'connecting') {
     return <ConnectionSplash label="Connecting to the hub…" />

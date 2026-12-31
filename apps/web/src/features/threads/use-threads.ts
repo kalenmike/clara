@@ -1,7 +1,6 @@
 import { useCallback } from 'react'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ClaraThread, ClaraThreadsResponse } from '@clara/api-contract'
-import { saveLastMode } from '@/features/agents/default-mode'
 import { applyPendingArchives, usePendingArchives } from '@/features/threads/pending-archive'
 import {
   isSnoozedThread,
@@ -11,6 +10,7 @@ import {
 } from '@/features/threads/thread-snooze'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
+import { isLocalDraftID } from '@/features/threads/local-drafts'
 
 /** Archived rows are older and read on demand instead of with the active list. */
 const ARCHIVED_THREADS_PAGE_SIZE = 20
@@ -95,7 +95,7 @@ export function useThread(threadID: string | null) {
     select,
     queryKey: threadID ? queryKeys.thread(threadID) : ['thread', 'none'],
     queryFn: () => client!.thread.get({ threadID: threadID! }),
-    enabled: Boolean(client && threadID),
+    enabled: Boolean(client && threadID && !isLocalDraftID(threadID)),
   })
 }
 
@@ -106,46 +106,6 @@ export function useActiveThreads() {
     queryFn: () => client!.thread.active(),
     enabled: Boolean(client),
     refetchInterval: 10_000,
-  })
-}
-
-export type CreateThreadInput = {
-  title?: string
-  agent?: string
-  mode?: 'plan' | 'act'
-  modeID?: string
-  model?: { id: string; providerID: string; variant?: string }
-  /** Routes creation to a paired harness; the hub strips it before forwarding. */
-  harnessID?: string
-  /** The Space the thread belongs to; the hub uses it to scope the overlay. */
-  spaceID?: string
-  /** The project and location the thread belongs to; a path alone is ambiguous. */
-  projectID?: string
-  locationID?: string
-}
-
-export function useCreateThread() {
-  const { client } = useClaraConnection()
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (input: CreateThreadInput & { directory: string }) =>
-      client!.thread.create({
-        title: input.title || undefined,
-        agent: input.agent,
-        mode: input.mode,
-        modeID: input.modeID,
-        model: input.model,
-        harnessID: input.harnessID,
-        spaceID: input.spaceID,
-        projectID: input.projectID,
-        locationID: input.locationID,
-        location: { directory: input.directory },
-      }),
-    onSuccess: (thread: ClaraThread) => {
-      if (thread.mode) saveLastMode(thread.harnessID, thread.mode)
-      void queryClient.invalidateQueries({ queryKey: ['threads'] })
-      queryClient.setQueryData(queryKeys.thread(thread.id), thread)
-    },
   })
 }
 

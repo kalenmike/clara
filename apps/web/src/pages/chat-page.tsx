@@ -52,7 +52,7 @@ import { SidePanel } from '@/components/layout/side-panel'
 import { useReportDockedSidePanel } from '@/components/layout/side-panel-width'
 import { resolveDefaultModeRequest } from '@/features/agents/default-mode'
 import { useModels } from '@/features/catalog/use-catalog'
-import { ComposerProvider, useComposer } from '@/features/chat/composer-provider'
+import { useComposer } from '@/features/chat/composer-provider'
 import { inboxDraftToMessage, mergeThreadMessages } from '@/features/chat/thread-messages'
 import { filterStarred, STARRED_VERBOSITY } from '@/features/chat/starred-timeline'
 import { buildTimeline, type TimelineItem } from '@/features/chat/timeline'
@@ -91,7 +91,6 @@ import { useHistoryThreadLookup } from '@/features/history/use-history-threads'
 import { resolveSpaceLocationTarget } from '@/features/projects/project-locations'
 import { forgetActiveThread } from '@/features/spaces/active-thread'
 import { useHarnesses, useSpace } from '@/features/spaces/use-spaces'
-import { discardEmptyDraft } from '@/features/threads/empty-draft'
 import { planMessageFork } from '@/features/threads/fork'
 import { isArchivedThread } from '@/features/threads/thread-archive'
 import { isSnoozedThread } from '@/features/threads/thread-snooze'
@@ -138,14 +137,6 @@ function messagesOf(items: readonly TimelineItem[]): ClaraThreadMessage[] {
 const THREAD_FIND_YIELD_SELECTOR = `${FIND_YIELD_SELECTOR}, .cm-editor`
 
 export function ChatPage() {
-  return (
-    <ComposerProvider>
-      <ChatPageContent />
-    </ComposerProvider>
-  )
-}
-
-function ChatPageContent() {
   const { spaceId, threadId } = useParams<{ spaceId: string; threadId: string }>()
   const navigate = useNavigate()
   const navigateAfterDelete = useDeleteThreadNavigation()
@@ -761,10 +752,12 @@ function ChatPageContent() {
       // the next task after the replacement thread becomes current.
       window.setTimeout(() => closeTab(source.id), 0)
       if (!client) return
-      const discarded = await discardEmptyDraft(client, source.id, () => true)
-      if (discarded === 'deleted') {
-        void queryClient.invalidateQueries({ queryKey: ['threads'] })
+      try {
+        await client.thread.remove({ threadID: source.id })
+      } catch {
+        // The replacement local draft still holds the person's text.
       }
+      void queryClient.invalidateQueries({ queryKey: ['threads'] })
     },
     [client, closeTab, draftFor, queryClient, setDraft, stagedFor, startThread]
   )

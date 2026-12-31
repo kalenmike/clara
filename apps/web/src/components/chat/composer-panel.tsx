@@ -10,6 +10,7 @@ import { settleStart } from '@/features/projects/settle-start'
 import { useComposerTarget } from '@/features/chat/use-composer-target'
 import type { StagedMode } from '@/features/chat/composer-staging'
 import { nextMode, threadModeOf } from '@/features/chat/thread-mode'
+import { useLocalDraftMaterializer } from '@/features/threads/use-local-draft-materializer'
 import { useComposerHeight } from '@/hooks/use-composer-height'
 import { useElementHeight } from '@/hooks/use-element-height'
 import { designPxToRem } from '@/lib/ui-scale'
@@ -90,6 +91,7 @@ function ConnectedComposer({
   const previousShape = useRef(mode)
   const { thread, directory, busy, ready, empty, menuMode, planReady, disabled } =
     useComposerTarget(threadID)
+  const prepareLocalDraft = useLocalDraftMaterializer()
   const targetHarnessID = thread?.harnessID ?? harnessID
   const staged = stagedFor(threadID)
   const title = composerThreadTitle(thread?.title)
@@ -292,6 +294,7 @@ function ConnectedComposer({
           onStageMode={handleStageMode}
           onStageModel={handleStageModel}
           onSwitchDraftLocation={handleSwitchDraftLocation}
+          onPrepareLocalDraft={prepareLocalDraft}
         />
       </div>
     </section>

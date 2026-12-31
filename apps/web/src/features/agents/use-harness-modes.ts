@@ -10,6 +10,7 @@ import { COMMON_MODES } from '@/features/agents/pending-mode'
 import { useThreadModes } from '@/features/chat/use-chat'
 import { harnessLacks, harnessSupports } from '@/features/harness/capabilities'
 import { latestThreadForHarness } from '@/features/projects/project-locations'
+import { isLocalDraftID } from '@/features/threads/local-drafts'
 import { useThreads } from '@/features/threads/use-threads'
 
 /**
@@ -39,11 +40,15 @@ export function useHarnessModes(
   const agentsQuery = useAgents(harnessID, agentsSupported)
   const modesQuery = useThreadModes(source?.id ?? '', modesSupported)
 
+  const localSource = source !== undefined && isLocalDraftID(source.id)
   const searching = away && threadsQuery.isPending
-  const waiting = modesSupported && (searching || (source !== undefined && modesQuery.isPending))
+  const waiting =
+    modesSupported && (searching || (source !== undefined && !localSource && modesQuery.isPending))
   const reported: readonly ClaraThreadModeOption[] = modesQuery.data?.options ?? []
   const modes =
-    modesSupported && away && !waiting && reported.length === 0 ? COMMON_MODES : reported
+    modesSupported && (away || localSource) && !waiting && reported.length === 0
+      ? COMMON_MODES
+      : reported
   const primary = agentsSupported && modes.length === 0 ? primaryAgents(agentsQuery.data) : []
 
   const status: AgentPickerStatus =

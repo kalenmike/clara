@@ -30,6 +30,7 @@ import { ThreadParentLink } from '@/components/chat/thread-parent-link'
 import { ThreadRunControl } from '@/components/chat/thread-run-control'
 import { YoloBadge } from '@/components/chat/yolo-badge'
 import { useChatToolsSlot } from '@/features/chat/composer-header-slot'
+import { isLocalDraftID } from '@/features/threads/local-drafts'
 import { useRenameThread } from '@/features/threads/use-threads'
 import { VERBOSITY_OPTIONS, type Verbosity, type VerbosityLevel } from '@/features/chat/verbosity'
 import { useMediaQuery } from '@/hooks/use-media-query'
@@ -78,6 +79,7 @@ export function ChatHeader({
   const findRef = useRef<HTMLButtonElement>(null)
   const rename = useRenameThread(thread?.id ?? '')
   const isDesktop = useMediaQuery('(min-width: 768px)')
+  const localDraft = isLocalDraftID(thread?.id)
   const headerSlot = useAppHeaderSlot()
   const sidePanel = useSidePanelWidthState()
   const chatToolsSlot = useChatToolsSlot()
@@ -186,7 +188,7 @@ export function ChatHeader({
   )
 
   const panelActionsNode =
-    isDesktop && sidePanel?.docked ? (headerSlot?.panelActionsNode ?? null) : null
+    !localDraft && isDesktop && sidePanel?.docked ? (headerSlot?.panelActionsNode ?? null) : null
 
   if (!headerSlot?.node) return null
 
@@ -201,22 +203,28 @@ export function ChatHeader({
           <div className="flex-1 basis-0 max-md:hidden" />
           <div className={cn(THREAD_COLUMN, 'flex min-w-0 items-center gap-1.5 md:px-4')}>
             <div className="flex min-w-0 flex-1 items-center gap-1">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setTitle(thread?.title ?? '')
-                  setRenameOpen(true)
-                }}
-                className="flex h-auto min-w-0 items-center justify-start gap-1 rounded-control p-0 text-left hover:bg-none! hover:text-foreground"
-              >
+              {localDraft ? (
                 <Text as="span" variant="body" weight="medium" className="truncate">
                   {thread?.title || `Untitled thread`}
                 </Text>
-                <PencilIcon className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:opacity-100 md:opacity-0" />
-              </Button>
-              {thread && (
+              ) : (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setTitle(thread?.title ?? '')
+                    setRenameOpen(true)
+                  }}
+                  className="flex h-auto min-w-0 items-center justify-start gap-1 rounded-control p-0 text-left hover:bg-none! hover:text-foreground"
+                >
+                  <Text as="span" variant="body" weight="medium" className="truncate">
+                    {thread?.title || `Untitled thread`}
+                  </Text>
+                  <PencilIcon className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:opacity-100 md:opacity-0" />
+                </Button>
+              )}
+              {thread && !localDraft && (
                 <ThreadRunControl
                   key={thread.id}
                   thread={thread}
@@ -229,7 +237,9 @@ export function ChatHeader({
             </div>
           </div>
           <div className="flex flex-1 basis-0 justify-end max-md:hidden">
-            {isDesktop && panelActionsNode == null && <div className="pr-4">{panelToggle}</div>}
+            {!localDraft && isDesktop && panelActionsNode == null && (
+              <div className="pr-4">{panelToggle}</div>
+            )}
           </div>
 
           {!isDesktop &&
@@ -237,7 +247,7 @@ export function ChatHeader({
             createPortal(
               <>
                 {findButton}
-                {panelToggle}
+                {!localDraft && panelToggle}
               </>,
               headerSlot.actionsNode
             )}
