@@ -1,17 +1,72 @@
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { MemoryRouter } from 'react-router'
-import { describe, expect, it, vi } from 'vitest'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ClaraSpace, ClaraThread } from '@clara/api-contract'
 import { Sidebar, SidebarContent } from '@/components/layout/sidebar'
+import type { ThreadProjectGroup } from '@/features/threads/thread-project-groups'
+
+const sidebarState = vi.hoisted(() => ({
+  spaces: [] as ClaraSpace[],
+  threads: [] as ClaraThread[],
+  archivedThreads: [] as ClaraThread[],
+  projectFilter: null as string[] | null,
+  groupByProject: false,
+  threadListCalls: [] as Array<{ spaceID: string | null; search: string; enabled: boolean }>,
+  archivedListCalls: [] as Array<{ spaceID: string | null; search: string; enabled: boolean }>,
+}))
+
+function makeSpace(): ClaraSpace {
+  return {
+    id: 'space-1',
+    time: { created: 0, updated: 0, active: 0 },
+    projects: [
+      {
+        id: 'project-1',
+        spaceID: 'space-1',
+        canonical: '/work/one',
+        time: { created: 0, updated: 0 },
+        locations: [],
+      },
+    ],
+  }
+}
+
+function makeSavedThread(input: { id: string; projectID?: string; spaceID?: string }): ClaraThread {
+  return {
+    id: input.id,
+    title: 'Recovered thread',
+    ...(input.spaceID ? { spaceID: input.spaceID } : {}),
+    ...(input.projectID ? { projectID: input.projectID } : {}),
+    saved: true,
+    history: { source: 'log', status: 'ready' },
+    harnessProjectID: 'harness-project-1',
+    cost: 0,
+    tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
+    time: { created: 0, updated: 0 },
+    location: { directory: '/work/one' },
+  }
+}
+
+beforeEach(() => {
+  sidebarState.spaces = []
+  sidebarState.threads = []
+  sidebarState.archivedThreads = []
+  sidebarState.projectFilter = null
+  sidebarState.groupByProject = false
+  sidebarState.threadListCalls = []
+  sidebarState.archivedListCalls = []
+})
 
 vi.mock('@clara/sdk-react', () => ({
   useClaraConnection: () => ({ relayStatus: 'offline' }),
 }))
 
 vi.mock('@/lib/storage', () => ({
+  ACTIVE_SPACE_LIMIT: 5,
   SIDEBAR_WIDTH_MAX: 480,
   SIDEBAR_WIDTH_MIN: 208,
-  readGroupThreadsByProject: () => false,
+  readGroupThreadsByProject: () => sidebarState.groupByProject,
   readLastSpace: () => null,
   readSidebarSections: () => ({
     spaces: false,
@@ -72,11 +127,23 @@ vi.mock('@/components/layout/sidebar-empty-state', () => ({
 }))
 
 vi.mock('@/components/layout/sidebar-project-group', () => ({
-  SidebarProjectGroup: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  SidebarProjectGroup: ({
+    group,
+    children,
+  }: {
+    group: ThreadProjectGroup
+    children: ReactNode
+  }) => <div data-group-key={group.key}>{children}</div>,
 }))
 
 vi.mock('@/components/layout/sidebar-thread-row', () => ({
-  SidebarThreadRow: () => <div data-stub="thread-row" />,
+  SidebarThreadRow: ({ thread }: { thread: ClaraThread }) => (
+    <div
+      data-stub="thread-row"
+      data-thread-id={thread.id}
+      data-saved={thread.saved ? 'true' : undefined}
+    />
+  ),
 }))
 
 vi.mock('@/components/layout/sidebar-thread-search', () => ({
@@ -139,7 +206,7 @@ vi.mock('@/features/spaces/use-active-spaces', () => ({
 }))
 
 vi.mock('@/features/spaces/use-project-filter', () => ({
-  useProjectFilter: () => ({ filter: null, setFilter: vi.fn() }),
+  useProjectFilter: () => ({ filter: sidebarState.projectFilter, setFilter: vi.fn() }),
 }))
 
 vi.mock('@/features/spaces/use-space-shortcuts', () => ({
@@ -147,10 +214,16 @@ vi.mock('@/features/spaces/use-space-shortcuts', () => ({
 }))
 
 vi.mock('@/features/spaces/use-spaces', () => ({
-  findSpace: () => undefined,
+  findSpace: (spaces: readonly ClaraSpace[] | undefined, spaceID: string | null | undefined) =>
+    spaces?.find((space) => space.id === spaceID) ?? null,
   useArchivedSpaces: () => ({ data: [], isLoading: false, isSuccess: true }),
   useHarnesses: () => ({ data: [] }),
-  useSpaces: () => ({ data: [], isLoading: false, isSuccess: true, refetch: vi.fn() }),
+  useSpaces: () => ({
+    data: sidebarState.spaces,
+    isLoading: false,
+    isSuccess: true,
+    refetch: vi.fn(),
+  }),
 }))
 
 vi.mock('@/features/threads/use-waiting-threads', () => ({
@@ -159,25 +232,39 @@ vi.mock('@/features/threads/use-waiting-threads', () => ({
 
 vi.mock('@/features/threads/use-threads', () => ({
   useActiveThreads: () => ({ data: {} }),
-  useArchivedThreads: () => ({
-    data: { pages: [] },
-    isLoading: false,
-    isSuccess: true,
-    isPlaceholderData: false,
-    isError: false,
-    hasNextPage: false,
-    isFetchingNextPage: false,
-    fetchNextPage: vi.fn(),
-    refetch: vi.fn(),
-  }),
-  useThreads: () => ({
-    data: { data: [] },
-    isLoading: false,
-    isSuccess: true,
-    isPlaceholderData: false,
-    isError: false,
-    refetch: vi.fn(),
-  }),
+  useArchivedThreads: (spaceID: string | null, search: string, enabled?: boolean) => {
+    sidebarState.archivedListCalls.push({
+      spaceID,
+      search,
+      enabled: enabled ?? true,
+    })
+    return {
+      data: { pages: [{ data: sidebarState.archivedThreads }] },
+      isLoading: false,
+      isSuccess: true,
+      isPlaceholderData: false,
+      isError: false,
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      fetchNextPage: vi.fn(),
+      refetch: vi.fn(),
+    }
+  },
+  useThreads: (spaceID: string | null, search: string, enabled?: boolean) => {
+    sidebarState.threadListCalls.push({
+      spaceID,
+      search,
+      enabled: enabled ?? true,
+    })
+    return {
+      data: { data: sidebarState.threads },
+      isLoading: false,
+      isSuccess: true,
+      isPlaceholderData: false,
+      isError: false,
+      refetch: vi.fn(),
+    }
+  },
 }))
 
 vi.mock('@/features/threads/use-archive-threads', () => ({
@@ -202,7 +289,7 @@ vi.mock('@/features/threads/use-new-thread', () => ({
 }))
 
 vi.mock('@/features/threads/use-thread-mailbox', () => ({
-  useThreadMailboxSignals: () => ({ signals: {}, pendingIDs: new Set() }),
+  useThreadMailboxSignals: () => ({ signals: new Map(), pendingIDs: new Set() }),
 }))
 
 vi.mock('@/features/threads/thread-action', () => ({
@@ -222,6 +309,16 @@ vi.mock('@/hooks/use-local-day-start', () => ({
 vi.mock('@/hooks/use-media-query', () => ({
   useMediaQuery: () => false,
 }))
+
+function renderSpaceSidebar(path = '/s/space-1') {
+  return renderToStaticMarkup(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/s/:spaceId" element={<SidebarContent />} />
+      </Routes>
+    </MemoryRouter>
+  )
+}
 
 describe('sidebar navigation region', () => {
   it('makes both sidebar surfaces a non-tabbable navigation region', () => {
@@ -266,5 +363,72 @@ describe('sidebar navigation region', () => {
     expect(aside).toContain('inert=""')
     expect(aside).not.toContain('md:flex')
     paneState.open = true
+  })
+})
+
+describe('sidebar saved threads', () => {
+  it('requests thread lists for a space with no locations', () => {
+    sidebarState.spaces = [makeSpace()]
+
+    renderSpaceSidebar()
+
+    expect(sidebarState.threadListCalls.length).toBeGreaterThan(0)
+    expect(
+      sidebarState.threadListCalls.every((call) => call.spaceID === 'space-1' && call.enabled)
+    ).toBe(true)
+    expect(sidebarState.archivedListCalls.length).toBeGreaterThan(0)
+    expect(
+      sidebarState.archivedListCalls.every((call) => call.spaceID === 'space-1' && call.enabled)
+    ).toBe(true)
+  })
+
+  it('renders a saved row without a current location', () => {
+    sidebarState.spaces = [makeSpace()]
+    sidebarState.threads = [
+      makeSavedThread({ id: 'saved-1', spaceID: 'space-1', projectID: 'project-1' }),
+    ]
+
+    const html = renderSpaceSidebar()
+
+    expect(html).toContain('data-thread-id="saved-1"')
+    expect(html).toContain('data-saved="true"')
+  })
+
+  it('keeps a filtered saved row by its stored project without a current location', () => {
+    sidebarState.spaces = [makeSpace()]
+    sidebarState.projectFilter = ['project-1']
+    sidebarState.threads = [
+      makeSavedThread({ id: 'saved-1', spaceID: 'space-1', projectID: 'project-1' }),
+      makeSavedThread({ id: 'saved-2', spaceID: 'space-1', projectID: 'project-2' }),
+    ]
+
+    const html = renderSpaceSidebar()
+
+    expect(html).toContain('data-thread-id="saved-1"')
+    expect(html).not.toContain('data-thread-id="saved-2"')
+  })
+
+  it('groups a saved row under its stored project without a current location', () => {
+    sidebarState.spaces = [makeSpace()]
+    sidebarState.groupByProject = true
+    sidebarState.threads = [
+      makeSavedThread({ id: 'saved-1', spaceID: 'space-1', projectID: 'project-1' }),
+    ]
+
+    const html = renderSpaceSidebar()
+
+    expect(html).toContain('data-group-key="project-1"')
+    expect(html).toContain('data-thread-id="saved-1"')
+  })
+
+  it('keeps a saved row without a resolvable project visible', () => {
+    sidebarState.spaces = [makeSpace()]
+    sidebarState.groupByProject = true
+    sidebarState.threads = [makeSavedThread({ id: 'saved-orphan', spaceID: 'space-1' })]
+
+    const html = renderSpaceSidebar()
+
+    expect(html).toContain('data-group-key="other"')
+    expect(html).toContain('data-thread-id="saved-orphan"')
   })
 })
