@@ -72,24 +72,29 @@ minimizing the window, locking the screen, or closing the tab releases the phone
 
 When a plan limit is reached and reports a reset time, open the limit's details
 in the right panel's **Usage** accordion and choose **Notify me when it resets**.
-If push notifications are not on yet, Clara enables them first; allow
-notifications in the browser if asked. If the browser blocks notifications,
-allow them for Clara in the site settings and try again.
+The hub keeps the reminder, so you do not need to enable browser notifications
+on the device where you set it; Clara uses the notification settings and push
+subscriptions you already have.
 
 One reminder is kept for that limit across every Clara session connected to the
 same harness. While it is set, the limit's details show **Reminder pending**
 with **Cancel** instead of the button. The hub checks the limit when it resets
-and sends one notification once the limit is usable again, named after the
-limit and saying it is available again. It keeps checking while the adapter is
-offline or the limit is still reached, and drops the reminder if the plan or
-limit no longer exists. If no device has push notifications on, the hub waits
-up to 24 hours after the reset time for a device to turn push on, then drops the
-reminder.
+and notifies you once the limit is usable again, named after the limit and
+saying it is available again. It keeps checking while the adapter is offline or
+the limit is still reached, and drops the reminder if the plan or limit no
+longer exists.
+
+When the limit resets, subscribed phones and browsers receive a push. A
+connected Clara Desktop, or a browser with desktop notifications on but no push
+subscription, shows a system notification instead, always respecting your
+notification switches. While a desktop is visible and able to alert, mobile
+pushes are held so the desktop tells you once. If no device has push
+notifications on and no desktop client is connected, the hub waits up to 24
+hours after the reset time for one to come back, then drops the reminder.
 
 The reminder notification opens Clara instead of a thread. Supporting browsers
-replace an earlier copy of the same reminder instead of showing duplicates. Use
-a browser or installed PWA with push notifications on; Clara Desktop does not
-include Web Push.
+replace an earlier copy of the same reminder instead of showing duplicates, and
+a browser with push on does not also show the desktop copy.
 
 ## Alerts from orchestration
 

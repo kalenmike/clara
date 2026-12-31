@@ -1,7 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import type { ClaraPlanUsage, ClaraPlanUsageWindow, ClaraThread } from '@clara/api-contract'
 import { findUsageReminder } from '@/features/usage/usage-reminders'
-import { useUsageReminderPush } from '@/features/usage/use-usage-reminder-push'
 import {
   useUsageReminders,
   type CreateUsageReminderInput,
@@ -23,7 +22,6 @@ export function useUsageReminderAction(
   )
   const reminder = findUsageReminder(reminders, target)
   const setReminder = useCallback(() => create(target), [create, target])
-  const push = useUsageReminderPush(setReminder)
   const cancelReminder = useCallback(() => {
     if (reminder) cancel(reminder.id)
   }, [cancel, reminder])
@@ -33,9 +31,7 @@ export function useUsageReminderAction(
     loading,
     creating,
     cancelling,
-    enabling: push.busy,
-    message: push.message,
-    notify: push.request,
+    notify: setReminder,
     cancel: cancelReminder,
   }
 }

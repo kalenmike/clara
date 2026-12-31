@@ -5,7 +5,7 @@ import type {
 } from '@clara/api-contract'
 import { z } from 'zod'
 import type { PushService } from '../push/service.ts'
-import { buildLimitResetPayload } from '../push/payload.ts'
+import { buildLimitResetPayload, type LimitResetPushNotificationPayload } from '../push/payload.ts'
 import type { ScheduledJobScheduler } from '../jobs/scheduler.ts'
 import type { ScheduledJobStore } from '../jobs/store.ts'
 import type { ClaraDatabase } from '../store/database.ts'
@@ -51,6 +51,8 @@ type UsageReminderServiceOptions = {
   readUsage: ReadPlanUsage
   adapterLabel: (harnessID: string) => string
   adapterPresent?: (harnessID: string) => boolean
+  isDeskActive?: () => boolean
+  notifyLive?: (payload: LimitResetPushNotificationPayload) => number
   now?: () => number
   log?: (message: string, detail?: unknown) => void
 }
@@ -68,6 +70,8 @@ export class UsageReminderService {
   private readonly readUsage: ReadPlanUsage
   private readonly adapterLabel: (harnessID: string) => string
   private readonly adapterPresent?: (harnessID: string) => boolean
+  private readonly isDeskActive?: () => boolean
+  private readonly notifyLive?: (payload: LimitResetPushNotificationPayload) => number
   private readonly now: () => number
   private readonly log?: (message: string, detail?: unknown) => void
 
@@ -79,6 +83,8 @@ export class UsageReminderService {
     this.readUsage = options.readUsage
     this.adapterLabel = options.adapterLabel
     this.adapterPresent = options.adapterPresent
+    this.isDeskActive = options.isDeskActive
+    this.notifyLive = options.notifyLive
     this.now = options.now ?? Date.now
     this.log = options.log
     this.scheduler.register(
@@ -242,7 +248,18 @@ export class UsageReminderService {
       return { type: 'defer', at: reportedReset }
     }
 
-    if (this.push.count === 0) {
+    // A cancellation can land while the adapter read is in flight.
+    if (this.store.get(reminder.id)?.status !== 'pending') return { type: 'done' }
+
+    const payload = buildLimitResetPayload({
+      reminderID: reminder.id,
+      windowLabel: window.label,
+      plan: reminder.plan,
+      adapterLabel: this.adapterLabel(reminder.harnessID),
+    })
+    const hasPush = this.push.count > 0
+    const liveTargets = this.notifyLive?.(payload) ?? 0
+    if (!hasPush && liveTargets === 0) {
       if (checkedAt - reminder.resetsAt > NO_SUBSCRIPTION_GRACE_MS) {
         this.store.expire(reminder.id, 'No device had push notifications enabled', checkedAt)
         return { type: 'done' }
@@ -250,17 +267,9 @@ export class UsageReminderService {
       return { type: 'defer', at: checkedAt + NO_SUBSCRIPTION_CHECK_MS }
     }
 
-    // A cancellation can land while the adapter read is in flight.
-    if (this.store.get(reminder.id)?.status !== 'pending') return { type: 'done' }
-
-    await this.push.notify(
-      buildLimitResetPayload({
-        reminderID: reminder.id,
-        windowLabel: window.label,
-        plan: reminder.plan,
-        adapterLabel: this.adapterLabel(reminder.harnessID),
-      })
-    )
+    if (hasPush) {
+      await this.push.notify(payload, { skipMobile: this.isDeskActive?.() === true })
+    }
     this.store.markSent(reminder.id, this.now())
     this.log?.(`limit reminder sent for ${reminder.harnessID} · ${reminder.plan}`)
     return { type: 'done' }

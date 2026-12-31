@@ -33,6 +33,7 @@ function fakeHandle(status: RelayTransportStatus = { state: 'idle', error: null,
     control: {
       send: vi.fn(),
       subscribePush: () => () => {},
+      subscribeNotification: () => () => {},
       requestSync: vi.fn(),
       fetch: vi.fn() as unknown as typeof globalThis.fetch,
     },

@@ -172,6 +172,7 @@ export type RelayTransportStatus = {
 }
 
 export type PushStatusState = Extract<ClaraState, { type: 'push.status' }>
+export type NotificationAlertState = Extract<ClaraState, { type: 'notification.alert' }>
 
 export type SyncRequestAction = SyncCheckAction | SyncPullAction | SyncPushAction
 
@@ -195,6 +196,7 @@ export type RelayTransport = {
   connect: () => Promise<void>
   subscribe: (listener: (status: RelayTransportStatus) => void) => () => void
   subscribePush: (listener: (state: PushStatusState) => void) => () => void
+  subscribeNotification: (listener: (state: NotificationAlertState) => void) => () => void
   addChannel: (channel: RelayChannel) => () => void
   requestSync: (action: SyncRequestAction) => Promise<SyncResponse>
   sendAction: (action: ClaraAction) => Promise<void>
@@ -256,6 +258,7 @@ class RelayFetchTransport implements RelayTransport {
   private readonly syncPending = new Map<string, PendingSync>()
   private readonly listeners = new Set<(status: RelayTransportStatus) => void>()
   private readonly pushListeners = new Set<(state: PushStatusState) => void>()
+  private readonly notificationListeners = new Set<(state: NotificationAlertState) => void>()
   private readonly channels = new Set<RelayChannel>()
   private readonly queue: QueuedRequest[] = []
   private inFlight = 0
@@ -348,6 +351,13 @@ class RelayFetchTransport implements RelayTransport {
     this.pushListeners.add(listener)
     return () => {
       this.pushListeners.delete(listener)
+    }
+  }
+
+  subscribeNotification(listener: (state: NotificationAlertState) => void): () => void {
+    this.notificationListeners.add(listener)
+    return () => {
+      this.notificationListeners.delete(listener)
     }
   }
 
@@ -859,6 +869,11 @@ class RelayFetchTransport implements RelayTransport {
       return
     }
 
+    if (payload.type === 'notification.alert') {
+      this.emitNotification(payload)
+      return
+    }
+
     if (isState(payload)) this.handleState(payload)
   }
 
@@ -907,7 +922,9 @@ class RelayFetchTransport implements RelayTransport {
     this.deadCount = 0
   }
 
-  private handleState(state: Exclude<ClaraState, { type: 'push.status' }>): void {
+  private handleState(
+    state: Exclude<ClaraState, { type: 'push.status' | 'notification.alert' }>
+  ): void {
     if (state.type === 'device.enrolled') return
     if (state.type === 'agent.status') {
       if (state.agent) {
@@ -1339,6 +1356,16 @@ class RelayFetchTransport implements RelayTransport {
       }
     }
   }
+
+  private emitNotification(state: NotificationAlertState): void {
+    for (const listener of this.notificationListeners) {
+      try {
+        listener(state)
+      } catch {
+        // listeners must not break the transport
+      }
+    }
+  }
 }
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS'
@@ -1368,7 +1395,7 @@ function isCredentialDeadCode(code: DeviceErrorCode): code is CredentialDeadCode
 
 function isState(
   payload: ClaraAction | ClaraState
-): payload is Exclude<ClaraState, { type: 'push.status' }> {
+): payload is Exclude<ClaraState, { type: 'push.status' | 'notification.alert' }> {
   return (
     payload.type === 'http.response' ||
     payload.type === 'http.chunk' ||

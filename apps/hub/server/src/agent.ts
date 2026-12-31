@@ -1401,6 +1401,20 @@ export class Agent {
     for (const session of this.sessions.values()) this.enqueue(session, payload)
   }
 
+  /**
+   * Send one state only to authenticated device/client sessions and return the
+   * number of sessions targeted. Adapter and enrollment sessions are excluded.
+   */
+  broadcastClientState(payload: ClaraState): number {
+    let targeted = 0
+    for (const session of this.sessions.values()) {
+      if (session.kind !== 'device') continue
+      this.enqueue(session, payload)
+      targeted += 1
+    }
+    return targeted
+  }
+
   private startEngineRequest(session: Session, action: EngineRequestAction): void {
     if (typeof action.id !== 'string' || action.id.length === 0 || action.id.length > 128) return
     if (session.engineRequests.has(action.id)) return
