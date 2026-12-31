@@ -77,6 +77,7 @@ import { refreshScopeLocations } from '../space-service.ts'
 import {
   cursorForRecord,
   decodeMergedThreadCursor,
+  liveThreadIDSet,
   mergeScopedThreadList,
   mergeThreadPages,
   type ThreadPage,
@@ -1599,7 +1600,6 @@ async function listScopedThreads(
   harnessID?: string
 ): Promise<ClaraThreadsResponse> {
   const merged = decodeMergedThreadCursor(params.cursor)
-  const priorSeenLive = merged?.seenLive ?? []
   const savedOptions = {
     ...(scope.spaceID ? { spaceID: scope.spaceID } : {}),
     ...(scope.projectID ? { projectID: scope.projectID } : {}),
@@ -1631,7 +1631,7 @@ async function listScopedThreads(
       deps,
       savedOptions,
       new Set(explicit.map((thread) => thread.id)),
-      priorSeenLive
+      merged?.seenLive ?? []
     )
     if (
       !params.cursor &&
@@ -1645,7 +1645,7 @@ async function listScopedThreads(
       pages: [],
       explicit,
       savedPage,
-      priorSeenLive,
+      priorSeenLive: merged?.seenLive ?? [],
       ...(params.order ? { order: params.order } : {}),
     })
   }
@@ -1687,7 +1687,6 @@ async function listScopedThreads(
     groups.length > 1 || loads.some((load) => load.error)
       ? loads.map((load) => harnessStatus(deps, load))
       : undefined
-
   const explicitHome = await loadExplicitHomeThreads(
     deps,
     params,
@@ -1713,14 +1712,13 @@ async function listScopedThreads(
       ...(harnesses ? { harnesses } : {}),
     }
   }
-  const liveIDs = new Set(pages.flatMap((page) => page.data.map((thread) => thread.id)))
-  for (const thread of explicitHome) liveIDs.add(thread.id)
-  const savedPage = loadScopedSavedPage(deps, savedOptions, liveIDs, priorSeenLive)
+  const liveIDs = liveThreadIDSet(pages, explicitHome)
+  const savedPage = loadScopedSavedPage(deps, savedOptions, liveIDs, merged?.seenLive ?? [])
   return mergeScopedThreadList({
     pages,
     explicit: explicitHome,
     savedPage,
-    priorSeenLive,
+    priorSeenLive: merged?.seenLive ?? [],
     ...(params.order ? { order: params.order } : {}),
     ...(harnesses ? { harnesses } : {}),
   })

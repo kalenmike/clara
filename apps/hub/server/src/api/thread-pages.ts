@@ -144,6 +144,19 @@ export type ScopedSavedPage = {
   participated: boolean
 }
 
+/** Public IDs already supplied by live pages and explicitly homed rows. */
+export function liveThreadIDSet(
+  pages: readonly ThreadPage[],
+  explicit: readonly ClaraThread[]
+): Set<string> {
+  const ids = new Set<string>()
+  for (const page of pages) {
+    for (const thread of page.data) ids.add(thread.id)
+  }
+  for (const thread of explicit) ids.add(thread.id)
+  return ids
+}
+
 /**
  * Merge live adapter rows with one saved-stream page. Live rows win by public
  * thread ID, saved-only rows keep their saved flags, and each stream advances
