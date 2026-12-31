@@ -150,8 +150,10 @@ export function buildSettingsIndex(context: SettingsSearchContext): SettingsSear
       id: 'close-warning',
       section: 'preferences',
       title: 'Closing with running threads',
-      description: 'Choose what happens to running threads when you close Clara.',
-      keywords: 'close quit exit running thread warn warning prompt ask end kill stop leave',
+      description:
+        'Choose what happens to running threads and background jobs when you close Clara.',
+      keywords:
+        'close quit exit running thread background job job command process subagent warn warning prompt ask end kill stop leave',
       anchor: 'setting-close-warning',
     },
     {
