@@ -6,8 +6,6 @@ import {
 } from '@clara/adapter-artifact'
 import { HARNESS_PROTOCOL_VERSION } from '@clara/harness-protocol'
 import { ADAPTER_KINDS, isAdapterKind, type AdapterKind } from '../adapters/registry.ts'
-import { readAdapterRecords } from '../adapters/state.ts'
-import { readComposition, desiredAdapters } from '../lifecycle/composition.ts'
 import { restartAdapters, startAdapters, stopAdapters } from '../lifecycle/adapters.ts'
 import { resolvePaths } from '../paths.ts'
 import { createRegistrySet, resolveAdapter } from '../registry/set.ts'
@@ -152,31 +150,23 @@ async function runAdapterLifecycleCommand(
     const spec = parseKindSpec(parsed.values[0]!)
     return runAdapterLifecycle(action, [spec.kind])
   }
-  return runAdapterLifecycle(action, globalAdapterKinds(action))
-}
-
-function globalAdapterKinds(action: 'start' | 'stop' | 'restart'): AdapterKind[] {
-  if (action === 'stop') return [...ADAPTER_KINDS]
-  const paths = resolvePaths()
-  const installed = Object.keys(readAdapterRecords(paths).adapters).filter(isAdapterKind)
-  const desired = desiredAdapters(readComposition(paths))
-  const wanted = new Set<AdapterKind>([...installed, ...desired])
-  return ADAPTER_KINDS.filter((kind) => wanted.has(kind))
+  return runAdapterLifecycle(action)
 }
 
 async function runAdapterLifecycle(
   action: 'start' | 'stop' | 'restart',
-  kinds: readonly AdapterKind[]
+  kinds?: readonly AdapterKind[]
 ): Promise<number> {
   const paths = resolvePaths()
-  const spin = startSpinner(`${action} ${kinds.length === 1 ? kinds[0] : 'adapters'}`)
+  const spin = startSpinner(`${action} ${kinds?.length === 1 ? kinds[0] : 'adapters'}`)
+  const scope = kinds !== undefined ? { kinds } : {}
   try {
     const result =
       action === 'start'
-        ? await startAdapters({ paths, kinds })
+        ? await startAdapters({ paths, ...scope })
         : action === 'stop'
-          ? await stopAdapters({ paths, kinds })
-          : await restartAdapters({ paths, kinds })
+          ? await stopAdapters({ paths, ...scope })
+          : await restartAdapters({ paths, ...scope })
     if (result.ok) spin.succeed(`${action} complete.`)
     else spin.fail(`Some adapters did not ${action}.`)
     return printLifecycleResult(result, paths)

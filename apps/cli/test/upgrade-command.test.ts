@@ -8,7 +8,6 @@ const mocks = vi.hoisted(() => ({
   collectUpgradePlan: vi.fn(),
   installInterfaceCandidate: vi.fn(),
   upgradeAdapter: vi.fn(),
-  setAdapterIntent: vi.fn(),
   liveState: vi.fn(),
 }))
 
@@ -27,11 +26,6 @@ vi.mock('../src/adapters/install.ts', async (importOriginal) => {
   return { ...actual, upgradeAdapter: mocks.upgradeAdapter }
 })
 
-vi.mock('../src/lifecycle/composition.ts', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../src/lifecycle/composition.ts')>()
-  return { ...actual, setAdapterIntent: mocks.setAdapterIntent }
-})
-
 vi.mock('../src/service/lifecycle.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/service/lifecycle.ts')>()
   return { ...actual, liveState: mocks.liveState }
@@ -43,6 +37,8 @@ vi.mock('../src/self.ts', async (importOriginal) => {
 })
 
 import { runUpgradeCommand } from '../src/commands/upgrade.ts'
+import { readComposition, setAdapterIntent } from '../src/lifecycle/composition.ts'
+import { resolvePaths } from '../src/paths.ts'
 
 const saved = {
   config: process.env.CLARA_CONFIG_DIR,
@@ -237,14 +233,11 @@ describe('clara upgrade', () => {
         registry: fakeRegistrySet,
         paths: expect.anything(),
         captureOutput: true,
+        disableLoginService: expect.any(Function),
       }),
-      { candidate: opencode.candidate, start: true }
+      { candidate: opencode.candidate, start: false }
     )
-    expect(mocks.setAdapterIntent).toHaveBeenCalledWith(
-      expect.objectContaining({ configDir: expect.any(String) }),
-      'opencode',
-      true
-    )
+    expect(readComposition(resolvePaths()).adapters.opencode).toBe(false)
     const report = JSON.parse(output.logs.join('\n')) as {
       schemaVersion: number
       allUpToDate: boolean
@@ -270,6 +263,38 @@ describe('clara upgrade', () => {
       }),
     ])
     expect(output.errors).toEqual([])
+  })
+
+  it('starts an upgraded adapter only when the composition desires it', async () => {
+    const opencode = adapterEntry()
+    const claude = { ...adapterEntry(), name: 'claude' }
+    mocks.collectUpgradePlan.mockResolvedValue({
+      entries: [upToDateCore(), opencode, claude],
+      set: fakeRegistrySet,
+    })
+    setAdapterIntent(resolvePaths(), 'opencode', true)
+    const output = captureConsole()
+    let code: number
+    try {
+      code = await runUpgradeCommand(['--json'])
+    } finally {
+      output.restore()
+    }
+    expect(code).toBe(0)
+    expect(mocks.upgradeAdapter).toHaveBeenCalledWith(
+      'opencode',
+      expect.anything(),
+      expect.objectContaining({ start: true })
+    )
+    expect(mocks.upgradeAdapter).toHaveBeenCalledWith(
+      'claude',
+      expect.anything(),
+      expect.objectContaining({ start: false })
+    )
+    expect(readComposition(resolvePaths()).adapters).toMatchObject({
+      opencode: true,
+      claude: false,
+    })
   })
 
   it('names only the adapters with issues in a footer', async () => {
@@ -332,7 +357,6 @@ describe('clara upgrade', () => {
     expect(code).toBe(0)
     expect(mocks.installInterfaceCandidate).not.toHaveBeenCalled()
     expect(mocks.upgradeAdapter).not.toHaveBeenCalled()
-    expect(mocks.setAdapterIntent).not.toHaveBeenCalled()
     expect(output.logs.join('\n')).toContain('All up to date.')
     expect(output.errors).toEqual([])
   })
@@ -563,7 +587,7 @@ describe('clara upgrade', () => {
       {
         candidate: opencode.candidate,
         allowDowngrade: true,
-        start: true,
+        start: false,
       }
     )
     expect(human.logs.join('\n')).toContain('downgraded')

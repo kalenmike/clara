@@ -167,6 +167,7 @@ describe('adapter lifecycle', () => {
   it('stops every installed adapter globally without changing intent', async () => {
     const { paths, env } = tempSetup()
     saveAdapterRecord(adapterRecord('opencode'), paths)
+    updateComposition(paths, (current) => withAdapterIntent(current, 'opencode', true), env)
     const deps: AdapterLifecycleDeps = {
       runtimeState: () => 'running',
       performStop: async (record) => {
@@ -176,8 +177,33 @@ describe('adapter lifecycle', () => {
     }
     const result = await stopAdapters({ paths, env, deps })
     expect(result.ok).toBe(true)
-    expect(result.items[0]).toMatchObject({ name: 'opencode', state: 'stopped', desired: false })
-    expect(readComposition(paths, env).adapters.opencode).toBe(false)
+    expect(result.items[0]).toMatchObject({ name: 'opencode', state: 'stopped', desired: true })
+    expect(readComposition(paths, env).adapters.opencode).toBe(true)
+  })
+
+  it('starts only desired adapters globally without enabling stopped ones', async () => {
+    const { paths, env } = tempSetup()
+    saveAdapterRecord(adapterRecord('opencode'), paths)
+    saveAdapterRecord(adapterRecord('claude'), paths)
+    updateComposition(paths, (current) => withAdapterIntent(current, 'opencode', true), env)
+    let runtime: 'stopped' | 'running' = 'stopped'
+    const calls: string[] = []
+    const deps: AdapterLifecycleDeps = {
+      runtimeState: () => runtime,
+      performStart: async (record) => {
+        calls.push(`start:${record.kind}`)
+        runtime = 'running'
+        return { ok: true }
+      },
+    }
+    const result = await startAdapters({ paths, env, deps })
+    expect(result.ok).toBe(true)
+    expect(result.items.map((item) => [item.name, item.desired])).toEqual([['opencode', true]])
+    expect(calls).toEqual(['start:opencode'])
+    expect(readComposition(paths, env).adapters).toMatchObject({
+      opencode: true,
+      claude: false,
+    })
   })
 })
 

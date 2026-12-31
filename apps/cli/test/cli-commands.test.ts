@@ -252,16 +252,19 @@ describe('adapters namespace lifecycle', () => {
     try {
       expect(await runAdapters(['start'])).toBe(0)
       expect(mocks.startAdapters).toHaveBeenLastCalledWith(
-        expect.objectContaining({ kinds: ['opencode'] })
+        expect.objectContaining({ paths: expect.anything() })
       )
+      expect(mocks.startAdapters.mock.calls.at(-1)?.[0]).not.toHaveProperty('kinds')
       expect(await runAdapters(['stop'])).toBe(0)
       expect(mocks.stopAdapters).toHaveBeenLastCalledWith(
-        expect.objectContaining({ kinds: ['opencode', 'claude', 'pi', 'antigravity', 'codex'] })
+        expect.objectContaining({ paths: expect.anything() })
       )
+      expect(mocks.stopAdapters.mock.calls.at(-1)?.[0]).not.toHaveProperty('kinds')
       expect(await runAdapters(['restart'])).toBe(0)
       expect(mocks.restartAdapters).toHaveBeenLastCalledWith(
-        expect.objectContaining({ kinds: ['opencode'] })
+        expect.objectContaining({ paths: expect.anything() })
       )
+      expect(mocks.restartAdapters.mock.calls.at(-1)?.[0]).not.toHaveProperty('kinds')
       expect(await runAdapters(['opencode', 'start'])).toBe(0)
       expect(mocks.startAdapters).toHaveBeenLastCalledWith(
         expect.objectContaining({ kinds: ['opencode'] })

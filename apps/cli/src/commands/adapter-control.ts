@@ -7,8 +7,8 @@ import {
   stopContainer,
 } from '../adapters/container.ts'
 import { adapterCommand, adapterEntryPath, runAdapterCommand } from '../adapters/install.ts'
+import { disableAdapterLoginService } from '../adapters/login-service.ts'
 import { readAdapterRecords, type AdapterInstallRecord } from '../adapters/state.ts'
-import { disableAdapterLoginService } from '../lifecycle/adapters.ts'
 import { setAdapterIntent } from '../lifecycle/composition.ts'
 import { resolvePaths } from '../paths.ts'
 import { parseKindSpec } from './adapter-args.ts'
