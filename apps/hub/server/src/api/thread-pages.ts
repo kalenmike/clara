@@ -21,7 +21,8 @@ type SavedThreadCursor = {
  * A missing key means "first page"; `null` means that record is exhausted.
  * Version 2 keys include the harness because the same harness project ID can
  * exist on two paired harnesses. Version 3 adds the saved-thread keyset stream
- * and the live IDs still waiting to be skipped in that stream.
+ * and the IDs already emitted by either stream that the other stream must
+ * still skip.
  */
 export type MergedThreadCursor = {
   v: 2 | 3
@@ -125,16 +126,24 @@ function buildScopedThreadCursor(input: {
 }): string | null {
   const projects = projectCursorMap(input.pages, input.direction)
   const hasAdapterCursor = Object.values(projects).some((cursor) => cursor !== null)
-  const savedParticipated = input.direction === 'next' && input.saved?.participated === true
-  const savedNext = savedParticipated ? (input.saved?.cursor ?? null) : undefined
-  if (!hasAdapterCursor && savedNext === undefined) return null
-  if (!hasAdapterCursor && savedNext === null) return null
+  const saved = input.direction === 'next' ? input.saved : undefined
+  // The saved cursor is the furthest scanned keyset position, whether or not
+  // any scanned row was emitted. `null` marks the stream exhausted only once it
+  // actually participated; otherwise leave it out so adapter-only pages keep
+  // their raw cursor.
+  const savedNext =
+    saved === undefined
+      ? undefined
+      : saved.cursor !== null
+        ? saved.cursor
+        : saved.participated
+          ? null
+          : undefined
+  if (!hasAdapterCursor && (savedNext === undefined || savedNext === null)) return null
   return encodeMergedThreadCursor({
     projects,
     ...(savedNext !== undefined ? { saved: savedNext } : {}),
-    ...(savedNext && input.seenLive && input.seenLive.length > 0
-      ? { seenLive: input.seenLive }
-      : {}),
+    ...(input.seenLive && input.seenLive.length > 0 ? { seenLive: input.seenLive } : {}),
   })
 }
 
@@ -142,6 +151,39 @@ export type ScopedSavedPage = {
   data: ClaraThread[]
   nextCursor: SavedThreadCursor | null
   participated: boolean
+}
+
+function scopedCursor(input: {
+  pages: ThreadPage[]
+  savedPage: ScopedSavedPage | undefined
+  savedActive: boolean
+  savedParticipated: boolean
+  savedNextCursor: SavedThreadCursor | null
+  nextSeenLive: readonly string[]
+}): ClaraThreadsResponse['cursor'] {
+  const singlePage = input.pages.length === 1 ? input.pages[0] : undefined
+  if (singlePage && !input.savedActive) {
+    return {
+      previous: singlePage.cursor?.previous ?? null,
+      next: singlePage.cursor?.next ?? null,
+    }
+  }
+  return {
+    previous: buildScopedThreadCursor({ pages: input.pages, direction: 'previous' }),
+    next: buildScopedThreadCursor({
+      pages: input.pages,
+      direction: 'next',
+      ...(input.savedPage
+        ? {
+            saved: {
+              cursor: input.savedNextCursor,
+              participated: input.savedParticipated,
+            },
+          }
+        : {}),
+      ...(input.nextSeenLive.length > 0 ? { seenLive: input.nextSeenLive } : {}),
+    }),
+  }
 }
 
 /** Public IDs already supplied by live pages and explicitly homed rows. */
@@ -158,6 +200,34 @@ export function liveThreadIDSet(
 }
 
 /**
+ * IDs still pending in the opposite stream after this page. Emitted rows are
+ * added after scanned removals so a row both streams reached now is not kept.
+ */
+function nextSeenLiveIDs(input: {
+  priorSeen: ReadonlySet<string>
+  rawLiveIDs: Iterable<string>
+  liveIDs: Iterable<string>
+  savedRowIDs: ReadonlySet<string>
+  emittedSavedIDs: Iterable<string>
+  savedParticipated: boolean
+  savedNextCursor: SavedThreadCursor | null
+  hasLiveNext: boolean
+}): string[] {
+  const remaining = new Set(input.priorSeen)
+  for (const id of input.savedRowIDs) remaining.delete(id)
+  for (const id of input.rawLiveIDs) remaining.delete(id)
+  if (input.savedParticipated && input.savedNextCursor !== null) {
+    for (const id of input.liveIDs) {
+      if (!input.savedRowIDs.has(id)) remaining.add(id)
+    }
+  }
+  if (input.hasLiveNext) {
+    for (const id of input.emittedSavedIDs) remaining.add(id)
+  }
+  return [...remaining].sort()
+}
+
+/**
  * Merge live adapter rows with one saved-stream page. Live rows win by public
  * thread ID, saved-only rows keep their saved flags, and each stream advances
  * its own cursor. Limits apply per stream rather than slicing away rows whose
@@ -171,23 +241,32 @@ export function mergeScopedThreadList(input: {
   order?: 'asc' | 'desc'
   harnesses?: ClaraThreadsResponse['harnesses']
 }): ClaraThreadsResponse {
-  const liveByID = new Map<string, ClaraThread>()
+  const rawLiveByID = new Map<string, ClaraThread>()
   for (const page of input.pages) {
     for (const thread of page.data) {
-      if (!liveByID.has(thread.id)) liveByID.set(thread.id, thread)
+      if (!rawLiveByID.has(thread.id)) rawLiveByID.set(thread.id, thread)
     }
   }
   for (const thread of input.explicit) {
-    if (!liveByID.has(thread.id)) liveByID.set(thread.id, thread)
+    if (!rawLiveByID.has(thread.id)) rawLiveByID.set(thread.id, thread)
   }
   const priorSeen = new Set(input.priorSeenLive)
+  // Rows emitted by the saved stream on an earlier page reappear later on the
+  // live stream. Skip that duplicate when the live stream catches up.
+  const liveByID = new Map<string, ClaraThread>()
+  for (const [id, thread] of rawLiveByID) {
+    if (!priorSeen.has(id)) liveByID.set(id, thread)
+  }
   const combined = new Map(liveByID)
   const savedRows = input.savedPage?.data ?? []
+  const savedRowIDs = new Set<string>()
+  const emittedSaved: ClaraThread[] = []
   for (const thread of savedRows) {
-    if (liveByID.has(thread.id) || priorSeen.has(thread.id) || combined.has(thread.id)) continue
+    savedRowIDs.add(thread.id)
+    if (priorSeen.has(thread.id) || liveByID.has(thread.id) || combined.has(thread.id)) continue
     combined.set(thread.id, thread)
+    emittedSaved.push(thread)
   }
-
   const direction = input.order === 'asc' ? 1 : -1
   const data = [...combined.values()].sort((left, right) => {
     const byTime = left.time.updated - right.time.updated
@@ -197,41 +276,31 @@ export function mergeScopedThreadList(input: {
 
   const savedParticipated = input.savedPage?.participated ?? false
   const savedNextCursor = input.savedPage?.nextCursor ?? null
-  let nextSeenLive: string[] = []
-  if (savedParticipated && savedNextCursor !== null) {
-    const remaining = new Set(priorSeen)
-    for (const id of liveByID.keys()) remaining.add(id)
-    for (const thread of savedRows) remaining.delete(thread.id)
-    nextSeenLive = [...remaining].sort()
-  }
-
-  const singlePage = input.pages.length === 1 ? input.pages[0] : undefined
-  const cursor =
-    singlePage && !savedParticipated
-      ? {
-          previous: singlePage.cursor?.previous ?? null,
-          next: singlePage.cursor?.next ?? null,
-        }
-      : {
-          previous: buildScopedThreadCursor({ pages: input.pages, direction: 'previous' }),
-          next: buildScopedThreadCursor({
-            pages: input.pages,
-            direction: 'next',
-            ...(input.savedPage
-              ? {
-                  saved: {
-                    cursor: savedNextCursor,
-                    participated: savedParticipated,
-                  },
-                }
-              : {}),
-            ...(nextSeenLive.length > 0 ? { seenLive: nextSeenLive } : {}),
-          }),
-        }
+  const savedActive = Boolean(input.savedPage && (savedParticipated || savedNextCursor !== null))
+  const hasLiveNext = input.pages.some((page) => (page.cursor?.next ?? null) !== null)
+  const nextSeenLive = savedActive
+    ? nextSeenLiveIDs({
+        priorSeen,
+        rawLiveIDs: rawLiveByID.keys(),
+        liveIDs: liveByID.keys(),
+        savedRowIDs,
+        emittedSavedIDs: emittedSaved.map((thread) => thread.id),
+        savedParticipated,
+        savedNextCursor,
+        hasLiveNext,
+      })
+    : []
 
   return {
     data,
-    cursor,
+    cursor: scopedCursor({
+      pages: input.pages,
+      savedPage: input.savedPage,
+      savedActive,
+      savedParticipated,
+      savedNextCursor,
+      nextSeenLive,
+    }),
     ...(input.harnesses ? { harnesses: input.harnesses } : {}),
   }
 }
