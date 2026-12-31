@@ -4,13 +4,20 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { readAdapterProvenance, writeAdapterProvenance } from '@clara/adapter-artifact'
+import {
+  adapterBinaryName,
+  readAdapterProvenance,
+  writeAdapterProvenance,
+} from '@clara/adapter-artifact'
+import { defaultRegistryConfig, writeRegistryConfig } from '@clara/registry'
 import {
   adapterUpdateStatusPath,
+  applyAdapterUpdate,
   checkAdapterUpdate,
   readAdapterUpdateStatus,
   stageAdapterUpdate,
 } from '../src/index.ts'
+import { pruneAdapterInstallVersions } from '../src/versions.ts'
 
 const roots: string[] = []
 
@@ -401,6 +408,58 @@ describe('adapter update staging', () => {
     expect(existsSync(join(base, 'opencode', '0.2.0', 'clara-adapter-opencode'))).toBe(true)
   })
 
+  it('leaves old version directories in place while staging an update', async () => {
+    const base = tempDir()
+    const configDir = join(base, 'config')
+    writeRegistryConfig(
+      { ...defaultRegistryConfig(), install: { keepVersions: 1 } },
+      { path: join(configDir, 'config.json') }
+    )
+    const previousConfigDir = process.env.CLARA_CONFIG_DIR
+    process.env.CLARA_CONFIG_DIR = configDir
+    try {
+      const registryBase = 'http://127.0.0.1:8799/v1'
+      const root = join(base, 'opencode', '0.2.0')
+      const older = join(base, 'opencode', '0.1.0')
+      mkdirSync(root, { recursive: true })
+      mkdirSync(older, { recursive: true })
+      writeFileSync(join(root, 'clara-adapter-opencode'), 'old')
+      provenance(root, {
+        version: '0.2.0',
+        registryUrl: registryBase,
+        registryId: 'dev',
+        installedAt: new Date().toISOString(),
+      })
+      const registry = registryFixture({
+        base: registryBase,
+        version: '0.3.0',
+        archive: adapterArchive(),
+      })
+
+      const result = await stageAdapterUpdate(
+        {
+          kind: 'opencode',
+          label: 'OpenCode',
+          version: '0.2.0',
+          paths: paths(base),
+          containerized: false,
+          root,
+          platform: 'linux-x64',
+          fetchImpl: registry.fetch,
+          supervise: () => {},
+        },
+        '0.3.0'
+      )
+      expect(result).toEqual({ from: '0.2.0', to: '0.3.0' })
+      expect(existsSync(root)).toBe(true)
+      expect(existsSync(older)).toBe(true)
+      expect(existsSync(join(base, 'opencode', '0.3.0'))).toBe(true)
+    } finally {
+      if (previousConfigDir === undefined) delete process.env.CLARA_CONFIG_DIR
+      else process.env.CLARA_CONFIG_DIR = previousConfigDir
+    }
+  })
+
   it('rejects a public HTTP artifact URL', async () => {
     const base = tempDir()
     const root = join(base, 'opencode', '0.1.0')
@@ -439,5 +498,136 @@ describe('adapter update staging', () => {
       message: expect.stringContaining('private network'),
     })
     expect(existsSync(join(base, 'opencode', '0.2.0', 'clara-adapter-opencode'))).toBe(false)
+  })
+})
+
+describe('adapter install version retention', () => {
+  it('prunes old versions using the configured limit and keeps non-version entries', () => {
+    const base = tempDir()
+    const configDir = join(base, 'config')
+    writeRegistryConfig(
+      { ...defaultRegistryConfig(), install: { keepVersions: 2 } },
+      { path: join(configDir, 'config.json') }
+    )
+    const versions = join(base, 'opencode')
+    for (const entry of ['0.1.0', '0.2.0', '0.3.0', '0.4.0', 'prompts', 'modes', 'telemetry']) {
+      mkdirSync(join(versions, entry), { recursive: true })
+    }
+    writeFileSync(join(versions, 'state.json'), '{}')
+
+    const removed = pruneAdapterInstallVersions(versions, '0.4.0', configDir)
+
+    expect(removed.sort()).toEqual(['0.1.0', '0.2.0'])
+    for (const kept of ['0.3.0', '0.4.0', 'prompts', 'modes', 'telemetry', 'state.json']) {
+      expect(existsSync(join(versions, kept)), kept).toBe(true)
+    }
+    expect(existsSync(join(versions, '0.1.0'))).toBe(false)
+    expect(existsSync(join(versions, '0.2.0'))).toBe(false)
+  })
+
+  it('falls back to keeping three versions without a Clara config', () => {
+    const base = tempDir()
+    const versions = join(base, 'opencode')
+    for (const entry of ['0.1.0', '0.2.0', '0.3.0', '0.4.0']) {
+      mkdirSync(join(versions, entry), { recursive: true })
+    }
+
+    const removed = pruneAdapterInstallVersions(versions, '0.4.0', join(base, 'missing-config'))
+
+    expect(removed).toEqual(['0.1.0'])
+    for (const kept of ['0.2.0', '0.3.0', '0.4.0']) {
+      expect(existsSync(join(versions, kept)), kept).toBe(true)
+    }
+    expect(existsSync(join(versions, '0.1.0'))).toBe(false)
+  })
+
+  it('prunes old versions after a successful apply-update', async () => {
+    const base = tempDir()
+    const configDir = join(base, 'config')
+    writeRegistryConfig(
+      { ...defaultRegistryConfig(), install: { keepVersions: 1 } },
+      { path: join(configDir, 'config.json') }
+    )
+    const previousEnv = { ...process.env }
+    const isolatedHome = join(base, 'home')
+    mkdirSync(isolatedHome, { recursive: true })
+    process.env.CLARA_CONFIG_DIR = configDir
+    process.env.HOME = isolatedHome
+    process.env.XDG_CONFIG_HOME = join(isolatedHome, '.config')
+    delete process.env.XDG_RUNTIME_DIR
+    try {
+      const adapterPaths = paths(base)
+      const versions = join(base, 'opencode')
+      const oldRoot = join(versions, '0.2.0')
+      const older = join(versions, '0.1.0')
+      const newRoot = join(versions, '0.3.0')
+      for (const directory of [oldRoot, older, newRoot, join(versions, 'prompts')]) {
+        mkdirSync(directory, { recursive: true })
+      }
+      writeFileSync(join(oldRoot, 'clara-adapter-opencode'), 'old')
+      writeFileSync(
+        join(newRoot, adapterBinaryName('opencode', 'linux-x64')),
+        '#!/bin/sh\nexit 0\n',
+        {
+          mode: 0o755,
+        }
+      )
+      const exited = spawnSync(process.execPath, ['-e', ''])
+      const planPath = join(adapterPaths.dataDir, 'update-plan.json')
+      mkdirSync(adapterPaths.dataDir, { recursive: true })
+      writeFileSync(
+        planPath,
+        JSON.stringify({
+          schemaVersion: 1,
+          kind: 'opencode',
+          label: 'OpenCode',
+          from: '0.2.0',
+          to: '0.3.0',
+          platform: 'linux-x64',
+          oldRoot,
+          newRoot,
+          registryUrl: 'http://127.0.0.1:8799/v1',
+          registryId: 'dev',
+          provider: 'clara',
+          section: 'adapters',
+          installArgs: [],
+          pid: exited.pid,
+          startedAt: new Date().toISOString(),
+        })
+      )
+      writeFileSync(
+        adapterPaths.statePath,
+        JSON.stringify({
+          pid: process.pid,
+          startedAt: Date.now(),
+          updatedAt: Date.now(),
+          harnessId: 'harness',
+          hub: {
+            url: 'ws://127.0.0.1:1',
+            status: 'authenticated',
+            connected: true,
+            authenticated: true,
+          },
+          harness: { url: 'http://127.0.0.1:1', reachable: true },
+        })
+      )
+
+      await applyAdapterUpdate({ kind: 'opencode', label: 'OpenCode', paths: adapterPaths }, [
+        '--plan',
+        planPath,
+      ])
+
+      expect(readAdapterUpdateStatus(adapterPaths).state).toBe('succeeded')
+      expect(existsSync(planPath)).toBe(false)
+      expect(existsSync(newRoot)).toBe(true)
+      expect(existsSync(oldRoot)).toBe(false)
+      expect(existsSync(older)).toBe(false)
+      expect(existsSync(join(versions, 'prompts'))).toBe(true)
+    } finally {
+      for (const key of Object.keys(process.env)) {
+        if (!(key in previousEnv)) delete process.env[key]
+      }
+      Object.assign(process.env, previousEnv)
+    }
   })
 })
