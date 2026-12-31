@@ -53,8 +53,23 @@ const config = readRegistryConfig()
 //       trusted: true,
 //       enabled: true
 //     }
-//   }
+//   },
+//   install: { keepVersions: 3 } // optional; absent unless set
 // }
+```
+
+`install.keepVersions` is an optional positive integer that bounds local
+installed-version retention per package (core, desktop, terminal, and each
+adapter kind separately). It defaults to `DEFAULT_INSTALL_KEEP_VERSIONS` (`3`)
+when the section, setting, or config file is absent or unreadable. Config
+validation rejects a non-object `install` or a non-positive/non-integer
+`keepVersions` with a path ending in `install.keepVersions`.
+
+```ts
+import { installKeepVersions, readInstallKeepVersions } from '@clara/registry'
+
+installKeepVersions(config) // configured value or 3
+readInstallKeepVersions() // reads config.json without seeding or rewriting; falls back to 3
 ```
 
 `readRegistryConfig({ path?, env?, seed? })`:
@@ -63,8 +78,9 @@ const config = readRegistryConfig()
 - seeds `defaultRegistryConfig()` atomically when missing (`seed: false` throws
   instead);
 - writes the file with mode `0600` and its directory with mode `0700`;
-- rejects invalid JSON, unknown schema versions, bad source ids, bad URLs, and
-  non-integer priorities with a `RegistryConfigError` carrying the file path.
+- rejects invalid JSON, unknown schema versions, bad source ids, bad URLs,
+  non-integer priorities, and invalid `install` settings with a
+  `RegistryConfigError` carrying the file path.
 
 `writeRegistryConfig(config, { path?, env? })` validates, normalizes, and
 replaces the file atomically. The same source fields are accepted for `dev`:
@@ -93,7 +109,8 @@ URL rules:
 
 Helpers: `registryConfigDir`, `registryConfigPath`, `registrySources`,
 `enabledRegistrySources`, `findRegistrySource`, `validateRegistryConfig`,
-`defaultRegistryConfig`, `createDevRegistrySource`.
+`defaultRegistryConfig`, `createDevRegistrySource`, `installKeepVersions`,
+`readInstallKeepVersions`, `DEFAULT_INSTALL_KEEP_VERSIONS`.
 
 ## Wire documents
 
