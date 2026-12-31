@@ -323,6 +323,71 @@ export class HarnessMetadataStore {
       .run(harnessId, threadId)
   }
 
+  /**
+   * Remove a permanently deleted thread from the registry. Saved-only listings
+   * union `clara_threads` with history metadata, so leaving the row behind
+   * resurrects a deleted thread as a saved row with no transcript.
+   */
+  removeThread(publicId: string, harnessId?: string, harnessThreadId?: string): void {
+    this.db.transaction(() => {
+      this.db.prepare('DELETE FROM clara_threads WHERE id = ?').run(publicId)
+      this.db
+        .prepare('UPDATE clara_threads SET parent_public_id = NULL WHERE parent_public_id = ?')
+        .run(publicId)
+      if (harnessId && harnessThreadId) {
+        this.db
+          .prepare(
+            `UPDATE clara_threads SET parent_thread_id = NULL
+              WHERE harness_id = ? AND parent_thread_id = ?`
+          )
+          .run(harnessId, harnessThreadId)
+      }
+    })()
+  }
+
+  /**
+   * Drop untitled, message-free registry rows from the old server-side draft
+   * flow that have no history capture. They would otherwise appear as saved
+   * rows with no transcript after their harness thread is gone.
+   */
+  pruneEmptyDraftThreads(): number {
+    const rows = this.db
+      .prepare(
+        `SELECT c.id, c.harness_id, c.thread_id, c.signals_json
+           FROM clara_threads c
+           LEFT JOIN history_threads h
+             ON h.thread_id = c.id AND h.deleting = 0
+          WHERE h.thread_id IS NULL
+            AND COALESCE(TRIM(c.title_override), '') = ''
+            AND COALESCE(TRIM(c.adapter_title), '') = ''
+            AND c.signals_json IS NOT NULL`
+      )
+      .all() as Array<{
+      id: string
+      harness_id: string
+      thread_id: string
+      signals_json: string
+    }>
+    const empty = rows.filter((row) => parseSignals(row.signals_json)?.last === 'none')
+    if (empty.length === 0) return 0
+    this.db.transaction(() => {
+      const remove = this.db.prepare('DELETE FROM clara_threads WHERE id = ?')
+      for (const row of empty) {
+        remove.run(row.id)
+        this.db
+          .prepare('UPDATE clara_threads SET parent_public_id = NULL WHERE parent_public_id = ?')
+          .run(row.id)
+        this.db
+          .prepare(
+            `UPDATE clara_threads SET parent_thread_id = NULL
+              WHERE harness_id = ? AND parent_thread_id = ?`
+          )
+          .run(row.harness_id, row.thread_id)
+      }
+    })()
+    return empty.length
+  }
+
   /** Every hub-known thread identity, for history backfill and reconciliation. */
   listThreads(): Array<{ publicID: string; harnessID: string; threadID: string }> {
     const rows = this.db

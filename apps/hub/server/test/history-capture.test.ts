@@ -562,6 +562,7 @@ describe('history capture service', () => {
     await restarted.flush()
     expect(existsSync(join(context.rootDir, 'threads', thirdID))).toBe(false)
     expect(context.store().get(thirdID)).toBeUndefined()
+    expect(context.metadata.threadForPublicId(thirdID)).toBeUndefined()
   })
 
   it('keeps normal live captures incremental and escalates when the anchor changes or vanishes', async () => {
