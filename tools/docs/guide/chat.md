@@ -256,6 +256,12 @@ be as narrow as one exact command, so a slightly different command asks again.
 The button is missing when an answer cannot be remembered, such as when Claude
 Code enters a worktree outside its own folder.
 
+If more than one permission is waiting, the panel shows one at a time with a
+position count and left and right arrows; an arrow appears only when there is a
+permission on that side. Answering one advances to the next queued permission.
+The chosen button shows a spinner and all three actions stay disabled until the
+answer is sent.
+
 The card header folds the panel while the request stays pending. **Agent's
 thinking** expands the reasoning that led to the request.
 
