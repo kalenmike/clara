@@ -1,10 +1,12 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { TooltipProvider } from '@clara/ui/components/tooltip'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { FileViewer } from '@/components/files/file-viewer'
 
+const BASE_CONTENT = '# Release notes\n\n- First change\n- **Second** change\n'
+
 const file = vi.hoisted(() => ({
-  content: '# Release notes\n\n- First change\n- **Second** change\n',
+  content: '',
 }))
 
 vi.mock('@/features/files/use-files', () => ({
@@ -29,6 +31,10 @@ function render(path: string) {
     </TooltipProvider>
   )
 }
+
+beforeEach(() => {
+  file.content = BASE_CONTENT
+})
 
 describe('FileViewer Markdown', () => {
   it('renders an opened markdown file as formatted markdown', () => {
@@ -68,5 +74,56 @@ describe('FileViewer Markdown', () => {
     expect(svg).toContain('aria-label="File view"')
     expect(svg).toContain('src="data:image/svg+xml')
     expect(svg).not.toContain('Find in file')
+  })
+})
+
+describe('FileViewer front matter', () => {
+  it('shows front matter in a collapsed panel above the Markdown body', () => {
+    file.content = '---\ntitle: Release notes\ntags:\n  - release\n  - docs\n---\n# Release notes\n'
+    const html = render('docs/README.md')
+    const details = /<details[^>]*data-slot="frontmatter"[^>]*>/.exec(html)?.[0]
+
+    expect(details).toBeTruthy()
+    expect(details).not.toMatch(/\sopen(?:=| |>)/)
+    expect(html).toContain('Front matter')
+    expect(html).toContain('2 fields')
+    expect(html).toMatch(/<dt[^>]*><span[^>]*>title<\/span><\/dt>/)
+    expect(html).toMatch(/<dt[^>]*><span[^>]*>tags<\/span><\/dt>/)
+    expect(html).toMatch(/<span[^>]*>Release notes<\/span>/)
+    expect(html).toContain('>release</span>')
+    expect(html).toContain('>docs</span>')
+    expect(html).toMatch(/<h1[^>]*>Release notes<\/h1>/)
+    expect(html).not.toContain('<hr')
+  })
+
+  it('renders nested objects, lists, arrays of objects, and empty values', () => {
+    file.content =
+      '---\nmeta:\n  author: Ada\n  draft: false\ntags:\n  - release\n  - docs\nitems:\n  - name: One\n    count: 1\n  - name: Two\n    count: 2\nempty:\nemptyList: []\n---\nBody\n'
+    const html = render('notes.md')
+
+    expect(html).toContain('5 fields')
+    expect(html).toMatch(/<dt[^>]*><span[^>]*>author<\/span><\/dt>/)
+    expect(html).toMatch(/<span[^>]*>Ada<\/span>/)
+    expect(html).toContain('>false</dd>')
+    expect(html).toContain('>release</span>')
+    expect(html).toMatch(/<dt[^>]*><span[^>]*>name<\/span><\/dt>/)
+    expect(html).toMatch(/<span[^>]*>One<\/span>/)
+    expect(html).toContain('>1</dd>')
+    expect(html).toContain('>2</dd>')
+    expect(html).toContain('>[]</span>')
+    expect(html).toContain('—')
+  })
+
+  it('leaves empty, invalid, and non-mapping front matter to the Markdown renderer', () => {
+    file.content = '---\n---\n# Heading\n'
+    const empty = render('empty.md')
+    expect(empty).not.toContain('data-slot="frontmatter"')
+    expect(empty).toMatch(/<h1[^>]*>Heading<\/h1>/)
+
+    file.content = '---\ntitle: [broken\n---\n# Heading\n'
+    const invalid = render('invalid.md')
+    expect(invalid).not.toContain('data-slot="frontmatter"')
+    expect(invalid).toContain('title: [broken')
+    expect(invalid).toMatch(/<h1[^>]*>Heading<\/h1>/)
   })
 })
