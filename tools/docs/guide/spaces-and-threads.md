@@ -428,7 +428,8 @@ fallback transcript when an adapter is offline or cannot answer.
 The setting is off by default and applies to the whole hub. Its archive-sealing,
 retention, and clear controls appear only while it is on. Turning it off stops
 new captures and returns every transcript read to the harness adapters; existing
-saved transcripts stay on disk. The hub captures activity as threads are created
+saved transcripts stay on disk, and known threads remain in their Space and
+Project lists from the hub's saved index. The hub captures activity as threads are created
 and receive messages; it does not backfill every known thread when it starts.
 If the adapter is offline, the hub keeps the last saved transcript and catches
 up from later activity or a manual **Refresh**.
@@ -442,9 +443,10 @@ for all threads or one thread removes only the hub's saved copy and metadata;
 the live Clara thread stays intact. Existing saved transcripts remain when you
 turn history off, unless you configure retention or clear them explicitly.
 
-When retained history is on and a thread list cannot be read from its adapters
-(for example an adapter is offline or removed), saved threads appear in the
-normal Space and Project thread lists with a **Saved** flag. The sidebar draws
+The hub's saved thread index is merged with whatever the adapters return, so
+saved threads appear in the normal Space and Project thread lists with a
+**Saved** flag even when other adapters are still answering, or when an adapter
+is offline, removed, or the Space has no current locations. The sidebar draws
 these rows from hub metadata without loading saved transcripts. Each saved row
 uses the user title override, the latest adapter title, or a readable title from
 the first user message when neither exists; Clara does not invent a title when no
