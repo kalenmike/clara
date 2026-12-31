@@ -16,7 +16,6 @@ import { spaceHarnessBanners } from '@/components/layout/harness-banner-state'
 import { SidebarArchivedTodayDivider } from '@/components/layout/sidebar-archived-today-divider'
 import { ThreadFilterButton } from '@/components/layout/thread-filter-button'
 import { ThreadFilterDialog } from '@/components/layout/thread-filter-dialog'
-import { ThreadFilterSummary } from '@/components/layout/thread-filter-summary'
 import { SidebarSectionEmptyState } from '@/components/layout/sidebar-empty-state'
 import {
   SidebarInfoCardHost,
@@ -1341,12 +1340,6 @@ export function SidebarContent({
             <span className="sr-only">New thread</span>
           </Button>
         </div>
-
-        <ThreadFilterSummary
-          filter={threadFilter}
-          onEdit={() => setThreadFilterOpen(true)}
-          onClear={() => setThreadFilter(null)}
-        />
 
         {selection.selectedIDs.size > 0 && (
           <span role="status" aria-live="polite" className="sr-only">

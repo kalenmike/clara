@@ -442,14 +442,13 @@ describe('sidebar saved threads', () => {
     expect(html).not.toContain('data-thread-id="saved-2"')
   })
 
-  it('marks the filter button and summarizes an active filter', () => {
+  it('marks the filter button when a filter is active', () => {
     sidebarState.spaces = [makeSpace()]
     sidebarState.threadFilter = threadFilterFromProjectFilter(['project-1'])
 
     const html = renderSpaceSidebar()
 
     expect(html).toContain('data-stub="thread-filter-button" data-active="true"')
-    expect(html).toContain('Filter active · 1 condition')
   })
 
   it('groups a saved row under its stored project without a current location', () => {
