@@ -60,6 +60,10 @@ downloading archives. A required asset without a digest fails the build. Set
 wrangler pages deploy dist --project-name clara-registry
 ```
 
+`pnpm task deploy registry` reads `CLARA_RELEASE_SIGNING_KEY` from the
+environment when set and otherwise from `pass clara/signing-key`, failing
+before building if the key is unavailable or empty.
+
 ## Generated tree
 
 ```text

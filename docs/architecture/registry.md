@@ -406,7 +406,9 @@ a package it publishes wins over `official` while you test. Remove it with
 `clara registry remove dev` when you are done. Build the signed official tree
 with `pnpm build:registry`, verify it with `pnpm check:registry`, and deploy it
 with `pnpm task deploy registry`, which reruns the build and check before it
-uploads.
+uploads. The deploy task reads `CLARA_RELEASE_SIGNING_KEY` from the environment
+or, when unset, from `pass clara/signing-key`, and fails before building when
+the key is unavailable or empty.
 
 ## Install URLs
 

@@ -348,6 +348,11 @@ https://registry.kalenmichael.com/install     -> /v1/install
 https://registry.kalenmichael.com/install.ps1 -> /v1/install.ps1
 ```
 
+`pnpm task deploy registry` resolves `CLARA_RELEASE_SIGNING_KEY` from the
+environment and otherwise reads `pass clara/signing-key`; it fails before
+building when pass is unavailable, fails, or returns an empty value. The key is
+passed to the build and check steps, not the wrangler deploy.
+
 `check:registry` verifies the full hash chain, both index signatures, the
 installer projection, installer substitutions, artifact metadata, required
 sections, and cache headers. `pnpm task deploy registry` reruns the build and
