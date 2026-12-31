@@ -119,10 +119,9 @@ devices, and Case filtering uses the thread's recorded Case when available.
 Changes stay as a draft inside the dialog. **Apply filter** applies them,
 **Cancel** discards them, and **Clear filter** removes the filter. The dialog
 also contains the **Group by project** display switch. While a filter is active,
-its button shows a marker and a compact **Filter active** summary appears above
-the thread sections with **Edit** and **Clear** actions. When the filter hides
-every loaded thread, the list offers **Show all threads**, which clears the
-filter. The filter applies to the thread rows already loaded in the active and
+its button shows a marker; open the dialog again to edit or clear it. When the
+filter hides every loaded thread, the list offers **Show all threads**, which
+clears the filter. The filter applies to the thread rows already loaded in the active and
 archived sections, just as the previous project filter did; section counts and
 bulk-action scope follow the visible rows. It does not change where a new thread
 starts. Pinning a filter or adding sidebar shortcuts is not part of this phase.
