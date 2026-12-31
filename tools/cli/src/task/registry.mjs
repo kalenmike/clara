@@ -22,6 +22,7 @@ function parseRegistryArgs(args) {
       strict: true,
       options: {
         build: { type: 'boolean', short: 'b', default: false },
+        'build-only': { type: 'boolean', default: false },
       },
     })
   } catch (error) {
@@ -29,10 +30,12 @@ function parseRegistryArgs(args) {
   }
 
   const { values, positionals } = parsed
-  if (!values.build && positionals.length > 0) {
+  const buildOnly = values['build-only']
+  const build = values.build || buildOnly
+  if (!build && positionals.length > 0) {
     fail('registry: pass channels only with --build.', 2)
   }
-  return { build: values.build, channels: positionals }
+  return { build, buildOnly, channels: positionals }
 }
 
 function failUsage(error) {
@@ -91,6 +94,7 @@ async function runRegistry(args) {
     await buildTestRelease(options.channels, { command: 'registry' })
     console.log('')
   }
+  if (options.buildOnly) return 0
   return serveDevRegistry()
 }
 
@@ -98,23 +102,29 @@ export const registryCommand = {
   name: 'registry',
   group: 'Develop',
   summary: 'Serve the signed local dev registry; --build refreshes it from test releases first.',
-  usage: '[channels...] [-b|--build]',
+  usage: '[channels...] [-b|--build] [--build-only]',
   options: [
     {
       flags: '-b, --build',
       description:
         'Build host-platform test releases into the local dev store before serving (default all channels)',
     },
+    {
+      flags: '--build-only',
+      description:
+        'Build host-platform test releases into the local dev store and exit without serving (implies --build)',
+    },
   ],
   examples: [
     'pnpm task registry',
     'pnpm task registry --build',
     'pnpm task registry --build cli adapters',
+    'pnpm task registry --build-only cli adapters',
   ],
   notes: [
     'Serves dist/dev-registry at the configured `dev` source URL, reusing a server already serving that store.',
     'Without --build it serves the existing store and fails when none has been built.',
-    'With --build, channels are cli, desktop, tui, adapters (all three kinds), or all (default); use `pnpm task release test` to build without serving.',
+    'With --build, channels are cli, desktop, tui, adapters (all three kinds), or all (default). Use --build-only to refresh the store without starting the server.',
     'The dev store is local-only; never deploy it. Use `pnpm task deploy registry` for the official registry and `pnpm task release registry` to dispatch its workflow.',
   ],
   run: runRegistry,

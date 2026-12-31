@@ -27,7 +27,8 @@ describe('action catalog', () => {
       command: 'clara',
       args: ['services', 'panel', 'stop'],
     })
-    expect(command('registry.startBuild').args).toEqual(['task', 'release', 'test', 'all'])
+    expect(command('registry.startBuild').args).toEqual(['task', 'registry', '--build-only', 'all'])
+    expect(command('registry.rebuild').args).toEqual(['task', 'registry', '--build-only', 'all'])
     expect(getAction('registry.startBuild')).toMatchObject({
       runMode: 'job',
       cancellable: true,
