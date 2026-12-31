@@ -43,12 +43,9 @@ import {
 } from '@/features/models/visibility'
 import { setActiveSpaces } from '@/features/spaces/active-spaces-store'
 import {
-  COLOR_THEME_KEY,
-  CUSTOM_THEMES_KEY,
-  applyColorThemeValue,
-  applyCustomThemesValue,
-  readColorThemeValue,
-  readCustomThemesValue,
+  ACTIVE_THEME_KEY,
+  applyActiveThemeSyncValue,
+  readActiveThemeSyncValue,
 } from '@/features/theme/color-theme'
 import {
   ACTIVE_SPACES_KEY,
@@ -106,19 +103,11 @@ function themeModeField(overrides: SyncFieldOverrides): SyncField {
   }
 }
 
-function customThemesField(): SyncField {
+function activeThemeField(): SyncField {
   return {
-    key: CUSTOM_THEMES_KEY,
-    read: () => readCustomThemesValue(),
-    apply: (value) => applyCustomThemesValue(value),
-  }
-}
-
-function colorThemeField(): SyncField {
-  return {
-    key: COLOR_THEME_KEY,
-    read: () => readColorThemeValue(),
-    apply: (value) => applyColorThemeValue(value),
+    key: ACTIVE_THEME_KEY,
+    read: () => readActiveThemeSyncValue(),
+    apply: (value) => applyActiveThemeSyncValue(value),
   }
 }
 
@@ -416,7 +405,7 @@ function orchestratorModeField(): SyncField {
 
 export function buildSyncFields(overrides: SyncFieldOverrides = {}): SyncFieldGroups {
   return {
-    theme: [themeModeField(overrides), customThemesField(), colorThemeField()],
+    theme: [themeModeField(overrides), activeThemeField()],
     preferences: [
       defaultModeField(),
       lastModeField(),

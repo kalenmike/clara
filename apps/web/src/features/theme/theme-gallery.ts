@@ -47,9 +47,8 @@ export async function loadThemeDocument(
 }
 
 /**
- * Fetch, validate, store, and select one catalog theme using the existing
- * custom-theme path. A registry theme is data with a generated local id; the
- * stored catalog schema does not change.
+ * Fetch, validate, save, and select one catalog theme in the desktop config
+ * folder. The file stem gives it a stable id across devices.
  */
 export async function importThemeFromCatalog(
   client: ThemeCatalogSource,
@@ -66,12 +65,11 @@ export async function importThemeFromCatalog(
     }
   }
 
-  const parsed = parseThemeFile(document)
-  if (!parsed.ok) return parsed
-
-  // importCustomTheme owns id allocation and catalog size checks, so hand it
-  // the original document rather than the normalized definition.
-  const result = importCustomTheme(document)
+  // importCustomTheme owns validation, file naming, and folder limits, so hand
+  // it the original document and the catalog entry's stable name.
+  const result = await importCustomTheme(document, {
+    fileName: entry.id ?? entry.product,
+  })
   if (!result.ok) return result
 
   saveColorTheme(result.theme.id)

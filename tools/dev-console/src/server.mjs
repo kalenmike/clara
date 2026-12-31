@@ -20,10 +20,13 @@ import { PreviewError, PreviewStore, publicPreview } from './previews.mjs'
 import { commandDisplay, runCaptured } from './process.mjs'
 import { DevRegistryService, RegistryError } from './registry.mjs'
 import { ReleaseCache, collectState } from './state.mjs'
+import { StorageCache } from './storage.mjs'
+import { TerminalOpenError, openTerminal } from './terminal.mjs'
 
 const DEFAULT_PORT = 5180
 const DEFAULT_REFRESH_MS = 4_000
 const RELEASE_REFRESH_MS = 5 * 60_000
+const STORAGE_REFRESH_MS = 60_000
 const PREVIEW_TIMEOUT_MS = 60_000
 const MAX_BODY_BYTES = 64 * 1024
 const SSE_HEARTBEAT_MS = 15_000
@@ -220,11 +223,14 @@ export function createDevConsoleServer({
   refreshMs = DEFAULT_REFRESH_MS,
   stateIntervalMs = refreshMs,
   releaseIntervalMs = RELEASE_REFRESH_MS,
+  storageIntervalMs = STORAGE_REFRESH_MS,
   collectStateImpl = collectState,
   runner,
   registry,
   releaseCache,
+  storageCache,
   previews,
+  openTerminalImpl = openTerminal,
   logger = console,
 }) {
   if (host !== '127.0.0.1') {
@@ -262,6 +268,16 @@ export function createDevConsoleServer({
       spawnImpl,
       now,
     })
+  const storage =
+    storageCache ??
+    new StorageCache({
+      root: resolvedRoot,
+      env,
+      home,
+      platform,
+      spawnImpl,
+      now,
+    })
   const previewStore = previews ?? new PreviewStore({ now })
 
   const clients = new Set()
@@ -275,6 +291,7 @@ export function createDevConsoleServer({
   let refreshSoonTimer
   let stateTimer
   let releaseTimer
+  let storageTimer
   let heartbeatTimer
   let serviceMutation = false
 
@@ -305,6 +322,7 @@ export function createDevConsoleServer({
       now,
       registrySnapshot,
       releaseSnapshot: releases.snapshot(),
+      storageSnapshot: storage.snapshot(),
       activity: activity(),
     })
   }
@@ -356,6 +374,11 @@ export function createDevConsoleServer({
   const existingReleaseChange = releases.onChange
   releases.onChange = () => {
     existingReleaseChange?.()
+    refreshStateSoon()
+  }
+  const existingStorageChange = storage.onChange
+  storage.onChange = () => {
+    existingStorageChange?.()
     refreshStateSoon()
   }
 
@@ -493,9 +516,35 @@ export function createDevConsoleServer({
       return
     }
 
+    if (method === 'POST' && path === '/api/terminal/open') {
+      try {
+        const result = await openTerminalImpl({
+          root: resolvedRoot,
+          env,
+          platform,
+          spawnImpl,
+        })
+        sendJson(response, 200, { opened: true, ...result })
+      } catch (error) {
+        if (error instanceof TerminalOpenError) {
+          throw new HttpError(503, 'terminal_unavailable', error.message)
+        }
+        throw error
+      }
+      return
+    }
+
     if (method === 'POST' && path === '/api/releases/refresh') {
       Promise.resolve(releases.refresh()).catch((error) =>
         logger.error?.('[dev-console] release refresh failed:', error)
+      )
+      sendJson(response, 202, { state: 'loading' })
+      return
+    }
+
+    if (method === 'POST' && path === '/api/storage/refresh') {
+      Promise.resolve(storage.refresh()).catch((error) =>
+        logger.error?.('[dev-console] storage refresh failed:', error)
       )
       sendJson(response, 202, { state: 'loading' })
       return
@@ -611,6 +660,14 @@ export function createDevConsoleServer({
       }, releaseIntervalMs)
       releaseTimer.unref?.()
     }
+    if (storageIntervalMs > 0) {
+      storageTimer = setInterval(() => {
+        Promise.resolve(storage.refresh()).catch((error) =>
+          logger.error?.('[dev-console] storage refresh failed:', error)
+        )
+      }, storageIntervalMs)
+      storageTimer.unref?.()
+    }
     heartbeatTimer = setInterval(() => {
       for (const client of clients) {
         try {
@@ -624,6 +681,9 @@ export function createDevConsoleServer({
     refreshState().catch((error) => logger.error?.('[dev-console] initial state failed:', error))
     Promise.resolve(releases.refresh()).catch((error) =>
       logger.error?.('[dev-console] initial release status failed:', error)
+    )
+    Promise.resolve(storage.refresh()).catch((error) =>
+      logger.error?.('[dev-console] initial storage sizes failed:', error)
     )
   }
 
@@ -646,11 +706,13 @@ export function createDevConsoleServer({
     closed = true
     clearInterval(stateTimer)
     clearInterval(releaseTimer)
+    clearInterval(storageTimer)
     clearInterval(heartbeatTimer)
     clearTimeout(refreshSoonTimer)
     for (const controller of previewControllers) controller.abort()
     previewControllers.clear()
     releases.shutdown?.()
+    storage.shutdown?.()
     for (const client of clients) client.end()
     clients.clear()
     await new Promise((resolveClose) => {

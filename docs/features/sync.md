@@ -21,8 +21,8 @@ synchronized. See [connection](connection.md) for pairing and
 4. The first time a category is turned on, Clara pulls the hub's copy: existing
    hub values win and keys the hub lacks are filled from this device.
 5. Change a synced setting normally. Clara writes local storage immediately,
-   pushes the changed key shortly after, and an imported theme joins the same
-   push with its selection.
+   pushes the changed key shortly after, and selecting a theme shares that one
+   active theme document. Installed theme files stay on their device.
 6. Leave Clara open. Every 30 seconds by default, each device asks only for the
    namespace revision and pulls the full snapshot only when that revision moved.
 7. An admin can change the cadence or turn sync off in the hub panel; see
@@ -60,11 +60,11 @@ synchronized. See [connection](connection.md) for pairing and
    never applies to another. Notifications sync only sounds, UI sounds, volume,
    per-state switches, and the desk idle window, while permission, the desktop
    switch, and push subscriptions stay local; see [notifications](notifications.md).
-5. **Themes move together.** The **Theme** category carries `clara.theme`,
-   `clara.colorTheme`, and `clara.customThemes`; each list is one value that a
-   pull replaces whole, with the hub's copy winning. The catalog applies before
-   the selection so an arrived theme resolves; a missing id falls back to Clara
-   and repairs on the next push.
+5. **One active theme, not the library.** **Theme** carries `clara.theme` mode
+   and one `clara.activeTheme` document (id plus complete validated name, radius,
+   and light/dark/Markdown tokens). Selecting a theme replaces the hub's active
+   document; other devices apply and cache it without needing its file. Installed
+   theme folders stay device-local and are never synchronized or wiped.
 6. **Spaces and isolated choices.** The pinned Spaces are one ordered value that a
    pull replaces whole. Only pinning, unpinning, reordering, or opening an unpinned
    Space writes it; a pull never writes back. A remote active Space updates the
@@ -92,12 +92,12 @@ synchronized. See [connection](connection.md) for pairing and
 - **Pins that differ here** — an open Space unpinned elsewhere stays visible while
   open, and a pinned Space this device has not loaded triggers one list refresh.
 - **Upgrade from Project** — that choice becomes **Spaces** with one full pull.
-- **Custom theme conflicts** — the list is one value, so a pull replaces it. A
-  theme removed elsewhere makes the selected id fall back to Clara and the
-  next push repairs it; two simultaneous additions keep the hub's list, and the
-  losing theme can be imported again.
-- **Theme catalog over the limit** — the hub rejects a value over 64 KB and the
-  client refuses a catalog over 60 KB before storage; local themes stay in place.
+- **Theme conflicts** — only the active document is shared, so a pull replaces
+  the active selection while local libraries stay untouched; deleting the active
+  local theme switches to Clara and shares that selection. Browser/PWA clients
+  show only Clara or the cached active shared theme and never save files. Over
+  the 64 KB hub limit or schema limit the client refuses the value and keeps
+  local files.
 - **Missing or extra keys in a choice** — a key the hub lacks is filled from the
   first enabled device, and keys for choices this device did not enable are
   ignored.
@@ -108,8 +108,7 @@ synchronized. See [connection](connection.md) for pairing and
 - A conflict-resolution UI or a history of prior values
 - Syncing credentials, pairing payloads, drafts, or message content
 - Deleting server entries from the web UI
-- Syncing browser notification permission or a device's push subscription
-- Per-client cadence overrides; the hub panel setting is global
+- Syncing browser notification permission or push subscriptions; per-client cadence overrides
 
 ## Technical appendix
 
@@ -122,8 +121,9 @@ synchronized. See [connection](connection.md) for pairing and
 - Check result: `{ namespace, revision }`; snapshot:
   `{ namespace, revision, entries: [{ key, value, updatedAt }] }`
 - Categories and keys:
-  - Theme: `clara.theme`, `clara.colorTheme`, and `clara.customThemes`;
-    see [theme](theme.md)
+  - Theme: `clara.theme` mode and `clara.activeTheme` document; local
+    `clara.colorTheme`, `clara.installedThemes`, and legacy `clara.customThemes`
+    migration are not synced; see [theme](theme.md)
   - Preferences: `clara.defaultAgent`, `clara.lastAgent` (both v2, per harness),
     `clara.costDisplay`, `clara.inboxDimAfter`, `clara.verbosity`
   - Models: `clara.hiddenModels` (v2, per harness); see [models](models.md)
@@ -140,11 +140,11 @@ synchronized. See [connection](connection.md) for pairing and
   `clara network sync [on|off] [--interval <seconds>]` call it through the hub API
 - Tables: `client_storage` and `client_storage_revisions`
 - Limits: 100 entries per push, 64 KB per value, 500 live entries, 1 MB per
-  namespace; the client caps a theme catalog at 60 KB and 20 themes
+  namespace; a device keeps up to 20 installed theme files, and the active
+  document is bounded by the theme schema limits
 - Health: the panel storage card shows sync counts and bytes, never keys or values
 
 Related: [settings.md](settings.md), [models.md](models.md), [theme.md](theme.md),
 [notifications.md](notifications.md), [panel controls](panel/controls.md),
 [connection.md](connection.md), [E2EE](../architecture/e2ee.md).
-
 </details>

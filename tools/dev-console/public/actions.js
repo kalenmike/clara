@@ -20,6 +20,7 @@ import {
   stoppedStates,
   stoppingStates,
   str,
+  urlTextNode,
 } from './ui.js'
 
 const routineControlReasons = new Set([
@@ -255,8 +256,13 @@ export function createActions(ctx) {
       for (const form of container.querySelectorAll('form.action-item')) {
         const action = catalogActionById(form.dataset.actionId)
         if (!action) continue
-        const submit = form.querySelector('button[type="submit"]')
-        const reasonElement = form.querySelector('.control-reason')
+        const row = form.closest('tr.action-row')
+        const submit = row
+          ? row.querySelector('button[type="submit"]')
+          : form.querySelector('button[type="submit"]')
+        const reasonElement = row
+          ? row.querySelector('.control-reason')
+          : form.querySelector('.control-reason')
         const reason = baseActionBlocker(action)
         applyAvailability(submit, reason, reasonElement)
         if (reasonElement) {
@@ -396,7 +402,7 @@ export function createActions(ctx) {
         h(
           'pre',
           { class: 'output command-output', tabindex: '0' },
-          hasText(preview.command) ? preview.command : 'No command reported.'
+          urlTextNode(hasText(preview.command) ? preview.command : 'No command reported.')
         )
       )
     )
@@ -413,7 +419,11 @@ export function createActions(ctx) {
           'div',
           { class: 'preview-block' },
           h('span', { class: 'field-label' }, `Dry-run output${exitNote}`),
-          h('pre', { class: 'output modal-output', tabindex: '0' }, outputText || '(No output.)')
+          h(
+            'pre',
+            { class: 'output modal-output', tabindex: '0' },
+            urlTextNode(outputText || '(No output.)')
+          )
         )
       )
     }
@@ -672,10 +682,12 @@ export function createActions(ctx) {
       return
     }
     const params = normalizeFormParams(form, action)
+    const row = form.closest('tr.action-row')
+    const fallbackSubmit = row
+      ? row.querySelector('button[type="submit"]')
+      : form.querySelector('button[type="submit"]')
     const submitter =
-      event.submitter instanceof HTMLButtonElement
-        ? event.submitter
-        : form.querySelector('button[type="submit"]')
+      event.submitter instanceof HTMLButtonElement ? event.submitter : fallbackSubmit
     requestAction(action, params, submitter)
   }
 

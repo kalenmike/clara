@@ -51,8 +51,9 @@ Choose **Browse themes** to open the registry gallery, where the official source
 also offers Solarized, Tokyo Night, Gruvbox, Nord, Rose Pine, Catppuccin, and
 Aurora. It reads the verified
 themes your hub can serve, filters by source and provider, and previews the light
-and dark result. **Import theme** stores the theme on this device and selects it.
-A theme that a higher-priority source shadows is shown but cannot be imported, and
+and dark result. **Import theme** saves the theme file in this device's Clara
+config folder, selects it, and keeps it available after you switch away. A theme
+that a higher-priority source shadows is shown but cannot be imported, and
 an unsigned theme is marked because the hub verified its hash chain but not a
 signature. If the gallery is empty, add a registry source in the panel's
 **Store** or import a file instead.
@@ -70,8 +71,9 @@ recolor headings, bold and italic text, links, code, quotes, tables, and rules
 in messages, Markdown files, and Clara Lab without changing the rest of the
 app. Hover and selected rows and controls shade themselves with the active
 theme's text color, so the state stays visible even when a palette uses the same
-color for a panel and its usual highlight. Use the bin button on a custom theme
-to remove it.
+color for a panel and its usual highlight. Installed themes from the Clara
+config folder appear automatically. Use the bin button on an installed theme to
+delete its file from the config folder.
 
 ```json
 {
@@ -115,12 +117,15 @@ panel, and Clara Lab, while corners, borders, and shadows stay crisp. The
 setting applies to this device only and saves as you move the slider. The
 standalone Lab page keeps its own Interface size control in its Settings view.
 
-Theme, mode, and your custom themes are stored on this device. The selected
-palette's accent color marks the left edge of your messages. Turn on
-**Theme** in **Settings → Sync** to store the list and the selected palette on
-your hub for your other paired devices. Remove a theme on one device and it
-disappears from the others. Press `ctrl+shift+x` then `t` to toggle light and dark
-without changing the palette.
+Theme files are stored on this device in its Clara config folder; Clara's
+bundled palette is built in. The selected palette's accent color marks the left
+edge of your messages. On desktop, installing a theme saves it there so you can
+switch back to it later, and deleting it removes the file. Turn on **Theme** in
+**Settings → Sync** to share your current light/dark mode and active theme
+(including its radius and Markdown colors) with your other paired devices.
+Installed theme libraries stay on each device. Browser and installed PWA
+clients can use only Clara or the active shared theme. Press `ctrl+shift+x` then
+`t` to toggle light and dark without changing the palette.
 
 The hub panel opened from Clara at `/hub` uses this theme, radius, and mode. The
 server-served panel keeps its own Light, Dark, and System switch. Clara Lab at

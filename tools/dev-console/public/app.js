@@ -13,6 +13,7 @@ import {
   list,
   replace,
   setStateText,
+  setTextWithUrls,
   str,
 } from './ui.js'
 import { createRenderer } from './render.js'
@@ -31,12 +32,14 @@ const app = {
   booting: false,
   stateLoading: false,
   releasePending: false,
+  storagePending: false,
   activeJob: null,
   activeJobID: null,
   selectedJob: null,
   selectedJobID: null,
   jobLoadError: null,
   jobCancelPending: false,
+  terminalPending: false,
   activityExpanded: false,
   activityTouched: false,
   lastLiveText: '',
@@ -90,7 +93,7 @@ function showBanner(title, error, source = 'action') {
   dom.errorTitle.textContent = title
   dom.errorMessage.textContent = message
   if (output) {
-    dom.errorOutput.textContent = output
+    setTextWithUrls(dom.errorOutput, output)
     dom.errorDetails.open = false
     dom.errorDetails.hidden = false
   } else {
@@ -112,6 +115,29 @@ function announce(text) {
     }, 25)
   } else {
     dom.actionLive.textContent = text
+  }
+}
+
+function updateTerminalButton() {
+  if (!dom.openTerminal) return
+  dom.openTerminal.disabled = !app.token || app.terminalPending
+  dom.openTerminal.textContent = app.terminalPending ? 'Opening…' : 'Open terminal'
+}
+
+async function handleOpenTerminal() {
+  if (!app.token || app.terminalPending) return
+  app.terminalPending = true
+  updateTerminalButton()
+  try {
+    const result = await request('/api/terminal/open', { method: 'POST' })
+    if (bannerState.source === 'terminal') hideBanner('terminal')
+    const name = isRecord(result) && hasText(result.command) ? ` ${result.command}` : ''
+    announce(`Opened terminal${name} in the checkout.`)
+  } catch (error) {
+    showBanner('Could not open terminal', error, 'terminal')
+  } finally {
+    app.terminalPending = false
+    updateTerminalButton()
   }
 }
 
@@ -161,6 +187,33 @@ async function handleReleaseRefresh() {
     releaseInFlight = false
     app.releasePending = false
     ctx.updateReleaseButton()
+  }
+}
+
+async function handleStorageRefresh() {
+  if (app.storagePending || !app.token) return
+  app.storagePending = true
+  ctx.updateStorageButton()
+  try {
+    const result = await request('/api/storage/refresh', { method: 'POST' })
+    if (app.state) {
+      const current = isRecord(app.state.storage) ? app.state.storage : {}
+      app.state = {
+        ...app.state,
+        storage: {
+          ...current,
+          state: isRecord(result) && hasText(result.state) ? result.state : 'loading',
+        },
+      }
+    }
+    if (bannerState.source === 'storage') hideBanner('storage')
+    ctx.renderStorage()
+    announce('Refreshing storage sizes.')
+  } catch (error) {
+    showBanner('Could not refresh storage sizes', error, 'storage')
+  } finally {
+    app.storagePending = false
+    ctx.updateStorageButton()
   }
 }
 
@@ -346,7 +399,7 @@ function updateActivityOutput(jobId, text) {
   const newJob = pre.dataset.jobId !== jobId
   if (!changed && !newJob) return
   const nearBottom = pre.scrollHeight - pre.scrollTop - pre.clientHeight <= 24
-  if (changed) pre.textContent = text
+  if (changed) setTextWithUrls(pre, text)
   pre.dataset.jobId = jobId
   if (newJob || nearBottom) pre.scrollTop = pre.scrollHeight
 }
@@ -578,6 +631,7 @@ function renderAll() {
   ctx.renderOverview()
   ctx.renderServices()
   ctx.renderVersions()
+  ctx.renderStorage()
   ctx.renderReleases()
   ctx.syncActionAvailability()
   renderActivity()
@@ -749,6 +803,7 @@ async function boot() {
     startPolling()
     app.booting = false
     ctx.updateRefreshButton()
+    updateTerminalButton()
   } catch (error) {
     app.booting = false
     app.token = ''
@@ -762,6 +817,7 @@ async function boot() {
     ctx.renderActions()
     ctx.renderFooter()
     ctx.updateRefreshButton()
+    updateTerminalButton()
   }
 }
 
@@ -775,8 +831,16 @@ function onDocumentClick(event) {
     else refreshState()
     return
   }
+  if (button.id === 'open-terminal') {
+    handleOpenTerminal()
+    return
+  }
   if (button.id === 'releases-refresh') {
     handleReleaseRefresh()
+    return
+  }
+  if (button.id === 'storage-refresh') {
+    handleStorageRefresh()
     return
   }
   if (button.id === 'error-dismiss') {
@@ -828,6 +892,7 @@ function init() {
     headerContext: $('header-context'),
     connection: $('connection'),
     connectionText: $('connection-text'),
+    openTerminal: $('open-terminal'),
     refreshButton: $('refresh-button'),
     errorBanner: $('error-banner'),
     errorTitle: $('error-title'),
@@ -838,6 +903,9 @@ function init() {
     overview: $('overview'),
     services: $('services'),
     versions: $('versions'),
+    storage: $('storage'),
+    storageMeta: $('storage-meta'),
+    storageRefresh: $('storage-refresh'),
     releases: $('releases'),
     releasesRefresh: $('releases-refresh'),
     actions: $('actions'),
@@ -885,6 +953,8 @@ function init() {
   window.setInterval(updateElapsed, 1000)
   ctx.updateRefreshButton()
   ctx.updateReleaseButton()
+  ctx.updateStorageButton()
+  updateTerminalButton()
   boot()
 }
 

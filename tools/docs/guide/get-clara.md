@@ -126,7 +126,9 @@ prompt (`--yes` is required for non-interactive use). The hub panel's **Store** 
 read-only catalog of available packages, **Interfaces** manages Desktop and
 Terminal installs on the hub host with Install, Upgrade, Uninstall, provenance,
 and exact CLI hints, and **Settings → Appearance → Browse themes** reads
-verified themes through the hub.
+verified themes through the hub. Installing a theme package writes a validated
+JSON file under `~/.config/clara/themes`, where Clara Desktop detects it
+automatically; only the active theme is shared through Theme sync.
 
 ## Everyday commands
 

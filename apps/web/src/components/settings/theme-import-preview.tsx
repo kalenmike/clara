@@ -13,8 +13,8 @@ export function ThemeImportPreview({ theme }: { theme: ThemeDefinition }) {
         <ThemePreview theme={theme} mode="dark" />
       </div>
       <Text variant="caption" tone="muted">
-        Unspecified tokens use the Clara palette and harness radius. The theme is stored on this
-        device and joins Theme sync when it is enabled.
+        Unspecified tokens use the Clara palette and harness radius. The theme is saved in this
+        device's config folder and joins Theme sync when it is selected.
       </Text>
     </div>
   )

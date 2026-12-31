@@ -132,6 +132,35 @@ export function formatClock(value) {
   return Number.isNaN(date.getTime()) ? str(value) : clockFormatter.format(date)
 }
 
+export function groupStorageLocations(locations) {
+  const groups = { clara: [], repository: [], worktrees: [], other: [] }
+  for (const location of list(locations).filter(isRecord)) {
+    const kind = str(location.kind)
+    if (kind === 'config' || kind === 'data') groups.clara.push(location)
+    else if (kind === 'repository') groups.repository.push(location)
+    else if (kind === 'worktree') groups.worktrees.push(location)
+    else groups.other.push(location)
+  }
+  return groups
+}
+
+export function formatBytes(bytes) {
+  const value = Number(bytes)
+  if (!Number.isFinite(value) || value <= 0) return '0 B'
+  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+  let amount = value
+  let index = 0
+  while (amount >= 1024 && index < units.length - 1) {
+    amount /= 1024
+    index += 1
+  }
+  if (index === 0) return `${Math.round(amount)} B`
+  const digits = amount >= 100 ? 0 : amount >= 10 ? 1 : 2
+  let text = amount.toFixed(digits)
+  if (text.includes('.')) text = text.replace(/\.?0+$/, '')
+  return `${text} ${units[index]}`
+}
+
 export function formatDuration(ms) {
   if (!Number.isFinite(ms) || ms < 0) return ''
   if (ms < 1000) return `${Math.round(ms)}ms`
@@ -296,31 +325,13 @@ function skeletonFactsGrid(count) {
   return grid
 }
 
-function skeletonActionCard() {
-  return h(
-    'div',
-    { class: 'skeleton-action-card' },
-    skeletonBar('is-short', 'skeleton-action-title'),
-    skeletonBar('is-long'),
-    skeletonBar('is-medium'),
-    h(
-      'div',
-      { class: 'skeleton-fields' },
-      h('span', { class: 'skeleton-field' }),
-      h('span', { class: 'skeleton-field' })
-    ),
-    h('span', { class: 'skeleton-button' })
-  )
-}
-
 function skeletonBand(effectKey) {
   return h(
     'div',
     { class: `skeleton-band skeleton-band-${effectKey}` },
     skeletonBar('is-short', 'skeleton-heading'),
     skeletonBar('is-medium', 'skeleton-band-desc'),
-    skeletonBar('is-tiny', 'skeleton-group-title'),
-    h('div', { class: 'skeleton-action-grid' }, skeletonActionCard(), skeletonActionCard())
+    skeletonTable(3, 2)
   )
 }
 
@@ -389,6 +400,8 @@ export function skeleton(kind, label = 'Loading…', options = {}) {
         skeletonFactsGrid(3)
       )
     )
+  } else if (kind === 'storage') {
+    visual.append(skeletonSubsection(4, 4))
   } else if (kind === 'actions') {
     const bands = list(options.bands).length ? options.bands : ['local', 'install']
     for (const effectKey of bands) visual.append(skeletonBand(effectKey))
@@ -407,13 +420,57 @@ export function skeleton(kind, label = 'Loading…', options = {}) {
   return root
 }
 
+const URL_PATTERN = /https?:\/\/[^\s<>"']+/g
+
+export function splitUrlText(text) {
+  const value = str(text)
+  const segments = []
+  URL_PATTERN.lastIndex = 0
+  let last = 0
+  let match
+  while ((match = URL_PATTERN.exec(value))) {
+    if (match.index > last) segments.push({ type: 'text', value: value.slice(last, match.index) })
+    segments.push({ type: 'url', value: match[0] })
+    last = match.index + match[0].length
+  }
+  if (last === 0) return [{ type: 'text', value }]
+  if (last < value.length) segments.push({ type: 'text', value: value.slice(last) })
+  return segments
+}
+
+export function urlTextNode(text) {
+  const segments = splitUrlText(text)
+  if (segments.length === 1 && segments[0].type === 'text') {
+    return document.createTextNode(segments[0].value)
+  }
+  const fragment = document.createDocumentFragment()
+  for (const segment of segments) {
+    fragment.append(
+      segment.type === 'url'
+        ? h('span', { class: 'url-text' }, segment.value)
+        : document.createTextNode(segment.value)
+    )
+  }
+  return fragment
+}
+
+export function setTextWithUrls(node, text) {
+  node.replaceChildren(urlTextNode(text))
+}
+
 export function linkNode(rawUrl, fallback = '—') {
   if (!hasText(rawUrl)) return h('span', { class: 'muted' }, fallback)
   const href = safeHttpUrl(rawUrl)
-  if (!href) return h('span', { class: 'mono' }, rawUrl)
+  if (!href) return h('span', { class: 'mono url-text' }, rawUrl)
   return h(
     'a',
-    { href, class: 'link', target: '_blank', rel: 'noopener noreferrer', title: 'Open in new tab' },
+    {
+      href,
+      class: 'link url-text',
+      target: '_blank',
+      rel: 'noopener noreferrer',
+      title: 'Open in new tab',
+    },
     rawUrl
   )
 }

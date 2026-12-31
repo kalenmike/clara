@@ -24,10 +24,10 @@ export function ThemeRemoveDialog({ theme, onClose }: ThemeRemoveDialogProps) {
     onClose()
   }
 
-  function confirm() {
+  async function confirm() {
     if (!theme) return
-    if (!removeCustomTheme(theme.value)) {
-      setError('Clara could not remove this theme from the browser.')
+    if (!(await removeCustomTheme(theme.value))) {
+      setError('Clara could not remove this theme file from the config folder.')
       return
     }
     close()
@@ -44,8 +44,8 @@ export function ThemeRemoveDialog({ theme, onClose }: ThemeRemoveDialogProps) {
         <DialogHeader>
           <DialogTitle>Remove {theme?.label ?? 'this theme'}?</DialogTitle>
           <DialogDescription>
-            Clara removes the theme from this device. When Theme sync is on, it is removed from the
-            hub as well and disappears from your other devices.
+            Clara deletes this theme file from this device's config folder. Other devices keep their
+            own copies, and the shared active theme switches to Clara if this was the active theme.
           </DialogDescription>
         </DialogHeader>
         {error && (
@@ -57,7 +57,7 @@ export function ThemeRemoveDialog({ theme, onClose }: ThemeRemoveDialogProps) {
           <Button type="button" variant="outline" onClick={close}>
             Cancel
           </Button>
-          <Button type="button" variant="destructive" onClick={confirm}>
+          <Button type="button" variant="destructive" onClick={() => void confirm()}>
             Remove
           </Button>
         </DialogFooter>

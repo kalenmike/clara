@@ -7,6 +7,7 @@ import { JobRunnerError } from '../src/jobs.mjs'
 import { RegistryError } from '../src/registry.mjs'
 import { createDevConsoleServer } from '../src/server.mjs'
 import { commandDisplay } from '../src/process.mjs'
+import { TerminalOpenError } from '../src/terminal.mjs'
 import { fakeSpawn } from './helpers.mjs'
 
 const servers = []
@@ -36,6 +37,7 @@ function makeHarness({ spawnImpl = fakeSpawn(() => ({ code: 0, stdout: '' })) } 
   const registryStartCalls = []
   let registryStopCalls = 0
   let releaseRefreshCalls = 0
+  let storageRefreshCalls = 0
   let registry = {
     url: 'http://127.0.0.1:8799/v1',
     configPath: '/tmp/config.json',
@@ -160,6 +162,22 @@ function makeHarness({ spawnImpl = fakeSpawn(() => ({ code: 0, stdout: '' })) } 
     },
   }
 
+  const storageCache = {
+    onChange: null,
+    snapshot: () => ({
+      state: 'ready',
+      checkedAt: '2026-12-31T09:00:00.000Z',
+      totalBytes: 0,
+      totalFiles: 0,
+      locations: [],
+    }),
+    async refresh() {
+      storageRefreshCalls += 1
+      return { state: 'loading' }
+    },
+    shutdown() {},
+  }
+
   const baseState = {
     checkout: {
       name: 'clara',
@@ -179,6 +197,7 @@ function makeHarness({ spawnImpl = fakeSpawn(() => ({ code: 0, stdout: '' })) } 
     runner,
     registry: registryService,
     releaseCache,
+    storageCache,
     spawnImpl,
     startCalls,
     registryStartCalls,
@@ -188,12 +207,16 @@ function makeHarness({ spawnImpl = fakeSpawn(() => ({ code: 0, stdout: '' })) } 
     get releaseRefreshCalls() {
       return releaseRefreshCalls
     },
-    collectStateImpl: async ({ registrySnapshot, releaseSnapshot, activity }) => ({
+    get storageRefreshCalls() {
+      return storageRefreshCalls
+    },
+    collectStateImpl: async ({ registrySnapshot, releaseSnapshot, storageSnapshot, activity }) => ({
       schemaVersion: 1,
       generatedAt: '2026-12-31T09:00:00.000Z',
       platform: 'linux',
       ...baseState,
       releases: releaseSnapshot,
+      storage: storageSnapshot,
       registry: await registrySnapshot,
       activity,
     }),
@@ -297,6 +320,53 @@ describe('dev console HTTP surface', () => {
     ).toBe(403)
     expect((await api(entry, '/..%2fpackage.json')).status).toBe(403)
     expect((await api(entry, '/api/nope')).status).toBe(404)
+  })
+
+  it('opens a terminal only through the authenticated same-origin POST', async () => {
+    const calls = []
+    const { console: entry } = await startServer({
+      ...makeHarness(),
+      openTerminalImpl: async (options) => {
+        calls.push(options)
+        return { command: 'my-term', args: [], configured: true }
+      },
+    })
+    expect(
+      (await api(entry, '/api/terminal/open', { method: 'POST', authorized: false })).status
+    ).toBe(401)
+    expect(
+      (
+        await api(entry, '/api/terminal/open', {
+          method: 'POST',
+          headers: { origin: 'http://attacker.example' },
+        })
+      ).status
+    ).toBe(403)
+    expect((await api(entry, '/api/terminal/open')).status).toBe(404)
+
+    const response = await api(entry, '/api/terminal/open', { method: 'POST' })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      opened: true,
+      command: 'my-term',
+      configured: true,
+    })
+    expect(calls).toHaveLength(1)
+    expect(calls[0].root).toBe(process.cwd())
+  })
+
+  it('reports an unavailable terminal as a service error', async () => {
+    const { console: entry } = await startServer({
+      ...makeHarness(),
+      openTerminalImpl: async () => {
+        throw new TerminalOpenError('No terminal could be opened. Set $TERMINAL.')
+      },
+    })
+    const response = await api(entry, '/api/terminal/open', { method: 'POST' })
+    expect(response.status).toBe(503)
+    expect(await response.json()).toMatchObject({
+      error: { code: 'terminal_unavailable', message: expect.stringContaining('$TERMINAL') },
+    })
   })
 
   it('requires a matching preview before confirmed actions and consumes it once', async () => {
@@ -419,6 +489,27 @@ describe('dev console HTTP surface', () => {
     expect(stop.status).toBe(200)
     expect((await stop.json()).registry.state).toBe('stopped')
     expect(harness.registryStopCalls).toBe(1)
+  })
+
+  it('refreshes cached storage sizes and exposes storage state', async () => {
+    const harness = makeHarness()
+    const { console: entry } = await startServer(harness)
+    expect(harness.storageRefreshCalls).toBeGreaterThanOrEqual(1)
+
+    expect(
+      (await api(entry, '/api/storage/refresh', { method: 'POST', authorized: false })).status
+    ).toBe(401)
+    const before = harness.storageRefreshCalls
+    const refresh = await api(entry, '/api/storage/refresh', { method: 'POST' })
+    expect(refresh.status).toBe(202)
+    expect(await refresh.json()).toEqual({ state: 'loading' })
+    expect(harness.storageRefreshCalls).toBeGreaterThan(before)
+
+    const state = await api(entry, '/api/state')
+    expect(state.status).toBe(200)
+    expect(await state.json()).toMatchObject({
+      storage: { state: 'ready', totalBytes: 0, totalFiles: 0, locations: [] },
+    })
   })
 
   it('refreshes release status and streams snapshots over SSE', async () => {
