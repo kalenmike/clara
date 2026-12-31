@@ -54,6 +54,8 @@ type RelayOptions = {
     socket: WebSocket,
     sid: string
   ) => { code: DeviceErrorCode; message: string } | undefined
+  /** Send extra sealed states once the handshake completes. */
+  afterReady?: (send: (payload: ClaraAction | ClaraState) => void) => void
 }
 
 let server: Server
@@ -195,6 +197,39 @@ describe('relay fetch transport', () => {
       syncIntervalMs: 15_000,
     })
   })
+
+  it('emits a sealed notification.alert state to notification listeners', async () => {
+    const relay = await startRelay(undefined, {
+      afterReady: (send) => {
+        send({
+          type: 'notification.alert',
+          kind: 'limit-reset',
+          title: 'Weekly limit available again',
+          body: 'Weekly limit on Max for Ada laptop is available to use again.',
+          url: '/',
+          tag: 'clara:usage-reminder:reminder-1',
+        })
+      },
+    })
+    const received: unknown[] = []
+    const unsubscribe = relay.transport.subscribeNotification((state) => received.push(state))
+
+    try {
+      await relay.transport.connect()
+      await waitFor(() => received.length === 1)
+      expect(received[0]).toEqual({
+        type: 'notification.alert',
+        kind: 'limit-reset',
+        title: 'Weekly limit available again',
+        body: 'Weekly limit on Max for Ada laptop is available to use again.',
+        url: '/',
+        tag: 'clara:usage-reminder:reminder-1',
+      })
+    } finally {
+      unsubscribe()
+      await relay.close()
+    }
+  }, 15_000)
 })
 
 describe('relay grant handshake', () => {
@@ -749,6 +784,7 @@ function attachFakeAgent(
           syncIntervalMs: 15_000,
         },
       })
+      options.afterReady?.(send)
       if (options.closeAfterReady) chain = chain.then(() => socket.close(1000, 'test reconnect'))
       return
     }

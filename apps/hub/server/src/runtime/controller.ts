@@ -25,6 +25,7 @@ import type {
   AdapterInstallOfferInput,
   AgentEngineInfo,
   AgentInfo,
+  ClaraState,
   LocalAccessMode,
   PanelConfigInfo,
   PanelConfigUpdate,
@@ -585,6 +586,22 @@ export class RuntimeController {
         readUsage: (input, signal) => readAdapterPlanUsage(options.harness, input, signal),
         adapterLabel: (harnessID) => options.harness.connection(harnessID)?.label ?? 'your adapter',
         adapterPresent: (harnessID) => options.harness.connection(harnessID) !== undefined,
+        isDeskActive: () =>
+          this.localAgent.deskHoldActive() || (this.relayAgent?.deskHoldActive() ?? false),
+        notifyLive: (payload) => {
+          const state: ClaraState = {
+            type: 'notification.alert',
+            kind: payload.kind,
+            title: payload.title,
+            body: payload.body,
+            url: payload.url,
+            tag: payload.tag,
+          }
+          return (
+            this.localAgent.broadcastClientState(state) +
+            (this.relayAgent?.broadcastClientState(state) ?? 0)
+          )
+        },
         log: options.log,
       })
     }

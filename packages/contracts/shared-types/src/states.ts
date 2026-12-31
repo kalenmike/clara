@@ -53,6 +53,14 @@ export type ClaraState =
       error?: string
     }
   | {
+      type: 'notification.alert'
+      kind: 'limit-reset'
+      title: string
+      body: string
+      url: string
+      tag: string
+    }
+  | {
       type: 'sync.revision'
       id: string
       namespace: string

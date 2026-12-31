@@ -6,6 +6,7 @@ import type { ClaraCryptoKey, ClaraPlatform } from './platform.ts'
 import {
   createRelayTransport,
   type EnrolledDevice,
+  type NotificationAlertState,
   type PushStatusState,
   type RelayTransportStatus,
   type SyncRequestAction,
@@ -59,6 +60,7 @@ export type ConnectionSummary = {
 export type ClientControl = {
   send: (action: ClaraAction) => Promise<void>
   subscribePush: (listener: (state: PushStatusState) => void) => () => void
+  subscribeNotification: (listener: (state: NotificationAlertState) => void) => () => void
   requestSync: (action: SyncRequestAction) => Promise<SyncResponse>
   /** The tunnel's path-based fetch, for other typed surfaces on the same connection. */
   fetch: typeof globalThis.fetch
@@ -153,6 +155,7 @@ export function createClient(
     control: {
       send: (action) => transport.sendAction(action),
       subscribePush: (listener) => transport.subscribePush(listener),
+      subscribeNotification: (listener) => transport.subscribeNotification(listener),
       requestSync: (action) => transport.requestSync(action),
       fetch: transport.fetch,
     },
