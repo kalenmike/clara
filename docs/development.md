@@ -35,10 +35,11 @@ skips opening the browser. The console lives in `tools/dev-console`, has no
 build step or runtime dependencies beyond Node, and is not shipped with Clara.
 
 It shows checkout and Clara service state, installed vs local versions,
-published release status, and the dev registry in Overview, Services, Releases,
-and Actions tabs. The job activity bar stays visible below every tab. **Open
-terminal** launches your configured terminal (`$TERMINAL`, or the platform
-default) in the checkout root; the browser does not send commands to it.
+folder storage sizes, published release status, and the dev registry in
+Overview, Services, Storage, Releases, and Actions tabs. The job activity bar
+stays visible below every tab. **Open terminal** launches your configured
+terminal (`$TERMINAL`, or the platform default) in the checkout root; the
+browser does not send commands to it.
 Actions run allowlisted existing `pnpm task`, `pnpm`, and installed `clara` commands;
 the console does not accept free-form commands. Action groups cover the Clara stack and scoped
 services, builds and install reinstalls, dev registry start/rebuild/stop,
@@ -55,6 +56,13 @@ refreshes live over SSE, release status is cached and refreshed separately, and
 a failed source is shown without hiding the rest. The server binds only to
 loopback, checks `Host` and `Origin`, and requires a per-launch token for
 authenticated API requests.
+
+The Storage tab reports the size of the Clara config folder
+(`CLARA_CONFIG_DIR` or `$XDG_CONFIG_HOME/clara`), the Clara local data folder
+(`CLARA_DATA_DIR` or `$XDG_DATA_HOME/clara`), the primary repository, and each
+configured git worktree individually, with file counts and share of the watched
+total. Sizes are measured in the background without following symlinks, cached
+between refreshes, refreshed on demand, and not walked on every state tick.
 
 Run the console tests with `pnpm --filter @clara/dev-console test`.
 

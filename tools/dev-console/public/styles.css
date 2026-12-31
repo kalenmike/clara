@@ -1404,6 +1404,95 @@ h3 {
   width: 32%;
 }
 
+/* Storage */
+
+.storage-summary {
+  margin-bottom: 0.35rem;
+  color: var(--text-soft);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.storage-summary strong {
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+.storage-table th:nth-child(2),
+.storage-table td:nth-child(2) {
+  width: 6.5rem;
+}
+
+.storage-table th:nth-child(3),
+.storage-table td:nth-child(3) {
+  width: 11rem;
+}
+
+.storage-table th:nth-child(4),
+.storage-table td:nth-child(4) {
+  width: 5.5rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.storage-name {
+  font-weight: 660;
+}
+
+.storage-size {
+  font-size: 0.8125rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.storage-share {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.storage-meter {
+  flex: 0 1 5rem;
+  width: 5rem;
+  height: 0.42rem;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  appearance: none;
+  background: var(--surface-muted);
+}
+
+.storage-meter::-webkit-progress-bar {
+  border-radius: 999px;
+  background: var(--surface-muted);
+}
+
+.storage-meter::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.storage-meter::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.storage-error {
+  color: var(--warning);
+}
+
+.data-table tfoot td {
+  padding: 0.6rem 0.7rem;
+  border-top: 1px solid var(--border);
+  background: var(--surface-muted);
+  font-size: 0.8125rem;
+}
+
 /* Registry */
 
 .registry-block {

@@ -6,6 +6,7 @@ import {
   dirtyFileLimit,
   effectInfo,
   effectOrder,
+  formatBytes,
   formatClock,
   formatDateTime,
   formatValue,
@@ -817,6 +818,186 @@ export function createRenderer(ctx) {
     replace(dom.versions, nodes)
   }
 
+  function storageLocationLabel(location) {
+    if (hasText(location.label)) return location.label
+    if (hasText(location.branch)) return location.branch
+    if (hasText(location.path)) return location.path
+    return str(location.kind) || 'Folder'
+  }
+
+  function buildStorageTable(locations, totalBytes, totalFiles) {
+    const table = h('table', { class: 'data-table storage-table' })
+    table.append(
+      h(
+        'thead',
+        null,
+        h(
+          'tr',
+          null,
+          ['Location', 'Size', 'Share', 'Files'].map((label) => h('th', { scope: 'col' }, label))
+        )
+      )
+    )
+    const body = h('tbody')
+    for (const location of locations) {
+      const missing = location.exists === false
+      const bytes = Number.isFinite(Number(location.bytes)) ? Number(location.bytes) : 0
+      const files = Number.isFinite(Number(location.files)) ? Number(location.files) : 0
+      const share = totalBytes > 0 ? bytes / totalBytes : 0
+      let shareText = '0%'
+      if (share > 0) {
+        shareText = share < 0.001 ? '<0.1%' : `${(share * 100).toFixed(share < 0.1 ? 1 : 0)}%`
+      }
+      const meta = []
+      if (hasText(location.path)) {
+        meta.push(h('span', { class: 'cell-sub mono' }, location.path))
+      }
+      if (location.kind === 'worktree' && location.detached === true) {
+        meta.push(h('span', { class: 'cell-sub' }, 'Detached HEAD'))
+      }
+      if (missing) meta.push(h('span', { class: 'cell-sub' }, 'Folder does not exist'))
+      if (hasText(location.error)) {
+        meta.push(h('span', { class: 'cell-sub storage-error' }, location.error))
+      }
+      body.append(
+        h(
+          'tr',
+          null,
+          h(
+            'td',
+            { class: 'cell-storage', 'data-label': 'Location' },
+            h('strong', { class: 'storage-name' }, storageLocationLabel(location)),
+            ...meta
+          ),
+          h(
+            'td',
+            { 'data-label': 'Size' },
+            h('span', { class: `storage-size mono${missing ? ' muted' : ''}` }, formatBytes(bytes))
+          ),
+          h(
+            'td',
+            { 'data-label': 'Share' },
+            h(
+              'div',
+              { class: 'storage-share' },
+              h('progress', {
+                class: 'storage-meter',
+                max: Math.max(totalBytes, 1),
+                value: bytes,
+                'aria-label': `${storageLocationLabel(location)} share of watched storage`,
+              }),
+              h('span', null, shareText)
+            )
+          ),
+          h('td', { 'data-label': 'Files' }, files.toLocaleString())
+        )
+      )
+    }
+    table.append(body)
+    table.append(
+      h(
+        'tfoot',
+        null,
+        h(
+          'tr',
+          null,
+          h('td', null, h('strong', null, `Total (${plural(locations.length, 'folder')})`)),
+          h('td', null, h('strong', { class: 'mono' }, formatBytes(totalBytes))),
+          h('td', null, '100%'),
+          h('td', null, totalFiles.toLocaleString())
+        )
+      )
+    )
+    return h(
+      'div',
+      { class: 'table-wrap', role: 'region', 'aria-label': 'Folder sizes', tabindex: '0' },
+      table
+    )
+  }
+
+  function updateStorageButton() {
+    if (!dom.storageRefresh) return
+    const loading = app.storagePending || app.state?.storage?.state === 'loading'
+    dom.storageRefresh.disabled = !app.token || loading
+    dom.storageRefresh.textContent = loading ? 'Measuring…' : 'Refresh sizes'
+    dom.storageRefresh.setAttribute('aria-busy', loading ? 'true' : 'false')
+  }
+
+  function renderStorage() {
+    if (!dom.storage) return
+    if (!app.state) {
+      if (dom.storageMeta) dom.storageMeta.textContent = 'Waiting for state…'
+      replace(
+        dom.storage,
+        noticeBox('warning', 'Unavailable:', 'Storage sizes could not be loaded.')
+      )
+      updateStorageButton()
+      return
+    }
+    const storage = isRecord(app.state.storage) ? app.state.storage : null
+    if (!storage) {
+      if (dom.storageMeta) dom.storageMeta.textContent = 'Not reported'
+      replace(dom.storage, noticeBox('warning', 'Unavailable:', 'Storage state was not reported.'))
+      updateStorageButton()
+      return
+    }
+    const locations = list(storage.locations).filter(isRecord)
+    const totalBytes = Number.isFinite(Number(storage.totalBytes))
+      ? Number(storage.totalBytes)
+      : locations.reduce(
+          (sum, location) =>
+            sum + (Number.isFinite(Number(location.bytes)) ? Number(location.bytes) : 0),
+          0
+        )
+    const totalFiles = Number.isFinite(Number(storage.totalFiles))
+      ? Number(storage.totalFiles)
+      : locations.reduce(
+          (sum, location) =>
+            sum + (Number.isFinite(Number(location.files)) ? Number(location.files) : 0),
+          0
+        )
+    const metaParts = []
+    if (storage.state === 'loading') metaParts.push('Refreshing sizes…')
+    if (hasText(storage.checkedAt)) {
+      metaParts.push(`Sizes checked ${formatDateTime(storage.checkedAt)}`)
+    } else if (storage.state === 'idle') {
+      metaParts.push('Waiting for sizes…')
+    }
+    if (dom.storageMeta) dom.storageMeta.textContent = metaParts.join(' · ') || 'Folder sizes'
+    updateStorageButton()
+
+    if (storage.state === 'idle' || (storage.state === 'loading' && locations.length === 0)) {
+      replace(dom.storage, skeleton('storage', 'Measuring folder sizes…'))
+      return
+    }
+    const nodes = []
+    if (hasText(storage.warning)) {
+      nodes.push(noticeBox('warning', 'Worktree discovery:', storage.warning))
+    }
+    if (hasText(storage.error)) {
+      nodes.push(noticeBox('warning', 'Sizes unavailable:', storage.error))
+    }
+    if (locations.length === 0) {
+      nodes.push(h('p', { class: 'empty' }, 'No storage folders were reported.'))
+    } else {
+      nodes.push(
+        h(
+          'p',
+          { class: 'storage-summary' },
+          h('strong', null, formatBytes(totalBytes)),
+          ` across ${plural(locations.length, 'folder')} · ${totalFiles.toLocaleString()} files`
+        ),
+        h(
+          'p',
+          { class: 'subsection-note' },
+          'Folder sizes include files below each path and do not follow symlinks. Sizes refresh automatically and on demand.'
+        ),
+        buildStorageTable(locations, totalBytes, totalFiles)
+      )
+    }
+    replace(dom.storage, nodes)
+  }
+
   function summaryLabel(key) {
     const labels = {
       upToDate: 'Up to date',
@@ -1391,6 +1572,7 @@ export function createRenderer(ctx) {
       dom.versions,
       noticeBox('warning', 'Unavailable:', 'Version state could not be loaded.')
     )
+    replace(dom.storage, noticeBox('warning', 'Unavailable:', 'Storage sizes could not be loaded.'))
     replace(
       dom.releases,
       noticeBox('warning', 'Unavailable:', 'Release status could not be loaded.')
@@ -1427,6 +1609,8 @@ export function createRenderer(ctx) {
     installedVersionCell,
     buildVersionTable,
     renderVersions,
+    renderStorage,
+    updateStorageButton,
     summaryLabel,
     summaryTone,
     renderReleases,

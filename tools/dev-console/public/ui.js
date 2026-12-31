@@ -132,6 +132,23 @@ export function formatClock(value) {
   return Number.isNaN(date.getTime()) ? str(value) : clockFormatter.format(date)
 }
 
+export function formatBytes(bytes) {
+  const value = Number(bytes)
+  if (!Number.isFinite(value) || value <= 0) return '0 B'
+  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+  let amount = value
+  let index = 0
+  while (amount >= 1024 && index < units.length - 1) {
+    amount /= 1024
+    index += 1
+  }
+  if (index === 0) return `${Math.round(amount)} B`
+  const digits = amount >= 100 ? 0 : amount >= 10 ? 1 : 2
+  let text = amount.toFixed(digits)
+  if (text.includes('.')) text = text.replace(/\.?0+$/, '')
+  return `${text} ${units[index]}`
+}
+
 export function formatDuration(ms) {
   if (!Number.isFinite(ms) || ms < 0) return ''
   if (ms < 1000) return `${Math.round(ms)}ms`
@@ -389,6 +406,8 @@ export function skeleton(kind, label = 'Loading…', options = {}) {
         skeletonFactsGrid(3)
       )
     )
+  } else if (kind === 'storage') {
+    visual.append(skeletonSubsection(4, 4))
   } else if (kind === 'actions') {
     const bands = list(options.bands).length ? options.bands : ['local', 'install']
     for (const effectKey of bands) visual.append(skeletonBand(effectKey))

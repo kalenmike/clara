@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { splitUrlText } from '../public/ui.js'
+import { formatBytes, splitUrlText } from '../public/ui.js'
 
 describe('splitUrlText', () => {
   it('keeps URLs as single segments between plain text runs', () => {
@@ -17,5 +17,16 @@ describe('splitUrlText', () => {
   it('returns plain text unchanged when there is no URL', () => {
     expect(splitUrlText('plain output\n')).toEqual([{ type: 'text', value: 'plain output\n' }])
     expect(splitUrlText('')).toEqual([{ type: 'text', value: '' }])
+  })
+})
+
+describe('formatBytes', () => {
+  it('formats zero, binary units, and large folders compactly', () => {
+    expect(formatBytes(0)).toBe('0 B')
+    expect(formatBytes(900)).toBe('900 B')
+    expect(formatBytes(1536)).toBe('1.5 KB')
+    expect(formatBytes(20800)).toBe('20.3 KB')
+    expect(formatBytes(3166809265)).toBe('2.95 GB')
+    expect(formatBytes(18263081687)).toBe('17 GB')
   })
 })
