@@ -26,8 +26,10 @@ import {
   serviceActionIds,
   serviceTone,
   shortCommit,
+  stateText,
   statusBadge,
   str,
+  skeleton,
 } from './ui.js'
 
 export function createRenderer(ctx) {
@@ -36,6 +38,7 @@ export function createRenderer(ctx) {
   const serviceActionReasons = (...args) => ctx.serviceActionReasons(...args)
   const registryDisplay = (...args) => ctx.registryDisplay(...args)
   const registryControlReasons = (...args) => ctx.registryControlReasons(...args)
+  const isRoutineControlReason = (...args) => ctx.isRoutineControlReason(...args)
 
   function catalogActions() {
     return list(app.catalog?.actions).filter(isRecord)
@@ -57,10 +60,9 @@ export function createRenderer(ctx) {
     const nodes = [h('span', { class: 'header-checkout' }, h('strong', null, name))]
     if (!state) {
       nodes.push(
-        statusBadge(
-          app.stateUnavailable ? 'State unavailable' : 'Loading',
-          app.stateUnavailable ? 'warning' : 'neutral'
-        )
+        app.stateUnavailable
+          ? statusBadge('State unavailable', 'warning')
+          : stateText('Loading', 'neutral')
       )
       nodes.push(
         h(
@@ -98,9 +100,9 @@ export function createRenderer(ctx) {
     } else if (checkout.dirty === true) {
       nodes.push(statusBadge(`Dirty · ${plural(files.length, 'file')}`, 'warning'))
     } else if (checkout.dirty === false) {
-      nodes.push(statusBadge('Clean', 'success'))
+      nodes.push(stateText('Clean', 'success'))
     } else {
-      nodes.push(statusBadge('Working tree unknown', 'neutral'))
+      nodes.push(stateText('Working tree unknown', 'neutral'))
     }
     const generated = state.generatedAt
     nodes.push(
@@ -212,9 +214,9 @@ export function createRenderer(ctx) {
       } else if (hasText(checkout.error)) {
         treeParts.push(statusBadge('Unavailable', 'warning'))
       } else if (checkout.dirty === false) {
-        treeParts.push(statusBadge('Clean', 'success'))
+        treeParts.push(stateText('Clean', 'success'))
       } else {
-        treeParts.push(h('span', { class: 'muted' }, 'Unknown'))
+        treeParts.push(stateText('Unknown', 'neutral'))
       }
       if (checkout.dirty === true) {
         if (files.length === 0) {
@@ -269,9 +271,9 @@ export function createRenderer(ctx) {
       if (hasText(clara.error)) claraCol.append(noticeBox('warning', 'Unavailable:', clara.error))
       const facts = h('dl', { class: 'fact-list' })
       let installedNode
-      if (clara.installed === true) installedNode = statusBadge('Installed', 'success')
-      else if (clara.installed === false) installedNode = statusBadge('Not installed', 'neutral')
-      else installedNode = statusBadge('Unknown', 'neutral')
+      if (clara.installed === true) installedNode = stateText('Installed', 'success')
+      else if (clara.installed === false) installedNode = stateText('Not installed', 'neutral')
+      else installedNode = stateText('Unknown', 'neutral')
       addFact(facts, 'CLI', installedNode)
       addFact(
         facts,
@@ -303,15 +305,6 @@ export function createRenderer(ctx) {
         addFact(facts, 'CLI status at', formatDateTime(clara.generatedAt))
       }
       claraCol.append(facts)
-      if (clara.installed === false) {
-        claraCol.append(
-          h(
-            'p',
-            { class: 'fact-note' },
-            'CLI lifecycle controls stay disabled until Clara is installed.'
-          )
-        )
-      }
     }
     replace(dom.overview, checkoutCol, claraCol)
   }
@@ -336,9 +329,9 @@ export function createRenderer(ctx) {
   }
 
   function reachableBadge(value) {
-    if (value === true) return statusBadge('Reachable', 'success')
+    if (value === true) return stateText('Reachable', 'success')
     if (value === false) return statusBadge('Unreachable', 'danger')
-    return statusBadge('Unknown', 'neutral')
+    return stateText('Unknown', 'neutral')
   }
 
   function buildServiceVersionCell(service) {
@@ -394,13 +387,26 @@ export function createRenderer(ctx) {
       const state = str(service.state)
       const reasons = serviceActionReasons(service)
       const helpId = `service-help-${safeId(name)}`
+      const routineHelpId = `${helpId}-routine`
+      const visibleHelpId = `${helpId}-visible`
       const defs = [
         { key: 'start', label: 'Start' },
         { key: 'restart', label: 'Restart' },
         { key: 'stop', label: 'Stop' },
       ].map((def) => ({ ...def, id: serviceActionIds[def.key], reason: reasons[def.key] || '' }))
-      const buttons = defs.map((def) =>
-        h(
+      const routineHelp = summarizeReasons(
+        defs.filter((def) => def.reason && isRoutineControlReason(def.reason))
+      )
+      const visibleHelp = summarizeReasons(
+        defs.filter((def) => def.reason && !isRoutineControlReason(def.reason))
+      )
+      const buttons = defs.map((def) => {
+        const describedBy = def.reason
+          ? isRoutineControlReason(def.reason)
+            ? routineHelpId
+            : visibleHelpId
+          : null
+        return h(
           'button',
           {
             type: 'button',
@@ -412,12 +418,11 @@ export function createRenderer(ctx) {
             },
             disabled: Boolean(def.reason),
             title: def.reason || null,
-            'aria-describedby': def.reason ? helpId : null,
+            'aria-describedby': describedBy,
           },
           def.label
         )
-      )
-      const helpText = summarizeReasons(defs)
+      })
       const actionCell = h(
         'td',
         { class: 'cell-actions', 'data-label': 'Actions' },
@@ -426,7 +431,8 @@ export function createRenderer(ctx) {
           { class: 'button-row', role: 'group', 'aria-label': `Actions for ${name}` },
           buttons
         ),
-        helpText ? h('p', { class: 'control-reason', id: helpId }, helpText) : null
+        visibleHelp ? h('p', { class: 'control-reason', id: visibleHelpId }, visibleHelp) : null,
+        routineHelp ? h('p', { class: 'sr-only', id: routineHelpId }, routineHelp) : null
       )
       const meta = []
       if (typeof service.pid === 'number' || hasText(service.pid)) meta.push(`PID ${service.pid}`)
@@ -447,7 +453,9 @@ export function createRenderer(ctx) {
           h(
             'td',
             { 'data-label': 'State' },
-            statusBadge(hasText(state) ? humanize(state) : 'Unknown', serviceTone(state))
+            serviceTone(state) === 'danger'
+              ? statusBadge(hasText(state) ? humanize(state) : 'Unknown', 'danger')
+              : stateText(hasText(state) ? humanize(state) : 'Unknown', serviceTone(state))
           ),
           h('td', { 'data-label': 'Desired' }, desiredText(service.desired)),
           h('td', { 'data-label': 'Reachable' }, reachableBadge(service.reachable)),
@@ -509,13 +517,11 @@ export function createRenderer(ctx) {
         'div',
         { class: 'subsection-head' },
         h('h3', null, 'Dev registry'),
-        statusBadge(display.label, display.tone)
+        display.key === 'failed'
+          ? statusBadge(display.label, display.tone)
+          : stateText(display.label, display.tone)
       ),
-      h(
-        'p',
-        { class: 'subsection-note' },
-        'Local package registry for adapter development. Only a server started by this console can be stopped here.'
-      )
+      h('p', { class: 'subsection-note' }, 'Only a server started here can be stopped here.')
     )
     if (!registry) {
       block.append(noticeBox('warning', 'Unavailable:', 'Registry state was not reported.'))
@@ -579,10 +585,22 @@ export function createRenderer(ctx) {
 
     const reasons = registryControlReasons(registry)
     const defs = registryButtonDefs.map((def) => ({ ...def, reason: reasons[def.key] || '' }))
-    const helpText = summarizeReasons(defs)
     const helpId = 'registry-action-help'
-    const buttons = defs.map((def) =>
-      h(
+    const routineHelpId = `${helpId}-routine`
+    const visibleHelpId = `${helpId}-visible`
+    const routineHelp = summarizeReasons(
+      defs.filter((def) => def.reason && isRoutineControlReason(def.reason))
+    )
+    const visibleHelp = summarizeReasons(
+      defs.filter((def) => def.reason && !isRoutineControlReason(def.reason))
+    )
+    const buttons = defs.map((def) => {
+      const describedBy = def.reason
+        ? isRoutineControlReason(def.reason)
+          ? routineHelpId
+          : visibleHelpId
+        : null
+      return h(
         'button',
         {
           type: 'button',
@@ -590,11 +608,11 @@ export function createRenderer(ctx) {
           dataset: { runAction: def.id, focusKey: `registry-${def.key}` },
           disabled: Boolean(def.reason),
           title: def.reason || null,
-          'aria-describedby': def.reason ? helpId : null,
+          'aria-describedby': describedBy,
         },
         def.label
       )
-    )
+    })
     block.append(
       h(
         'div',
@@ -604,7 +622,8 @@ export function createRenderer(ctx) {
           { class: 'button-row', role: 'group', 'aria-label': 'Dev registry actions' },
           buttons
         ),
-        helpText ? h('p', { class: 'control-reason', id: helpId }, helpText) : null
+        visibleHelp ? h('p', { class: 'control-reason', id: visibleHelpId }, visibleHelp) : null,
+        routineHelp ? h('p', { class: 'sr-only', id: routineHelpId }, routineHelp) : null
       )
     )
 
@@ -660,7 +679,7 @@ export function createRenderer(ctx) {
         )
       )
     } else if (installed.installed === false) {
-      stack.append(statusBadge('Not installed', 'neutral'))
+      stack.append(stateText('Not installed', 'neutral'))
     } else {
       stack.append(h('span', { class: 'muted' }, 'Unknown'))
     }
@@ -834,6 +853,17 @@ export function createRenderer(ctx) {
       return
     }
     const releaseState = str(releases.state).toLowerCase() || 'idle'
+    if (
+      releaseState === 'loading' &&
+      !hasText(releases.checkedAt) &&
+      !hasText(releases.generatedAt) &&
+      !isRecord(releases.summary) &&
+      !list(releases.artifacts).length &&
+      !isRecord(releases.registry)
+    ) {
+      replace(dom.releases, skeleton('releases', 'Loading release status…'))
+      return
+    }
     const fragment = h('div', { class: 'release-content' })
     const checked = hasText(releases.checkedAt)
       ? `Checked ${formatDateTime(releases.checkedAt)}`
@@ -845,7 +875,6 @@ export function createRenderer(ctx) {
     const statusLine = h('div', { class: 'release-state-line' })
     if (releaseState === 'loading') {
       statusLine.append(
-        h('span', { class: 'spinner', 'aria-hidden': 'true' }),
         h(
           'span',
           null,
@@ -855,24 +884,20 @@ export function createRenderer(ctx) {
         )
       )
     } else if (releaseState === 'error') {
-      statusLine.append(
-        statusBadge('Unavailable', 'warning'),
-        h('span', null, meta || 'Release status could not be refreshed.')
-      )
+      if (meta) statusLine.append(h('span', null, meta))
     } else if (releaseState === 'idle') {
       statusLine.append(
-        statusBadge('Not checked', 'neutral'),
-        h('span', null, 'Use Refresh releases to compare the checkout with published releases.')
+        stateText('Not checked', 'neutral'),
+        h('span', null, 'Refresh to compare with published releases.')
       )
     } else if (releaseState === 'ready') {
-      statusLine.append(
-        statusBadge('Ready', 'success'),
-        h('span', null, meta || 'Release status loaded.')
-      )
+      statusLine.append(stateText('Ready', 'success'))
+      if (meta) statusLine.append(h('span', null, meta))
     } else {
-      statusLine.append(statusBadge(humanize(releaseState), 'neutral'), h('span', null, meta))
+      statusLine.append(stateText(humanize(releaseState), 'neutral'))
+      if (meta) statusLine.append(h('span', null, meta))
     }
-    fragment.append(statusLine)
+    if (statusLine.childNodes.length) fragment.append(statusLine)
     if (releaseState === 'error') {
       fragment.append(
         noticeBox(
@@ -967,11 +992,16 @@ export function createRenderer(ctx) {
         } else {
           latestNode = h('span', { class: 'muted' }, 'No published release')
         }
-        const stateText = hasText(artifact.state) ? humanize(artifact.state) : 'Unknown'
+        const artifactState = hasText(artifact.state) ? humanize(artifact.state) : 'Unknown'
+        const artifactStateTone = artifactTone(artifact.state)
+        const artifactStateNode =
+          artifactStateTone === 'warning' || artifactStateTone === 'danger'
+            ? statusBadge(artifactState, artifactStateTone, { title: str(artifact.state) })
+            : stateText(artifactState, artifactStateTone, { title: str(artifact.state) })
         const stateCell = h(
           'div',
           { class: 'cell-stack' },
-          statusBadge(stateText, artifactTone(artifact.state), { title: str(artifact.state) }),
+          artifactStateNode,
           hasText(artifact.reason) ? h('span', { class: 'cell-sub' }, artifact.reason) : null
         )
         body.append(
@@ -1035,10 +1065,13 @@ export function createRenderer(ctx) {
       registryBlock.append(h('p', { class: 'empty' }, 'Registry status has not been checked.'))
     } else {
       const regState = hasText(releaseRegistry.state) ? releaseRegistry.state : 'unknown'
+      const regTone = releaseRegistryTone(regState)
       const regFacts = []
       regFacts.push([
         'State',
-        statusBadge(humanize(regState), releaseRegistryTone(regState), { title: regState }),
+        regTone === 'warning' || regTone === 'danger'
+          ? statusBadge(humanize(regState), regTone, { title: regState })
+          : stateText(humanize(regState), regTone, { title: regState }),
       ])
       if (hasText(releaseRegistry.url)) regFacts.push(['URL', linkNode(releaseRegistry.url, '—')])
       const missing =
@@ -1084,11 +1117,6 @@ export function createRenderer(ctx) {
     if (busy) dom.releasesRefresh.title = 'Release status is already loading.'
     else if (!app.token) dom.releasesRefresh.title = 'Not connected to the dev server yet.'
     else dom.releasesRefresh.removeAttribute('title')
-  }
-
-  function effectTag(effectKey) {
-    const key = effectKey in effectInfo ? effectKey : 'local'
-    return h('span', { class: 'effect-tag', dataset: { effect: key } }, effectInfo[key].label)
   }
 
   function buildParamField(param, formId) {
@@ -1173,14 +1201,7 @@ export function createRenderer(ctx) {
     const description = hasText(action.description) ? action.description : ''
     const formId = `action-${safeId(actionId)}`
     const form = h('form', { class: 'action-item', dataset: { actionId, effect: effectKey } })
-    form.append(
-      h(
-        'div',
-        { class: 'action-top' },
-        h('h5', { class: 'action-title' }, label),
-        effectTag(effectKey)
-      )
-    )
+    form.append(h('h5', { class: 'action-title' }, label))
     if (description) form.append(h('p', { class: 'action-desc' }, description))
     if (actionId === 'release.adapters') {
       form.append(
@@ -1191,7 +1212,7 @@ export function createRenderer(ctx) {
           h('code', null, 'shared=all'),
           ' or ',
           h('code', null, 'shared=selected'),
-          '. Run the preview first; if the dry run fails, its output appears here so you can adjust the options and try again.'
+          '.'
         )
       )
     }
@@ -1234,12 +1255,7 @@ export function createRenderer(ctx) {
       'aria-labelledby': headingId,
     })
     band.append(
-      h(
-        'div',
-        { class: 'band-head' },
-        h('h3', { class: 'band-title', id: headingId }, info.title),
-        effectTag(effectKey)
-      ),
+      h('h3', { class: 'band-title', id: headingId }, info.title),
       h('p', { class: 'band-desc' }, info.blurb)
     )
     const groups = new Map()
@@ -1295,7 +1311,14 @@ export function createRenderer(ctx) {
   function renderActionSet(container, effects, actions, emptyMessage) {
     if (!container) return
     if (app.catalogLoading) {
-      replace(container, h('p', { class: 'empty', role: 'status' }, 'Loading actions…'))
+      replace(
+        container,
+        skeleton(
+          'actions',
+          effects.includes('production') ? 'Loading production actions…' : 'Loading actions…',
+          { bands: effects }
+        )
+      )
       return
     }
     if (app.catalogError) {
@@ -1407,7 +1430,6 @@ export function createRenderer(ctx) {
     summaryTone,
     renderReleases,
     updateReleaseButton,
-    effectTag,
     buildParamField,
     buildActionForm,
     buildActionBand,

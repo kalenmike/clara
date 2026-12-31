@@ -20,7 +20,6 @@
               <span class="brand-mark" aria-hidden="true">C</span>
               <div class="brand-copy">
                 <h1 class="brand-name">Clara Dev</h1>
-                <span class="brand-sub">Checkout console</span>
               </div>
             </div>
             <div class="topbar-context" id="header-context" aria-label="Checkout summary">
@@ -124,25 +123,126 @@
             <section class="section section-overview" aria-labelledby="glance-heading">
               <div class="section-head">
                 <div>
-                  <p class="eyebrow">Status</p>
                   <h2 id="glance-heading">At a glance</h2>
                 </div>
                 <p class="section-meta" id="generated-at">Waiting for state…</p>
               </div>
               <div class="overview-grid" id="overview">
-                <p class="empty">Loading checkout and Clara status…</p>
+                <div class="skeleton skeleton-overview" role="status" aria-busy="true">
+                  <span class="sr-only">Loading checkout and Clara status…</span>
+                  <div class="skeleton-visual" aria-hidden="true">
+                    <div class="skeleton-col">
+                      <span class="skeleton-bar is-short skeleton-heading"></span>
+                      <div class="skeleton-facts">
+                        <div class="skeleton-fact">
+                          <span class="skeleton-bar is-short"></span>
+                          <span class="skeleton-bar is-long"></span>
+                        </div>
+                        <div class="skeleton-fact">
+                          <span class="skeleton-bar is-tiny"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                        </div>
+                        <div class="skeleton-fact">
+                          <span class="skeleton-bar is-short"></span>
+                          <span class="skeleton-bar is-long"></span>
+                        </div>
+                        <div class="skeleton-fact">
+                          <span class="skeleton-bar is-tiny"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                        </div>
+                        <div class="skeleton-fact">
+                          <span class="skeleton-bar is-short"></span>
+                          <span class="skeleton-bar is-long"></span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="skeleton-col">
+                      <span class="skeleton-bar is-short skeleton-heading"></span>
+                      <div class="skeleton-facts">
+                        <div class="skeleton-fact">
+                          <span class="skeleton-bar is-short"></span>
+                          <span class="skeleton-bar is-long"></span>
+                        </div>
+                        <div class="skeleton-fact">
+                          <span class="skeleton-bar is-tiny"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                        </div>
+                        <div class="skeleton-fact">
+                          <span class="skeleton-bar is-short"></span>
+                          <span class="skeleton-bar is-long"></span>
+                        </div>
+                        <div class="skeleton-fact">
+                          <span class="skeleton-bar is-tiny"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                        </div>
+                        <div class="skeleton-fact">
+                          <span class="skeleton-bar is-short"></span>
+                          <span class="skeleton-bar is-long"></span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </section>
 
             <section class="section" aria-labelledby="versions-heading">
               <div class="section-head">
                 <div>
-                  <p class="eyebrow">Build</p>
                   <h2 id="versions-heading">Versions</h2>
                 </div>
               </div>
               <div id="versions">
-                <p class="empty">Loading versions…</p>
+                <div class="skeleton skeleton-versions" role="status" aria-busy="true">
+                  <span class="sr-only">Loading versions…</span>
+                  <div class="skeleton-visual" aria-hidden="true">
+                    <div class="skeleton-subsection">
+                      <span class="skeleton-bar is-short skeleton-heading"></span>
+                      <div class="skeleton-table skeleton-cols-3">
+                        <div class="skeleton-table-head">
+                          <span class="skeleton-bar is-short"></span>
+                          <span class="skeleton-bar is-tiny"></span>
+                          <span class="skeleton-bar is-tiny"></span>
+                        </div>
+                        <div class="skeleton-table-row">
+                          <span class="skeleton-bar is-short"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                        </div>
+                        <div class="skeleton-table-row">
+                          <span class="skeleton-bar is-short"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                        </div>
+                        <div class="skeleton-table-row">
+                          <span class="skeleton-bar is-short"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="skeleton-subsection">
+                      <span class="skeleton-bar is-short skeleton-heading"></span>
+                      <div class="skeleton-table skeleton-cols-3">
+                        <div class="skeleton-table-head">
+                          <span class="skeleton-bar is-short"></span>
+                          <span class="skeleton-bar is-tiny"></span>
+                          <span class="skeleton-bar is-tiny"></span>
+                        </div>
+                        <div class="skeleton-table-row">
+                          <span class="skeleton-bar is-short"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                        </div>
+                        <div class="skeleton-table-row">
+                          <span class="skeleton-bar is-short"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </section>
           </section>
@@ -158,12 +258,74 @@
             <section class="section" aria-labelledby="services-heading">
               <div class="section-head">
                 <div>
-                  <p class="eyebrow">Runtime</p>
                   <h2 id="services-heading">Services</h2>
                 </div>
               </div>
               <div id="services">
-                <p class="empty">Loading services…</p>
+                <div class="skeleton skeleton-services" role="status" aria-busy="true">
+                  <span class="sr-only">Loading services…</span>
+                  <div class="skeleton-visual" aria-hidden="true">
+                    <div class="skeleton-subsection">
+                      <span class="skeleton-bar is-short skeleton-heading"></span>
+                      <div class="skeleton-table skeleton-cols-6">
+                        <div class="skeleton-table-head">
+                          <span class="skeleton-bar is-short"></span>
+                          <span class="skeleton-bar is-tiny"></span>
+                          <span class="skeleton-bar is-tiny"></span>
+                          <span class="skeleton-bar is-tiny"></span>
+                          <span class="skeleton-bar is-tiny"></span>
+                          <span class="skeleton-bar is-tiny"></span>
+                        </div>
+                        <div class="skeleton-table-row">
+                          <span class="skeleton-bar is-short"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                        </div>
+                        <div class="skeleton-table-row">
+                          <span class="skeleton-bar is-short"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                        </div>
+                        <div class="skeleton-table-row">
+                          <span class="skeleton-bar is-short"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="skeleton-registry">
+                      <span class="skeleton-bar is-short skeleton-heading"></span>
+                      <span class="skeleton-bar is-long skeleton-note"></span>
+                      <div class="skeleton-facts-grid">
+                        <div class="skeleton-fact-tile">
+                          <span class="skeleton-bar is-tiny"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                        </div>
+                        <div class="skeleton-fact-tile">
+                          <span class="skeleton-bar is-tiny"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                        </div>
+                        <div class="skeleton-fact-tile">
+                          <span class="skeleton-bar is-tiny"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                        </div>
+                        <div class="skeleton-fact-tile">
+                          <span class="skeleton-bar is-tiny"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </section>
           </section>
@@ -179,26 +341,124 @@
             <section class="section" aria-labelledby="releases-heading">
               <div class="section-head">
                 <div>
-                  <p class="eyebrow">Publish</p>
                   <h2 id="releases-heading">Release status</h2>
                 </div>
                 <button class="btn" id="releases-refresh" type="button">Refresh releases</button>
               </div>
               <div id="releases">
-                <p class="empty">Loading release status…</p>
+                <div class="skeleton skeleton-releases" role="status" aria-busy="true">
+                  <span class="sr-only">Loading release status…</span>
+                  <div class="skeleton-visual" aria-hidden="true">
+                    <div class="skeleton-status-line">
+                      <span class="skeleton-bar is-short"></span>
+                      <span class="skeleton-bar is-medium"></span>
+                    </div>
+                    <div class="skeleton-summary">
+                      <div class="skeleton-summary-item">
+                        <span class="skeleton-bar is-short skeleton-summary-label"></span>
+                        <span class="skeleton-bar is-tiny skeleton-summary-value"></span>
+                      </div>
+                      <div class="skeleton-summary-item">
+                        <span class="skeleton-bar is-short skeleton-summary-label"></span>
+                        <span class="skeleton-bar is-tiny skeleton-summary-value"></span>
+                      </div>
+                      <div class="skeleton-summary-item">
+                        <span class="skeleton-bar is-short skeleton-summary-label"></span>
+                        <span class="skeleton-bar is-tiny skeleton-summary-value"></span>
+                      </div>
+                      <div class="skeleton-summary-item">
+                        <span class="skeleton-bar is-short skeleton-summary-label"></span>
+                        <span class="skeleton-bar is-tiny skeleton-summary-value"></span>
+                      </div>
+                      <div class="skeleton-summary-item">
+                        <span class="skeleton-bar is-short skeleton-summary-label"></span>
+                        <span class="skeleton-bar is-tiny skeleton-summary-value"></span>
+                      </div>
+                    </div>
+                    <div class="skeleton-release-block">
+                      <span class="skeleton-bar is-short skeleton-heading"></span>
+                      <div class="skeleton-table skeleton-cols-4">
+                        <div class="skeleton-table-head">
+                          <span class="skeleton-bar is-short"></span>
+                          <span class="skeleton-bar is-tiny"></span>
+                          <span class="skeleton-bar is-tiny"></span>
+                          <span class="skeleton-bar is-tiny"></span>
+                        </div>
+                        <div class="skeleton-table-row">
+                          <span class="skeleton-bar is-short"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                        </div>
+                        <div class="skeleton-table-row">
+                          <span class="skeleton-bar is-short"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="skeleton-release-block">
+                      <span class="skeleton-bar is-short skeleton-heading"></span>
+                      <div class="skeleton-facts-grid">
+                        <div class="skeleton-fact-tile">
+                          <span class="skeleton-bar is-tiny"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                        </div>
+                        <div class="skeleton-fact-tile">
+                          <span class="skeleton-bar is-tiny"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                        </div>
+                        <div class="skeleton-fact-tile">
+                          <span class="skeleton-bar is-tiny"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </section>
 
             <section class="section" aria-labelledby="production-actions-heading">
               <div class="section-head">
                 <div>
-                  <p class="eyebrow">Publish</p>
                   <h2 id="production-actions-heading">Production actions</h2>
                 </div>
-                <p class="section-meta">Deploy and release guarded actions</p>
               </div>
               <div id="production-actions">
-                <p class="empty">Loading production actions…</p>
+                <div class="skeleton skeleton-actions" role="status" aria-busy="true">
+                  <span class="sr-only">Loading production actions…</span>
+                  <div class="skeleton-visual" aria-hidden="true">
+                    <div class="skeleton-band skeleton-band-production">
+                      <span class="skeleton-bar is-short skeleton-heading"></span>
+                      <span class="skeleton-bar is-medium skeleton-band-desc"></span>
+                      <span class="skeleton-bar is-tiny skeleton-group-title"></span>
+                      <div class="skeleton-action-grid">
+                        <div class="skeleton-action-card">
+                          <span class="skeleton-bar is-short skeleton-action-title"></span>
+                          <span class="skeleton-bar is-long"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <div class="skeleton-fields">
+                            <span class="skeleton-field"></span>
+                            <span class="skeleton-field"></span>
+                          </div>
+                          <span class="skeleton-button"></span>
+                        </div>
+                        <div class="skeleton-action-card">
+                          <span class="skeleton-bar is-short skeleton-action-title"></span>
+                          <span class="skeleton-bar is-long"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <div class="skeleton-fields">
+                            <span class="skeleton-field"></span>
+                            <span class="skeleton-field"></span>
+                          </div>
+                          <span class="skeleton-button"></span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </section>
           </section>
@@ -214,20 +474,75 @@
             <section class="section" aria-labelledby="actions-heading">
               <div class="section-head">
                 <div>
-                  <p class="eyebrow">Operations</p>
                   <h2 id="actions-heading">Actions</h2>
                 </div>
-                <p class="section-meta">Local and install actions</p>
               </div>
               <div id="actions">
-                <p class="empty">Loading actions…</p>
+                <div class="skeleton skeleton-actions" role="status" aria-busy="true">
+                  <span class="sr-only">Loading actions…</span>
+                  <div class="skeleton-visual" aria-hidden="true">
+                    <div class="skeleton-band skeleton-band-local">
+                      <span class="skeleton-bar is-short skeleton-heading"></span>
+                      <span class="skeleton-bar is-medium skeleton-band-desc"></span>
+                      <span class="skeleton-bar is-tiny skeleton-group-title"></span>
+                      <div class="skeleton-action-grid">
+                        <div class="skeleton-action-card">
+                          <span class="skeleton-bar is-short skeleton-action-title"></span>
+                          <span class="skeleton-bar is-long"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <div class="skeleton-fields">
+                            <span class="skeleton-field"></span>
+                            <span class="skeleton-field"></span>
+                          </div>
+                          <span class="skeleton-button"></span>
+                        </div>
+                        <div class="skeleton-action-card">
+                          <span class="skeleton-bar is-short skeleton-action-title"></span>
+                          <span class="skeleton-bar is-long"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <div class="skeleton-fields">
+                            <span class="skeleton-field"></span>
+                            <span class="skeleton-field"></span>
+                          </div>
+                          <span class="skeleton-button"></span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="skeleton-band skeleton-band-install">
+                      <span class="skeleton-bar is-short skeleton-heading"></span>
+                      <span class="skeleton-bar is-medium skeleton-band-desc"></span>
+                      <span class="skeleton-bar is-tiny skeleton-group-title"></span>
+                      <div class="skeleton-action-grid">
+                        <div class="skeleton-action-card">
+                          <span class="skeleton-bar is-short skeleton-action-title"></span>
+                          <span class="skeleton-bar is-long"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <div class="skeleton-fields">
+                            <span class="skeleton-field"></span>
+                            <span class="skeleton-field"></span>
+                          </div>
+                          <span class="skeleton-button"></span>
+                        </div>
+                        <div class="skeleton-action-card">
+                          <span class="skeleton-bar is-short skeleton-action-title"></span>
+                          <span class="skeleton-bar is-long"></span>
+                          <span class="skeleton-bar is-medium"></span>
+                          <div class="skeleton-fields">
+                            <span class="skeleton-field"></span>
+                            <span class="skeleton-field"></span>
+                          </div>
+                          <span class="skeleton-button"></span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </section>
           </section>
         </main>
 
         <footer class="page-footer">
-          <span>Clara Dev · loopback checkout console</span>
           <span id="footer-meta"></span>
         </footer>
       </div>
@@ -241,9 +556,11 @@
       >
         <div class="activity-head">
           <div class="activity-now">
-            <span class="eyebrow">Activity</span>
             <strong class="activity-title" id="activity-title">No recent jobs</strong>
-            <span class="status" id="activity-status" data-tone="neutral">Idle</span>
+            <span class="state-text" id="activity-status" data-tone="neutral">
+              <span class="status-dot" data-tone="neutral" aria-hidden="true"></span>
+              <span class="state-text-label">Idle</span>
+            </span>
             <span class="activity-elapsed" id="activity-elapsed"></span>
           </div>
           <div class="activity-actions">
