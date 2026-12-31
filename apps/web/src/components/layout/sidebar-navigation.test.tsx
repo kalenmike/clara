@@ -10,6 +10,15 @@ const sidebarState = vi.hoisted(() => ({
   spaces: [] as ClaraSpace[],
   threads: [] as ClaraThread[],
   archivedThreads: [] as ClaraThread[],
+  activeThreads: {} as Record<string, unknown>,
+  openSections: {
+    spaces: false,
+    attention: false,
+    working: false,
+    drafts: false,
+    snoozed: false,
+    archived: false,
+  },
   projectFilter: null as string[] | null,
   groupByProject: false,
   threadListCalls: [] as Array<{ spaceID: string | null; search: string; enabled: boolean }>,
@@ -48,10 +57,35 @@ function makeSavedThread(input: { id: string; projectID?: string; spaceID?: stri
   }
 }
 
+/** The outer HTML of the div marked by an attribute, using div depth to find its close. */
+function divContaining(html: string, attribute: string): string | null {
+  const markerIndex = html.indexOf(attribute)
+  if (markerIndex < 0) return null
+  const openingStart = html.lastIndexOf('<div', markerIndex)
+  if (openingStart < 0) return null
+  const tags = /<(\/?)div\b[^>]*>/g
+  tags.lastIndex = openingStart
+  let depth = 0
+  for (let match = tags.exec(html); match; match = tags.exec(html)) {
+    depth += match[1] ? -1 : 1
+    if (depth === 0) return html.slice(openingStart, match.index + match[0].length)
+  }
+  return null
+}
+
 beforeEach(() => {
   sidebarState.spaces = []
   sidebarState.threads = []
   sidebarState.archivedThreads = []
+  sidebarState.activeThreads = {}
+  sidebarState.openSections = {
+    spaces: false,
+    attention: false,
+    working: false,
+    drafts: false,
+    snoozed: false,
+    archived: false,
+  }
   sidebarState.projectFilter = null
   sidebarState.groupByProject = false
   sidebarState.threadListCalls = []
@@ -68,14 +102,7 @@ vi.mock('@/lib/storage', () => ({
   SIDEBAR_WIDTH_MIN: 208,
   readGroupThreadsByProject: () => sidebarState.groupByProject,
   readLastSpace: () => null,
-  readSidebarSections: () => ({
-    spaces: false,
-    attention: false,
-    working: false,
-    drafts: false,
-    snoozed: false,
-    archived: false,
-  }),
+  readSidebarSections: () => ({ ...sidebarState.openSections }),
   saveGroupThreadsByProject: vi.fn(),
   saveLastSpace: vi.fn(),
   saveSidebarSections: vi.fn(),
@@ -231,7 +258,7 @@ vi.mock('@/features/threads/use-waiting-threads', () => ({
 }))
 
 vi.mock('@/features/threads/use-threads', () => ({
-  useActiveThreads: () => ({ data: {} }),
+  useActiveThreads: () => ({ data: sidebarState.activeThreads }),
   useArchivedThreads: (spaceID: string | null, search: string, enabled?: boolean) => {
     sidebarState.archivedListCalls.push({
       spaceID,
@@ -430,5 +457,63 @@ describe('sidebar saved threads', () => {
 
     expect(html).toContain('data-group-key="other"')
     expect(html).toContain('data-thread-id="saved-orphan"')
+  })
+})
+
+describe('sidebar scroll layout', () => {
+  it('keeps pinned sections outside the primary scroll region with many Attention rows', () => {
+    sidebarState.spaces = [makeSpace()]
+    const attentionThreads = Array.from({ length: 24 }, (_, index) =>
+      makeSavedThread({
+        id: `attention-${index}`,
+        spaceID: 'space-1',
+        projectID: 'project-1',
+      })
+    )
+    const workingThread = makeSavedThread({
+      id: 'working-1',
+      spaceID: 'space-1',
+      projectID: 'project-1',
+    })
+    const snoozedThread = {
+      ...makeSavedThread({
+        id: 'snoozed-1',
+        spaceID: 'space-1',
+        projectID: 'project-1',
+      }),
+      metadata: { snoozed: true },
+    }
+    const archivedThread = {
+      ...makeSavedThread({
+        id: 'archived-1',
+        spaceID: 'space-1',
+        projectID: 'project-1',
+      }),
+      time: { created: 0, updated: 0, archived: 1 },
+    }
+    sidebarState.activeThreads = { [workingThread.id]: true }
+    sidebarState.threads = [...attentionThreads, workingThread, snoozedThread]
+    sidebarState.archivedThreads = [archivedThread]
+    sidebarState.openSections = {
+      ...sidebarState.openSections,
+      working: true,
+      snoozed: true,
+      archived: true,
+    }
+
+    const html = renderSpaceSidebar()
+    const primary = divContaining(html, 'data-sidebar-scroll="primary"')
+    const pinned = divContaining(html, 'data-sidebar-pinned=""')
+
+    expect(primary).not.toBeNull()
+    expect(pinned).not.toBeNull()
+    expect(primary).toContain('overflow-y-auto')
+    expect(primary).toContain('min-h-0')
+    expect(primary).toContain('data-thread-id="attention-0"')
+    expect(primary).toContain('data-thread-id="attention-23"')
+    for (const id of ['working-1', 'snoozed-1', 'archived-1']) {
+      expect(primary).not.toContain(`data-thread-id="${id}"`)
+      expect(pinned).toContain(`data-thread-id="${id}"`)
+    }
   })
 })

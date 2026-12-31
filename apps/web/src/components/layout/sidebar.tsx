@@ -1338,122 +1338,132 @@ export function SidebarContent({
           </span>
         )}
 
-        <div
-          onScroll={closeThreadSurface}
-          className={cn(
-            'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-none px-2.5 md:px-2',
-            '[scrollbar-gutter:stable] [scrollbar-width:thin]'
-          )}
-        >
-          <div className="shrink-0">
-            {listPending && (
-              <div className="space-y-2 p-2">
-                {Array.from({ length: 6 }).map((_, index) => (
-                  <Skeleton key={index} className="h-14 w-full md:h-11" />
-                ))}
-              </div>
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div
+            data-sidebar-scroll="primary"
+            onScroll={closeThreadSurface}
+            className={cn(
+              'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-none px-2.5 md:px-2',
+              '[scrollbar-gutter:stable] [scrollbar-width:thin]'
             )}
+          >
+            <div className="shrink-0">
+              {listPending && (
+                <div className="space-y-2 p-2">
+                  {Array.from({ length: 6 }).map((_, index) => (
+                    <Skeleton key={index} className="h-14 w-full md:h-11" />
+                  ))}
+                </div>
+              )}
 
-            {listChecking && (
-              <Text
-                as="div"
-                role="status"
-                variant="caption"
-                tone="muted"
-                className="flex items-center gap-2 px-3 py-2"
-              >
-                <SpinnerIcon className="size-3.5 shrink-0 animate-spin" />
-                Checking threads…
-              </Text>
-            )}
-
-            {!listPending && threadsError && !threadsAvailable && (
-              <Text as="div" variant="caption" tone="muted" className="p-3">
-                Could not load threads.{' '}
-                <Button
-                  type="button"
-                  variant="link"
-                  size="sm"
-                  className="h-auto p-0 underline"
-                  onClick={() => {
-                    void threadsQuery.refetch()
-                    void archivedQuery.refetch()
-                  }}
+              {listChecking && (
+                <Text
+                  as="div"
+                  role="status"
+                  variant="caption"
+                  tone="muted"
+                  className="flex items-center gap-2 px-3 py-2"
                 >
-                  Retry
-                </Button>
-                {threadsErrorDetail && (
-                  <Text
-                    as="span"
-                    variant="micro"
-                    className="mt-1 block break-words text-muted-foreground/70"
-                  >
-                    {threadsErrorDetail}
-                  </Text>
-                )}
-              </Text>
-            )}
+                  <SpinnerIcon className="size-3.5 shrink-0 animate-spin" />
+                  Checking threads…
+                </Text>
+              )}
 
-            {!listPending && threadsError && threadsAvailable && (
-              <Text as="div" variant="micro" tone="muted" className="px-3 pb-2">
-                Could not refresh threads.{' '}
-                <Button
-                  type="button"
-                  variant="link"
-                  size="sm"
-                  className="h-auto p-0 underline"
-                  onClick={() => {
-                    void threadsQuery.refetch()
-                    void archivedQuery.refetch()
-                  }}
-                >
-                  Retry
-                </Button>
-                {threadsErrorDetail && (
-                  <Text
-                    as="span"
-                    variant="inherit"
-                    className="mt-0.5 block break-words text-muted-foreground/70"
+              {!listPending && threadsError && !threadsAvailable && (
+                <Text as="div" variant="caption" tone="muted" className="p-3">
+                  Could not load threads.{' '}
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    className="h-auto p-0 underline"
+                    onClick={() => {
+                      void threadsQuery.refetch()
+                      void archivedQuery.refetch()
+                    }}
                   >
-                    {threadsErrorDetail}
-                  </Text>
-                )}
-              </Text>
-            )}
-
-            {!listPending && !listChecking && !threadsError && renderableThreads.length === 0 && (
-              <Text as="div" variant="caption" tone="muted" className="p-3">
-                {searchPending ? (
-                  `Searching…`
-                ) : searching ? (
-                  `No threads match your search.`
-                ) : projectFilter !== null ? (
-                  <>
-                    No threads in the selected projects.{' '}
-                    <Button
-                      type="button"
-                      variant="link"
-                      size="sm"
-                      className="h-auto p-0 underline"
-                      onClick={() => setProjectFilter(null)}
+                    Retry
+                  </Button>
+                  {threadsErrorDetail && (
+                    <Text
+                      as="span"
+                      variant="micro"
+                      className="mt-1 block break-words text-muted-foreground/70"
                     >
-                      Show all projects
-                    </Button>
-                  </>
-                ) : (
-                  `No threads yet. Start a new one.`
-                )}
-              </Text>
-            )}
+                      {threadsErrorDetail}
+                    </Text>
+                  )}
+                </Text>
+              )}
 
-            {!listPending &&
-              !listChecking &&
-              (!threadsError || threadsAvailable) &&
-              sectionGroups.primary.map(renderSection)}
+              {!listPending && threadsError && threadsAvailable && (
+                <Text as="div" variant="micro" tone="muted" className="px-3 pb-2">
+                  Could not refresh threads.{' '}
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    className="h-auto p-0 underline"
+                    onClick={() => {
+                      void threadsQuery.refetch()
+                      void archivedQuery.refetch()
+                    }}
+                  >
+                    Retry
+                  </Button>
+                  {threadsErrorDetail && (
+                    <Text
+                      as="span"
+                      variant="inherit"
+                      className="mt-0.5 block break-words text-muted-foreground/70"
+                    >
+                      {threadsErrorDetail}
+                    </Text>
+                  )}
+                </Text>
+              )}
+
+              {!listPending && !listChecking && !threadsError && renderableThreads.length === 0 && (
+                <Text as="div" variant="caption" tone="muted" className="p-3">
+                  {searchPending ? (
+                    `Searching…`
+                  ) : searching ? (
+                    `No threads match your search.`
+                  ) : projectFilter !== null ? (
+                    <>
+                      No threads in the selected projects.{' '}
+                      <Button
+                        type="button"
+                        variant="link"
+                        size="sm"
+                        className="h-auto p-0 underline"
+                        onClick={() => setProjectFilter(null)}
+                      >
+                        Show all projects
+                      </Button>
+                    </>
+                  ) : (
+                    `No threads yet. Start a new one.`
+                  )}
+                </Text>
+              )}
+
+              {!listPending &&
+                !listChecking &&
+                (!threadsError || threadsAvailable) &&
+                sectionGroups.primary.map(renderSection)}
+            </div>
           </div>
 
           {!listPending && !listChecking && (!threadsError || threadsAvailable) && (
-            <div className="mt-auto shrink-0 border-t pt-1">
+            <div
+              data-sidebar-pinned=""
+              onScroll={closeThreadSurface}
+              className={cn(
+                'max-h-[45%] shrink-0 overflow-y-auto overscroll-none border-t px-2.5 pt-1 md:px-2',
+                '[scrollbar-gutter:stable] [scrollbar-width:thin]'
+              )}
+            >
               {sectionGroups.pinned.map(renderSection)}
             </div>
           )}
