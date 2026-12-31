@@ -50,6 +50,12 @@ export function spaceEntryPath(spaceID: string): string {
   return threadPath(spaceID, threadID)
 }
 
+/** Activating the current Space opens its placeholder; another Space resumes normally. */
+export function spaceActivationPath(spaceID: string, currentSpaceID?: string | null): string {
+  if (currentSpaceID === spaceID) return spaceHomePath(spaceID)
+  return spaceEntryPath(spaceID)
+}
+
 /** The last chat route shown this session, or the root chat view before one. */
 export function lastChatEntryPath(): string {
   return lastChatPath ?? CHAT_PATH

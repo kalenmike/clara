@@ -6,6 +6,7 @@ import {
   rememberActiveThread,
   rememberChatRoute,
   resetActiveThreads,
+  spaceActivationPath,
   spaceEntryPath,
 } from './active-thread'
 
@@ -81,5 +82,27 @@ describe('spaceEntryPath', () => {
   it('returns the encoded thread route when a thread is remembered', () => {
     rememberActiveThread('s/a b', 'thread/1')
     expect(spaceEntryPath('s/a b')).toBe('/s/s%2Fa%20b/t/thread%2F1')
+  })
+})
+
+describe('spaceActivationPath', () => {
+  it('opens the placeholder when activating the current Space from a thread', () => {
+    rememberActiveThread('space-a', 'thread-1')
+    expect(spaceActivationPath('space-a', 'space-a')).toBe('/s/space-a')
+    expect(activeThreadIDFor('space-a')).toBe('thread-1')
+  })
+
+  it('resumes the remembered thread when activating another Space', () => {
+    rememberActiveThread('space-a', 'thread-1')
+    expect(spaceActivationPath('space-a', 'space-b')).toBe('/s/space-a/t/thread-1')
+  })
+
+  it('resumes the remembered thread without a current Space', () => {
+    rememberActiveThread('space-a', 'thread-1')
+    expect(spaceActivationPath('space-a', undefined)).toBe('/s/space-a/t/thread-1')
+  })
+
+  it('encodes the placeholder route for the current Space', () => {
+    expect(spaceActivationPath('s/a b', 's/a b')).toBe('/s/s%2Fa%20b')
   })
 })
