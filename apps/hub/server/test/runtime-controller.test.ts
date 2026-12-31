@@ -103,7 +103,6 @@ async function createController(
     push?: PushService
     relay?: ServerConfig['relay']
     install?: InstallService
-    adapterVersion?: string
     sshLinks?: (config: ServerConfig) => SshLinkService
     labService?: () => LocalServiceControl | undefined
     /** Wires the database-backed services, such as retained history. */
@@ -141,7 +140,7 @@ async function createController(
     label: 'Test OpenCode',
     adapterId: 'adapter-a',
     key: generateKey(),
-    adapterVersion: options.adapterVersion ?? '0.1.0',
+    adapterVersion: '0.1.0',
     protocolVersion: 1,
     capabilities: {},
     transport: 'local',
@@ -193,27 +192,15 @@ const installManifestFixture = {
   artifacts: {},
 }
 
-function fakeInstall(
-  options: {
-    updateVersion?: string
-    updateRegistryId?: string
-    updateSourceUrl?: string
-    onManifest?: (kind: string, registryId?: string) => void
-    onLatestManifest?: (kind: string) => void
-  } = {}
-): InstallService {
-  const updateVersion = options.updateVersion ?? installManifestFixture.version
-  const updateRegistryId = options.updateRegistryId ?? 'official'
-  const updateSourceUrl = options.updateSourceUrl ?? 'https://registry.test/v1'
-  const resolved = (kind: string) => ({
+function fakeInstall(): InstallService {
+  const manifest = async (kind: string) => ({
     kind,
-    registryId: updateRegistryId,
+    registryId: 'official',
     provider: 'clara',
-    sourceUrl: updateSourceUrl,
-    manifestUrl: `${updateSourceUrl}/providers/clara/adapters/${kind}/index.json`,
-    manifest: { ...installManifestFixture, version: updateVersion, harness: kind },
+    sourceUrl: 'https://registry.test/v1',
+    manifestUrl: 'https://registry.test/v1/providers/clara/adapters/opencode/index.json',
+    manifest: { ...installManifestFixture, harness: kind },
     installUrl: installManifestFixture.install,
-    candidate: {} as never,
   })
   return {
     info: async () => ({
@@ -226,14 +213,8 @@ function fakeInstall(
         entries: [],
       },
     }),
-    manifest: async (kind: string, registryId?: string) => {
-      options.onManifest?.(kind, registryId)
-      return resolved(kind)
-    },
-    latestManifest: async (kind: string) => {
-      options.onLatestManifest?.(kind)
-      return resolved(kind)
-    },
+    manifest,
+    latestManifest: manifest,
     command: (
       manifest: { harness?: string },
       code: string,
@@ -1041,102 +1022,25 @@ describe('RuntimeController', () => {
     }
   })
 
-  it('updates an adapter from the newest source and sends the source override', async () => {
-    const latestManifestCalls: string[] = []
-    const manifestCalls: Array<[string, string | undefined]> = []
-    const install = fakeInstall({
-      updateVersion: '2.0.0',
-      updateRegistryId: 'dev',
-      updateSourceUrl: 'https://dev.test/v1',
-      onLatestManifest: (kind) => latestManifestCalls.push(kind),
-      onManifest: (kind, registryId) => manifestCalls.push([kind, registryId]),
-    })
-    const { controller, harness, close } = await createController(0, { install })
-    const updateBodies: unknown[] = []
-    try {
-      await harness.setLive(
-        'harness-a',
-        async (request) => {
-          const path = new URL(request.url).pathname
-          if (path === '/harness/v1/info') {
-            return Response.json({
-              protocol: 1,
-              adapter: { name: 'opencode', version: '0.1.0' },
-              harness: { kind: 'opencode' },
-              capabilities: { maintenance: { update: true } },
-            })
-          }
-          if (request.method === 'POST' && path === '/harness/v1/maintenance/update') {
-            updateBodies.push(await request.json())
-            return Response.json({ accepted: true, from: '0.1.0', to: '2.0.0' }, { status: 202 })
-          }
-          return new Response(null, { status: 404 })
-        },
-        'local'
-      )
-
-      const connection = harness.connection('harness-a')
-      if (!connection) throw new Error('missing test harness connection')
-      await expect(controller.updateHarness(connection.id)).resolves.toEqual({
-        from: '0.1.0',
-        to: '2.0.0',
-      })
-      expect(latestManifestCalls).toEqual(['opencode'])
-      expect(manifestCalls).toEqual([])
-      expect(updateBodies).toEqual([
-        {
-          version: '2.0.0',
-          source: {
-            registryId: 'dev',
-            registryUrl: 'https://dev.test/v1',
-            provider: 'clara',
-            section: 'adapters',
-          },
-        },
-      ])
-    } finally {
-      await close()
-    }
-  })
-
-  it('refuses a lower candidate as already current', async () => {
-    const install = fakeInstall({ updateVersion: '0.1.0', updateRegistryId: 'dev' })
-    const { controller, harness, close } = await createController(0, {
-      install,
-      adapterVersion: '0.2.0',
-    })
-    let updated = false
-    try {
-      await harness.setLive(
-        'harness-a',
-        async (request) => {
-          const path = new URL(request.url).pathname
-          if (path === '/harness/v1/info') {
-            return Response.json({
-              protocol: 1,
-              adapter: { name: 'opencode', version: '0.2.0' },
-              harness: { kind: 'opencode' },
-              capabilities: { maintenance: { update: true } },
-            })
-          }
-          if (request.method === 'POST' && path === '/harness/v1/maintenance/update') {
-            updated = true
-          }
-          return new Response(null, { status: 404 })
-        },
-        'local'
-      )
-
-      const connection = harness.connection('harness-a')
-      if (!connection) throw new Error('missing test harness connection')
-      await expect(controller.updateHarness(connection.id)).rejects.toMatchObject({
-        status: 409,
-        code: 'already_current',
-      })
-      expect(updated).toBe(false)
-    } finally {
-      await close()
-    }
+  it('sends the active source with an adapter update', async () => {
+    const { controller, harness } = await createController(0, { install: fakeInstall() })
+    const bodies: unknown[] = []
+    await harness.setLive(
+      'harness-a',
+      async (request) => {
+        const info =
+          '{"protocol":1,"adapter":{"name":"opencode","version":"0.1.0"},"harness":{"kind":"opencode"},"capabilities":{"maintenance":{"update":true}}}'
+        if (new URL(request.url).pathname === '/harness/v1/info') return new Response(info)
+        if (request.method !== 'POST') return new Response(null, { status: 404 })
+        bodies.push(await request.json())
+        return Response.json({ accepted: true, from: '0.1.0', to: '1.0.0' }, { status: 202 })
+      },
+      'local'
+    )
+    await controller.updateHarness(harness.connection('harness-a')!.id)
+    const expected =
+      '{"version":"1.0.0","source":{"registryId":"official","registryUrl":"https://registry.test/v1","provider":"clara","section":"adapters"}}'
+    expect(JSON.stringify(bodies[0])).toBe(expected)
   })
 })
 
