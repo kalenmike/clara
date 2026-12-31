@@ -26,10 +26,8 @@ closes, and orchestration delivers run results into the origin thread.
    thread. Error and Needs Input alerts stay visible; finished replies dismiss.
 7. With every browser window hidden or closed, the hub sends the push. Tapping a
    push or a Clara Desktop notification focuses Clara, opens the thread, and
-   clears its unread mark once the page is visible even if window focus settles
-   later. A plan limit reminder reaches subscribed devices through push and a
-   connected Clara Desktop or non-push browser through its system notification;
-   tapping it opens Clara without a thread.
+   clears its unread mark once visible. A plan limit reminder opens Clara
+   without a thread and reaches push devices and connected desktops.
 8. Orchestration delivers alerts and finished results into the origin thread,
    and Archive or Start work plays its UI chime when **UI sounds** is on.
 
@@ -54,11 +52,7 @@ closes, and orchestration delivers run results into the origin thread.
    A visible window raises its own alert; a hidden or closed one defers to the
    service worker. Desktop devices always receive push; mobile is held while a
    desktop client is at the desk and recently active, then released by hiding,
-   minimizing, locking, closing, or passing the idle window. Limit reminders use
-   the same desk hold and also reach a connected desktop client through its
-   system notification, respecting the desktop notification switch; a browser
-   with an active push subscription relies on the service worker copy so it is
-   never shown twice.
+   minimizing, locking, closing, or passing the idle window; limit reminders follow this hold, reach connected desktops natively per the desktop switch, and push-subscribed clients skip the live copy.
 5. **Orchestration reuses the same states.** The adapter delivers new alerts and
    finished root runs into the origin thread as queued synthetic prompts, at
    most one completion prompt per root run. A client in orchestrator mode holds
