@@ -172,7 +172,10 @@ device, runners }`, where `engine` is `{ url, reachable, error, route? }` and
   context, messages, forms, inbox, and permissions replies. `POST
 /threads/:id/retract` stops the run behind a prompt, waits for it to settle,
   and stages a rollback; `DELETE .../retract` clears it and `POST
-.../retract/commit` keeps it without sending a replacement.
+.../retract/commit` keeps it without sending a replacement. `/threads/active`
+  keeps its `{ [threadID]: { type: 'running' } }` shape and now includes running
+  delegated subthreads and forked child threads alongside primary threads, so
+  existing consumers such as Running, closing checks, and resume see them.
 - Messages name their sender. Harnesses store agent, automation, and
   harness-written input with the user role, so an adapter sets
   `origin: { kind, label? }` on any `user` or `synthetic` message the person did
@@ -194,14 +197,22 @@ device, runners }`, where `engine` is `{ url, reachable, error, route? }` and
 - `GET /threads/background` (capability `background`) lists running
   background work as `{ data: [{ threadID, work }] }`, where `work` is a
   `ClaraBackgroundWork`: a tool call that keeps executing after it returned
-  control to the model, such as a backgrounded shell command or subagent. It
-  outlives its turn, so the Thread's turn can be idle while it runs. The event
-  stream reports it with `thread.background.started`, `.updated` (throttled
-  progress), and `.ended`; the route lets the hub reconcile missed events.
-  Adapters without the flag are never asked. The hub exposes the remaining work
-  as a separate waiting state on `/v1/threads/waiting`, so clients can keep
-  the Thread visibly waiting without adding it to the running-turn map used
-  for interrupts and composer state.
+  control to the model, such as a backgrounded shell command, monitor,
+  background subagent, or long-running tool. It outlives its turn, so the
+  Thread's turn can be idle while it runs. The event stream reports it with
+  `thread.background.started`, `.updated` (throttled progress), and `.ended`;
+  the route lets the hub reconcile missed events. Adapters without the
+  `background` flag are never asked.
+  `POST /threads/:threadID/background/:workID/stop` (capability `backgroundStop`)
+  asks the harness to stop one background task and returns `{ stopped: boolean }`;
+  Claude Code stops it through its task stop path and ends it in the tracker on
+  success, while a missing task, missing session, or failed stop returns
+  `{ stopped: false }`. Background work reported without `backgroundStop` is
+  non-stoppable and remains running; the hub marks it `stoppable: false` in
+  closing work. The hub exposes the remaining work as a separate waiting state
+  on `/v1/threads/waiting`, so clients can keep the Thread visibly waiting
+  without adding it to the running-turn map used for interrupts and composer
+  state.
 - Files, VCS, and git are read inside the adapter. `/files/list` and
   `/files/read` take a flat `directory` and a directory-relative `path`, return
   relative entries, and cap one directory at 500 entries and one read at
@@ -286,24 +297,25 @@ The link is a file, not adapter state:
 The hub stores the capabilities an adapter sends at enrollment and reads them
 again from `/info`. It branches on flags, never on harness kind:
 
-| Flag                                                              | Gates                                                        |
-| ----------------------------------------------------------------- | ------------------------------------------------------------ |
-| `projects.list`, `.update`                                        | Harness project records and Location linking                 |
-| `projects.archive`, `.unarchive`                                  | Harness project archive; `unarchive` reads `archive`         |
-| `projects.delete`                                                 | Harness project deletion                                     |
-| `threads.*`                                                       | Each thread action, including `move`, `agent`, and `retract` |
-| `messages`, `forms`, `inbox`                                      | Message history, forms, and inbox items                      |
-| `permissions`                                                     | Approval cards and replies                                   |
-| `catalog.agents\|models\|providers\|commands\|skills\|references` | Composer and picker catalogs                                 |
-| `files.find\|list\|read`, `vcs`, `git`                            | Read-only host queries                                       |
-| `directories.list\|create`                                        | Host directory browsing and folder creation in Add project   |
-| `events`                                                          | The event stream                                             |
-| `host.metrics`                                                    | `/host` samples in the panel                                 |
-| `files.artifacts`                                                 | The Artifacts section on the Related tab                     |
-| `background`                                                      | `/threads/background` snapshots for Running                  |
-| `usage`                                                           | `/usage` subscription plan usage in the thread panel         |
-| `todos`                                                           | Request Plan; an agent always has a native to-do tool        |
-| `maintenance.update`                                              | Remote adapter update in the panel                           |
+| Flag                                                              | Gates                                                                     |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `projects.list`, `.update`                                        | Harness project records and Location linking                              |
+| `projects.archive`, `.unarchive`                                  | Harness project archive; `unarchive` reads `archive`                      |
+| `projects.delete`                                                 | Harness project deletion                                                  |
+| `threads.*`                                                       | Each thread action, including `move`, `agent`, and `retract`              |
+| `messages`, `forms`, `inbox`                                      | Message history, forms, and inbox items                                   |
+| `permissions`                                                     | Approval cards and replies                                                |
+| `catalog.agents\|models\|providers\|commands\|skills\|references` | Composer and picker catalogs                                              |
+| `files.find\|list\|read`, `vcs`, `git`                            | Read-only host queries                                                    |
+| `directories.list\|create`                                        | Host directory browsing and folder creation in Add project                |
+| `events`                                                          | The event stream                                                          |
+| `host.metrics`                                                    | `/host` samples in the panel                                              |
+| `files.artifacts`                                                 | The Artifacts section on the Related tab                                  |
+| `background`                                                      | `/threads/background` snapshots for Running                               |
+| `backgroundStop`                                                  | `POST /threads/:threadID/background/:workID/stop`; stoppable closing work |
+| `usage`                                                           | `/usage` subscription plan usage in the thread panel                      |
+| `todos`                                                           | Request Plan; an agent always has a native to-do tool                     |
+| `maintenance.update`                                              | Remote adapter update in the panel                                        |
 
 `todos: false` means the tool is absent or varies; a thread then reports
 `todoTool` once its session has started. An adapter without the flag predates it,
@@ -330,6 +342,7 @@ new routes without a new pairing.
 | `host.metrics`            | yes      | yes         | yes | yes         |
 | `files.artifacts`         | yes      | yes         | yes | yes         |
 | `background`              | no       | yes         | no  | no          |
+| `backgroundStop`          | no       | yes         | no  | no          |
 | `usage`                   | yes      | yes         | no  | yes         |
 
 ## Sealed-frame limits
@@ -443,7 +456,11 @@ the foreground are background from the start; ambient tasks are never
 reported. A Bash or Monitor task is `command` work with the command line from
 its tool call, a subagent is `agent` work named by its subagent type, and
 everything else is `tool` work. Closing the process ends every reported task as
-`stopped`.
+`stopped`. `POST /threads/:threadID/background/:workID/stop` calls Claude Code's
+`stopTask` and returns `{ stopped }`; a stopped task ends immediately in the
+tracker as `stopped`, and a missing task, missing session, or failed stop returns
+`false`. Stopping a background subagent through this route leaves the parent's
+turn alone.
 
 A subagent has no Claude Code session of its own, so the adapter names its child
 thread `subagent:<session id>:<agent id>` and marks it `readOnly`. History comes
