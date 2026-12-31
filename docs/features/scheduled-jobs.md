@@ -74,11 +74,15 @@ survive a restart; expired leases are reclaimed like any other due job.
 - At reset the handler reads plan usage through the adapter. It defers while
   the adapter is offline or the limit is still reached, expires the reminder if
   the adapter is unpaired or the plan/window disappears, and closes it after a
-  24-hour grace when no push subscription exists, checking every five minutes.
-- Once the window is no longer limited, a push subscription exists, and the
+  24-hour grace when neither a push subscription nor a connected device client
+  exists, checking every five minutes.
+- Once the window is no longer limited, a delivery target exists, and the
   reminder is still pending, the handler sends one thread-independent
-  `limit-reset` push and marks the reminder sent. The stable notification tag
-  is `clara:usage-reminder:<reminderID>`.
+  `limit-reset` push (holding mobile while a desktop is active) and broadcasts a
+  sealed live notification to connected device sessions, then marks the reminder
+  sent. The stable notification tag is `clara:usage-reminder:<reminderID>`.
+  Clients with an active push subscription skip the live copy; desktop delivery
+  respects the desktop notification switch.
 
 ## Not implemented
 
