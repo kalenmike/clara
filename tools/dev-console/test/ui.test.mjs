@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatBytes, splitUrlText } from '../public/ui.js'
+import { formatBytes, groupStorageLocations, splitUrlText } from '../public/ui.js'
 
 describe('splitUrlText', () => {
   it('keeps URLs as single segments between plain text runs', () => {
@@ -28,5 +28,22 @@ describe('formatBytes', () => {
     expect(formatBytes(20800)).toBe('20.3 KB')
     expect(formatBytes(3166809265)).toBe('2.95 GB')
     expect(formatBytes(18263081687)).toBe('17 GB')
+  })
+})
+
+describe('groupStorageLocations', () => {
+  it('splits Clara folders, the repository, and worktrees into separate groups', () => {
+    const config = { id: 'config', kind: 'config' }
+    const data = { id: 'data', kind: 'data' }
+    const repository = { id: 'repository', kind: 'repository' }
+    const first = { id: 'one', kind: 'worktree' }
+    const second = { id: 'two', kind: 'worktree' }
+    const unknown = { id: 'other', kind: 'mystery' }
+    expect(groupStorageLocations([config, repository, data, first, unknown, second])).toEqual({
+      clara: [config, data],
+      repository: [repository],
+      worktrees: [first, second],
+      other: [unknown],
+    })
   })
 })

@@ -132,6 +132,18 @@ export function formatClock(value) {
   return Number.isNaN(date.getTime()) ? str(value) : clockFormatter.format(date)
 }
 
+export function groupStorageLocations(locations) {
+  const groups = { clara: [], repository: [], worktrees: [], other: [] }
+  for (const location of list(locations).filter(isRecord)) {
+    const kind = str(location.kind)
+    if (kind === 'config' || kind === 'data') groups.clara.push(location)
+    else if (kind === 'repository') groups.repository.push(location)
+    else if (kind === 'worktree') groups.worktrees.push(location)
+    else groups.other.push(location)
+  }
+  return groups
+}
+
 export function formatBytes(bytes) {
   const value = Number(bytes)
   if (!Number.isFinite(value) || value <= 0) return '0 B'

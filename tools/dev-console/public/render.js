@@ -10,6 +10,7 @@ import {
   formatClock,
   formatDateTime,
   formatValue,
+  groupStorageLocations,
   h,
   hasText,
   humanize,
@@ -825,7 +826,22 @@ export function createRenderer(ctx) {
     return str(location.kind) || 'Folder'
   }
 
-  function buildStorageTable(locations, totalBytes, totalFiles) {
+  function storageShareText(share) {
+    if (!(share > 0)) return '0%'
+    return share < 0.001 ? '<0.1%' : `${(share * 100).toFixed(share < 0.1 ? 1 : 0)}%`
+  }
+
+  function buildStorageTable(locations, totalBytes, label) {
+    const groupBytes = locations.reduce(
+      (sum, location) =>
+        sum + (Number.isFinite(Number(location.bytes)) ? Number(location.bytes) : 0),
+      0
+    )
+    const groupFiles = locations.reduce(
+      (sum, location) =>
+        sum + (Number.isFinite(Number(location.files)) ? Number(location.files) : 0),
+      0
+    )
     const table = h('table', { class: 'data-table storage-table' })
     table.append(
       h(
@@ -844,10 +860,7 @@ export function createRenderer(ctx) {
       const bytes = Number.isFinite(Number(location.bytes)) ? Number(location.bytes) : 0
       const files = Number.isFinite(Number(location.files)) ? Number(location.files) : 0
       const share = totalBytes > 0 ? bytes / totalBytes : 0
-      let shareText = '0%'
-      if (share > 0) {
-        shareText = share < 0.001 ? '<0.1%' : `${(share * 100).toFixed(share < 0.1 ? 1 : 0)}%`
-      }
+      const shareText = storageShareText(share)
       const meta = []
       if (hasText(location.path)) {
         meta.push(h('span', { class: 'cell-sub mono' }, location.path))
@@ -902,15 +915,23 @@ export function createRenderer(ctx) {
           'tr',
           null,
           h('td', null, h('strong', null, `Total (${plural(locations.length, 'folder')})`)),
-          h('td', null, h('strong', { class: 'mono' }, formatBytes(totalBytes))),
-          h('td', null, '100%'),
-          h('td', null, totalFiles.toLocaleString())
+          h('td', null, h('strong', { class: 'mono' }, formatBytes(groupBytes))),
+          h(
+            'td',
+            null,
+            h(
+              'strong',
+              { class: 'storage-share-total' },
+              storageShareText(totalBytes > 0 ? groupBytes / totalBytes : 0)
+            )
+          ),
+          h('td', null, groupFiles.toLocaleString())
         )
       )
     )
     return h(
       'div',
-      { class: 'table-wrap', role: 'region', 'aria-label': 'Folder sizes', tabindex: '0' },
+      { class: 'table-wrap', role: 'region', 'aria-label': label, tabindex: '0' },
       table
     )
   }
@@ -991,9 +1012,32 @@ export function createRenderer(ctx) {
           'p',
           { class: 'subsection-note' },
           'Folder sizes include files below each path and do not follow symlinks. Sizes refresh automatically and on demand.'
-        ),
-        buildStorageTable(locations, totalBytes, totalFiles)
+        )
       )
+      const groups = groupStorageLocations(locations)
+      const sections = [
+        { key: 'clara', title: 'Clara files' },
+        { key: 'repository', title: 'Repository' },
+        { key: 'worktrees', title: 'Worktrees' },
+        { key: 'other', title: 'Other folders' },
+      ]
+      for (const section of sections) {
+        const groupLocations = groups[section.key]
+        if (!groupLocations.length) continue
+        nodes.push(
+          h(
+            'div',
+            { class: 'subsection storage-group' },
+            h(
+              'div',
+              { class: 'subsection-head' },
+              h('h3', null, section.title),
+              h('span', { class: 'section-meta' }, plural(groupLocations.length, 'folder'))
+            ),
+            buildStorageTable(groupLocations, totalBytes, `${section.title} folder sizes`)
+          )
+        )
+      }
     }
     replace(dom.storage, nodes)
   }
