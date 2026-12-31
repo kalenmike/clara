@@ -4,10 +4,7 @@
 
 Clara resolves adapters, the desktop and terminal interfaces, themes, and future
 plugins from registry sources. The hosted `official` source is the default; an optional local `dev` source is for development. The CLI, hub, and panel share one source list.
-The official source publishes only completed stable versions and keeps every
-such version, so a coordinate may pin `@<version>`; `latest` always follows the
-newest stable release. Prereleases are excluded from the official registry and
-remain local/dev-only. Published history is separate from local disk retention: after successful installs and updates, old local copies of core, desktop, terminal, and each adapter kind are pruned per package to `install.keepVersions` in the shared config (default 3).
+The official source publishes only completed stable versions and keeps every such version, so a coordinate may pin `@<version>`; `latest` always follows the newest stable release. Prereleases are excluded from the official registry and remain local/dev-only. Published history is separate from local disk retention: after successful installs and updates, old local copies of core, desktop, terminal, and each adapter kind are pruned per package to `install.keepVersions` in the shared config (default 3).
 
 ## User flow
 
