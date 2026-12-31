@@ -65,6 +65,10 @@
       "project": ["src/**/*.{ts,tsx,css}", "server/**/*.ts"],
       "ignoreDependencies": ["@modelcontextprotocol/sdk", "zod"]
     },
+    "tools/dev-console": {
+      "entry": ["public/app.js"],
+      "project": ["src/**/*.mjs", "public/**/*.js", "test/**/*.mjs"]
+    },
     "packages/lab": {
       "project": ["src/**/*.{ts,tsx,css}", "test/**/*.ts"]
     },

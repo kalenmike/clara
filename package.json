@@ -7,6 +7,7 @@
     "registry:defaults": "node tools/build/registry-defaults.mjs",
     "predev": "pnpm registry:defaults",
     "dev": "pnpm --parallel --filter @clara/web --filter @clara/hub-server dev",
+    "dev:console": "node tools/dev-console/src/main.mjs",
     "dev:web": "pnpm --filter @clara/web dev",
     "dev:panel": "pnpm --filter @clara/hub-panel dev",
     "dev:lab": "pnpm --filter @clara/lab-cli dev",

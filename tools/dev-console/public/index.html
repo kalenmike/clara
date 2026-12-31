@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="Local development console for the Clara checkout." />
+    <title>Clara Dev</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="app-shell">
+      <div class="page" id="page">
+        <header class="topbar">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true">C</span>
+            <div class="brand-copy">
+              <h1 class="brand-name">Clara Dev</h1>
+              <span class="brand-sub">Checkout console</span>
+            </div>
+          </div>
+          <div class="topbar-context" id="header-context" aria-label="Checkout summary">
+            <span class="muted">Loading checkout…</span>
+          </div>
+          <div class="topbar-actions">
+            <span
+              class="connection"
+              id="connection"
+              data-state="connecting"
+              role="status"
+              aria-live="polite"
+            >
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="connection-text">Connecting…</span>
+            </span>
+            <button class="btn btn-quiet" id="refresh-button" type="button">Refresh</button>
+          </div>
+        </header>
+
+        <div class="banner banner-error" id="error-banner" role="alert" hidden>
+          <div class="banner-copy">
+            <p class="banner-title" id="error-title"></p>
+            <p class="banner-message" id="error-message"></p>
+            <details class="banner-details" id="error-details" hidden>
+              <summary>Show output</summary>
+              <pre class="output" id="error-output" tabindex="0"></pre>
+            </details>
+          </div>
+          <button class="btn btn-small" id="error-dismiss" type="button">Dismiss</button>
+        </div>
+
+        <main id="main" tabindex="-1">
+          <section class="section section-overview" aria-labelledby="glance-heading">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">Status</p>
+                <h2 id="glance-heading">At a glance</h2>
+              </div>
+              <p class="section-meta" id="generated-at">Waiting for state…</p>
+            </div>
+            <div class="overview-grid" id="overview">
+              <p class="empty">Loading checkout and Clara status…</p>
+            </div>
+          </section>
+
+          <section class="section" aria-labelledby="services-heading">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">Runtime</p>
+                <h2 id="services-heading">Services</h2>
+              </div>
+            </div>
+            <div id="services">
+              <p class="empty">Loading services…</p>
+            </div>
+          </section>
+
+          <section class="section" aria-labelledby="versions-heading">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">Build</p>
+                <h2 id="versions-heading">Versions</h2>
+              </div>
+            </div>
+            <div id="versions">
+              <p class="empty">Loading versions…</p>
+            </div>
+          </section>
+
+          <section class="section" aria-labelledby="releases-heading">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">Publish</p>
+                <h2 id="releases-heading">Release status</h2>
+              </div>
+              <button class="btn" id="releases-refresh" type="button">Refresh releases</button>
+            </div>
+            <div id="releases">
+              <p class="empty">Loading release status…</p>
+            </div>
+          </section>
+
+          <section class="section" aria-labelledby="actions-heading">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">Operations</p>
+                <h2 id="actions-heading">Actions</h2>
+              </div>
+            </div>
+            <div id="actions">
+              <p class="empty">Loading actions…</p>
+            </div>
+          </section>
+        </main>
+
+        <footer class="page-footer">
+          <span>Clara Dev · loopback checkout console</span>
+          <span id="footer-meta"></span>
+        </footer>
+      </div>
+
+      <aside
+        class="activity"
+        id="activity"
+        data-mode="collapsed"
+        aria-label="Job activity"
+        tabindex="-1"
+      >
+        <div class="activity-head">
+          <div class="activity-now">
+            <span class="eyebrow">Activity</span>
+            <strong class="activity-title" id="activity-title">No recent jobs</strong>
+            <span class="status" id="activity-status" data-tone="neutral">Idle</span>
+            <span class="activity-elapsed" id="activity-elapsed"></span>
+          </div>
+          <div class="activity-actions">
+            <button class="btn btn-small" id="activity-view-active" type="button" hidden>
+              View active job
+            </button>
+            <button class="btn btn-small btn-caution" id="activity-cancel" type="button" hidden>
+              Cancel job
+            </button>
+            <button
+              class="btn btn-small btn-quiet"
+              id="activity-toggle"
+              type="button"
+              aria-expanded="false"
+              aria-controls="activity-body"
+            >
+              Expand
+            </button>
+          </div>
+        </div>
+        <div class="activity-recent" id="activity-recent" role="group" aria-label="Recent jobs">
+          <span class="muted activity-empty">Recent jobs will appear here.</span>
+        </div>
+        <div class="activity-body" id="activity-body">
+          <div class="activity-command">
+            <span class="field-label">Command</span>
+            <code id="activity-command" title=""></code>
+          </div>
+          <pre
+            class="output activity-output"
+            id="activity-output"
+            tabindex="0"
+            aria-label="Output for selected job"
+          ></pre>
+          <div class="activity-foot">
+            <span id="activity-exit"></span>
+            <span id="activity-time"></span>
+          </div>
+        </div>
+        <p
+          class="sr-only"
+          id="activity-live"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        ></p>
+      </aside>
+    </div>
+
+    <dialog class="modal" id="confirm-dialog" aria-labelledby="modal-title"></dialog>
+    <p class="sr-only" id="action-live" role="status" aria-live="polite" aria-atomic="true"></p>
+
+    <noscript>
+      <p class="noscript">
+        Clara Dev needs JavaScript enabled to read checkout state and run actions.
+      </p>
+    </noscript>
+  </body>
+</html>
