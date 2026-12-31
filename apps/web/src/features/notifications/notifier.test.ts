@@ -10,6 +10,7 @@ import {
   readNotificationPermission,
   requestNotificationPermission,
   showDesktopNotification,
+  showLimitResetNotification,
   showTestDesktopNotification,
 } from './notifier'
 import { DEFAULT_NOTIFICATION_SETTINGS, saveNotificationSettings } from './settings'
@@ -101,5 +102,28 @@ describe('desktop notification permission', () => {
         },
       },
     })
+  })
+
+  it('sends limit-reset alerts with the payload title, body, URL, and kind', async () => {
+    const invoke = vi.fn().mockResolvedValue(undefined)
+    installDesktopWindow(invoke)
+    const onOpen = vi.fn()
+
+    await showLimitResetNotification({
+      title: 'Claude limit reset',
+      body: 'Your Claude Max weekly limit is available again.',
+      url: '/',
+      tag: 'clara:limit-reset:anthropic:seven_day',
+      onOpen,
+    })
+
+    expect(invoke).toHaveBeenCalledWith('show_desktop_notification', {
+      request: {
+        title: 'Claude limit reset',
+        body: 'Your Claude Max weekly limit is available again.',
+        extra: { url: '/', kind: 'limit-reset' },
+      },
+    })
+    expect(onOpen).not.toHaveBeenCalled()
   })
 })

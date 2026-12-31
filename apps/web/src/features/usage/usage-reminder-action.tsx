@@ -45,32 +45,23 @@ function PendingReminder({ action }: { action: ReminderAction }) {
 }
 
 function SetReminder({ action }: { action: ReminderAction }) {
-  const busy = action.creating || action.enabling
-  const label = action.enabling
-    ? 'Enabling notifications…'
-    : action.creating
-      ? 'Setting reminder…'
-      : 'Notify me when it resets'
+  const busy = action.creating
+  const label = busy ? 'Setting reminder…' : 'Notify me when it resets'
 
   return (
-    <div className="mt-2 space-y-1">
+    <div className="mt-2">
       <Button
         type="button"
         variant="outline"
         size="xs"
         className="w-full max-md:h-11"
-        disabled={action.loading || busy}
+        disabled={action.loading || action.creating}
         onClick={action.notify}
       >
         {busy && <SpinnerIcon aria-hidden className="animate-spin" />}
         {!busy && <BellIcon aria-hidden />}
         {label}
       </Button>
-      {action.message && (
-        <Text as="p" role="alert" variant="caption" tone="destructive" className="wrap-anywhere">
-          {action.message}
-        </Text>
-      )}
     </div>
   )
 }

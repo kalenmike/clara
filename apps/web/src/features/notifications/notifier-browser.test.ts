@@ -11,7 +11,41 @@ vi.mock('@clara/sdk/browser', () => ({
   getServiceWorkerRegistration: mocks.getServiceWorkerRegistration,
 }))
 
-import { showDesktopNotification } from './notifier'
+import { showDesktopNotification, showLimitResetNotification } from './notifier'
+
+type DirectNotification = {
+  title: string
+  options: NotificationOptions | undefined
+  close: ReturnType<typeof vi.fn>
+  onclick: (() => void) | null
+}
+
+function installDirectNotification(permission: NotificationPermission): {
+  instances: DirectNotification[]
+  focus: ReturnType<typeof vi.fn>
+} {
+  const instances: DirectNotification[] = []
+  function FakeNotification(
+    this: DirectNotification,
+    title: string,
+    options?: NotificationOptions
+  ): void {
+    this.title = title
+    this.options = options
+    this.close = vi.fn()
+    this.onclick = null
+    instances.push(this)
+  }
+  Object.assign(FakeNotification, { permission })
+  const focus = vi.fn()
+  vi.stubGlobal('Notification', FakeNotification)
+  vi.stubGlobal('window', {
+    Notification: FakeNotification,
+    location: { pathname: '/', search: '' },
+    focus,
+  })
+  return { instances, focus }
+}
 
 beforeEach(() => {
   mocks.showNotification.mockReset().mockResolvedValue(undefined)
@@ -26,6 +60,7 @@ beforeEach(() => {
   vi.stubGlobal('window', {
     Notification: FakeNotification,
     location: { pathname: '/', search: '' },
+    focus: vi.fn(),
   })
 })
 
@@ -70,5 +105,73 @@ describe('browser notification severity', () => {
     for (const [, options] of mocks.showNotification.mock.calls) {
       expect(options).toMatchObject({ requireInteraction: false })
     }
+  })
+})
+
+describe('browser limit-reset notifications', () => {
+  it('shows the payload through the service worker with its tag and click data', async () => {
+    await showLimitResetNotification({
+      title: 'Claude limit reset',
+      body: 'Your weekly limit is available again.',
+      url: '/',
+      tag: 'clara:limit-reset:anthropic:seven_day',
+      onOpen: vi.fn(),
+    })
+
+    expect(mocks.showNotification).toHaveBeenCalledWith('Claude limit reset', {
+      body: 'Your weekly limit is available again.',
+      tag: 'clara:limit-reset:anthropic:seven_day',
+      icon: '/favicon.png',
+      badge: '/favicon.png',
+      silent: true,
+      data: { url: '/', kind: 'limit-reset' },
+    })
+  })
+
+  it('falls back to a page notification and routes its click through onOpen', async () => {
+    mocks.getServiceWorkerRegistration.mockResolvedValue(null)
+    const { instances, focus } = installDirectNotification('granted')
+    const onOpen = vi.fn()
+
+    await showLimitResetNotification({
+      title: 'Claude limit reset',
+      body: 'Your weekly limit is available again.',
+      url: '/',
+      tag: 'clara:limit-reset:anthropic:seven_day',
+      onOpen,
+    })
+
+    expect(instances).toHaveLength(1)
+    expect(instances[0]?.title).toBe('Claude limit reset')
+    expect(instances[0]?.options).toEqual({
+      body: 'Your weekly limit is available again.',
+      tag: 'clara:limit-reset:anthropic:seven_day',
+      icon: '/favicon.png',
+      badge: '/favicon.png',
+      silent: true,
+      data: { url: '/', kind: 'limit-reset' },
+    })
+
+    instances[0]?.onclick?.()
+
+    expect(focus).toHaveBeenCalledOnce()
+    expect(instances[0]?.close).toHaveBeenCalledOnce()
+    expect(onOpen).toHaveBeenCalledOnce()
+  })
+
+  it('does nothing when notification permission is not granted', async () => {
+    installDirectNotification('default')
+    const onOpen = vi.fn()
+
+    await showLimitResetNotification({
+      title: 'Claude limit reset',
+      body: 'Your weekly limit is available again.',
+      url: '/',
+      tag: 'clara:limit-reset:anthropic:seven_day',
+      onOpen,
+    })
+
+    expect(mocks.showNotification).not.toHaveBeenCalled()
+    expect(onOpen).not.toHaveBeenCalled()
   })
 })

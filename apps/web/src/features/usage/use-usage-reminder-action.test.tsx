@@ -6,7 +6,6 @@ import type {
   ClaraThread,
   ClaraUsageReminder,
 } from '@clara/api-contract'
-import type { NotificationPermissionState } from '@/features/notifications/notifier'
 import { useUsageReminderAction } from './use-usage-reminder-action'
 
 const mocks = vi.hoisted(() => ({
@@ -18,28 +17,10 @@ const mocks = vi.hoisted(() => ({
     cancel: vi.fn(),
     cancelling: false,
   },
-  push: {
-    enabled: true,
-    available: true,
-    busy: false,
-    error: null as string | null,
-    reason: null as string | null,
-    count: null as number | null,
-    enable: vi.fn(),
-  },
-  permission: 'granted' as NotificationPermissionState,
 }))
 
 vi.mock('@/features/usage/use-usage-reminders', () => ({
   useUsageReminders: () => mocks.reminders,
-}))
-
-vi.mock('@clara/sdk-react', () => ({
-  useClaraPush: () => mocks.push,
-}))
-
-vi.mock('@/features/notifications/use-notification-permission', () => ({
-  useNotificationPermission: () => ({ permission: mocks.permission, setPermission: vi.fn() }),
 }))
 
 const THREAD = {
@@ -91,18 +72,10 @@ beforeEach(() => {
   mocks.reminders.creating = false
   mocks.reminders.cancel.mockReset()
   mocks.reminders.cancelling = false
-  mocks.push.enabled = true
-  mocks.push.available = true
-  mocks.push.busy = false
-  mocks.push.error = null
-  mocks.push.reason = null
-  mocks.push.count = null
-  mocks.push.enable.mockReset().mockResolvedValue(undefined)
-  mocks.permission = 'granted'
 })
 
 describe('useUsageReminderAction', () => {
-  it('creates a reminder for the limit identity when push is already enabled', () => {
+  it('creates a reminder for the limit identity directly', () => {
     read().notify()
 
     expect(mocks.reminders.create).toHaveBeenCalledExactlyOnceWith({
@@ -110,15 +83,6 @@ describe('useUsageReminderAction', () => {
       plan: 'Claude Max',
       windowID: 'seven_day',
     })
-    expect(mocks.push.enable).not.toHaveBeenCalled()
-  })
-
-  it('uses the browser push flow first when no target has notifications enabled', () => {
-    mocks.push.enabled = false
-    read().notify()
-
-    expect(mocks.push.enable).toHaveBeenCalledOnce()
-    expect(mocks.reminders.create).not.toHaveBeenCalled()
   })
 
   it('cancels the matching hub reminder', () => {
@@ -128,13 +92,22 @@ describe('useUsageReminderAction', () => {
     expect(mocks.reminders.cancel).toHaveBeenCalledExactlyOnceWith(REMINDER.id)
   })
 
-  it('does not create a reminder offline before the hub can notify a target', () => {
-    mocks.push.enabled = false
-    mocks.push.available = false
-    mocks.push.reason = 'The Clara home server does not support push notifications yet.'
-    read().notify()
+  it('does not cancel without a matching reminder', () => {
+    read().cancel()
 
-    expect(mocks.reminders.create).not.toHaveBeenCalled()
-    expect(mocks.push.enable).not.toHaveBeenCalled()
+    expect(mocks.reminders.cancel).not.toHaveBeenCalled()
+  })
+
+  it('forwards loading, creating, and cancelling state', () => {
+    mocks.reminders.loading = true
+    expect(read().loading).toBe(true)
+    mocks.reminders.loading = false
+
+    mocks.reminders.creating = true
+    expect(read().creating).toBe(true)
+    mocks.reminders.creating = false
+
+    mocks.reminders.cancelling = true
+    expect(read().cancelling).toBe(true)
   })
 })

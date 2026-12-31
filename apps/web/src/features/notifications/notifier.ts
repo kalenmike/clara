@@ -86,6 +86,76 @@ export async function showTestDesktopNotification(): Promise<boolean> {
   }
 }
 
+/**
+ * Decide whether a live limit-reset alert should be shown locally. A tag is
+ * claimed once it produces a notification so repeated broadcasts stay quiet.
+ */
+export function shouldShowLimitResetNotification(input: {
+  tag: string
+  seenTags: Set<string>
+  desktop: boolean
+  permission: NotificationPermissionState
+  pushActive: boolean
+}): boolean {
+  if (input.seenTags.has(input.tag)) return false
+  if (!input.desktop || input.permission !== 'granted') return false
+  if (input.pushActive) return false
+  input.seenTags.add(input.tag)
+  return true
+}
+
+export async function showLimitResetNotification(input: {
+  title: string
+  body: string
+  url: string
+  tag: string
+  onOpen: () => void
+}): Promise<void> {
+  if (readNotificationPermission() !== 'granted') return
+
+  if (nativeNotificationsAvailable()) {
+    if (
+      await showNativeNotification({
+        title: input.title,
+        body: input.body,
+        extra: { url: input.url, kind: 'limit-reset' },
+      })
+    ) {
+      return
+    }
+  }
+
+  const options: NotificationOptions = {
+    body: input.body,
+    tag: input.tag,
+    icon: '/favicon.png',
+    badge: '/favicon.png',
+    silent: true,
+    data: { url: input.url, kind: 'limit-reset' },
+  }
+
+  try {
+    const registration = await getServiceWorkerRegistration()
+    if (registration) {
+      await registration.showNotification(input.title, options)
+      return
+    }
+  } catch {
+    // Fall back to a page notification on browsers without a usable worker.
+  }
+
+  try {
+    const notification = new Notification(input.title, options)
+    notification.onclick = () => {
+      window.focus()
+      notification.close()
+      input.onOpen()
+    }
+  } catch {
+    // Notifications can fail on platforms that expose the API but block it.
+  }
+}
+
 export async function showDesktopNotification(input: {
   kind: AttentionKind
   threadID: string

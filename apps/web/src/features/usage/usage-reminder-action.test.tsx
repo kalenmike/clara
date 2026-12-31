@@ -6,7 +6,6 @@ import type {
   ClaraThread,
   ClaraUsageReminder,
 } from '@clara/api-contract'
-import type { NotificationPermissionState } from '@/features/notifications/notifier'
 import { UsageReminderAction } from './usage-reminder-action'
 
 const mocks = vi.hoisted(() => ({
@@ -18,28 +17,10 @@ const mocks = vi.hoisted(() => ({
     cancel: vi.fn(),
     cancelling: false,
   },
-  push: {
-    enabled: true,
-    available: true,
-    busy: false,
-    error: null as string | null,
-    reason: null as string | null,
-    count: null as number | null,
-    enable: vi.fn(),
-  },
-  permission: 'granted' as NotificationPermissionState,
 }))
 
 vi.mock('@/features/usage/use-usage-reminders', () => ({
   useUsageReminders: () => mocks.reminders,
-}))
-
-vi.mock('@clara/sdk-react', () => ({
-  useClaraPush: () => mocks.push,
-}))
-
-vi.mock('@/features/notifications/use-notification-permission', () => ({
-  useNotificationPermission: () => ({ permission: mocks.permission, setPermission: vi.fn() }),
 }))
 
 const THREAD = {
@@ -83,14 +64,6 @@ beforeEach(() => {
   mocks.reminders.creating = false
   mocks.reminders.cancel.mockReset()
   mocks.reminders.cancelling = false
-  mocks.push.enabled = true
-  mocks.push.available = true
-  mocks.push.busy = false
-  mocks.push.error = null
-  mocks.push.reason = null
-  mocks.push.count = null
-  mocks.push.enable.mockReset()
-  mocks.permission = 'granted'
 })
 
 describe('UsageReminderAction', () => {
@@ -129,14 +102,23 @@ describe('UsageReminderAction', () => {
     expect(html).toMatch(/<button[^>]*disabled/)
   })
 
-  it('shows enabling and cancelling progress states', () => {
-    mocks.push.enabled = false
-    mocks.push.busy = true
-    expect(render()).toContain('Enabling notifications…')
+  it('shows reminder creation progress without a push-enable message', () => {
+    mocks.reminders.creating = true
+    const html = render()
 
-    mocks.push.busy = false
+    expect(html).toContain('Setting reminder…')
+    expect(html).not.toContain('Enabling notifications…')
+    expect(html).toContain('animate-spin')
+    expect(html).toMatch(/<button[^>]*disabled/)
+  })
+
+  it('shows cancelling progress on a pending reminder', () => {
     mocks.reminders.reminders = [REMINDER]
     mocks.reminders.cancelling = true
-    expect(render()).toContain('Cancelling…')
+    const html = render()
+
+    expect(html).toContain('Cancelling…')
+    expect(html).toContain('animate-spin')
+    expect(html).toMatch(/<button[^>]*disabled/)
   })
 })

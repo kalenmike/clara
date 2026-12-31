@@ -1,6 +1,7 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
+import type { NotificationAlertState } from '@clara/sdk'
 import type { ClaraThread } from '@clara/api-contract'
 import { isArchivedThread } from '@/features/threads/thread-archive'
 import { getThreadInfo } from '@/features/threads/thread-cache'
@@ -8,7 +9,9 @@ import { isSnoozedThread } from '@/features/threads/thread-snooze'
 import type { AttentionKind } from '@/features/notifications/attention'
 import {
   readNotificationPermission,
+  shouldShowLimitResetNotification,
   showDesktopNotification,
+  showLimitResetNotification,
 } from '@/features/notifications/notifier'
 import {
   focusMainWindow,
@@ -34,11 +37,12 @@ const ALERT_COOLDOWN_MS = 5_000
 const BODY_DETAIL_MAX = 180
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
-  const { client } = useClaraConnection()
+  const { client, control } = useClaraConnection()
   const { active: orchestratorMode } = useOrchestratorMode()
   const { subscribe } = useClaraEvents()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const seenLimitResetTags = useRef(new Set<string>())
 
   // The desktop shell routes native notification clicks through the plugin.
   // Register before the provider can raise an alert so the plugin reports it.
@@ -48,6 +52,49 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       if (action.url) navigate(action.url)
     })
   }, [navigate])
+
+  useEffect(() => {
+    if (!control) return
+    let disposed = false
+
+    const handleLimitReset = async (alert: NotificationAlertState) => {
+      if (disposed) return
+      if (seenLimitResetTags.current.has(alert.tag)) return
+
+      const pushActive = await isPushActive()
+      if (disposed) return
+      if (
+        !shouldShowLimitResetNotification({
+          tag: alert.tag,
+          seenTags: seenLimitResetTags.current,
+          desktop: readNotificationSettings().desktop,
+          permission: readNotificationPermission(),
+          pushActive,
+        })
+      ) {
+        return
+      }
+
+      await showLimitResetNotification({
+        title: alert.title,
+        body: alert.body,
+        url: alert.url,
+        tag: alert.tag,
+        onOpen: () => {
+          navigate(alert.url || '/')
+        },
+      })
+    }
+
+    const unsubscribe = control.subscribeNotification((alert) => {
+      void handleLimitReset(alert)
+    })
+
+    return () => {
+      disposed = true
+      unsubscribe()
+    }
+  }, [control, navigate])
 
   useEffect(() => {
     if (!client) return
