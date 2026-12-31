@@ -654,9 +654,9 @@ export function createRenderer(ctx) {
     return !coreVersionIds.includes(id) && (id.includes('adapter') || label.includes('adapter'))
   }
 
-  function installedVersionCell(local, installed, { tracked = true } = {}) {
+  function installedVersionCell(local, installed) {
     if (!installed) {
-      return h('span', { class: 'muted' }, tracked ? 'Unknown' : 'Not tracked')
+      return h('span', { class: 'muted' }, 'Unknown')
     }
     const stack = h('div', { class: 'cell-stack' })
     const path = hasText(installed.path)
@@ -780,7 +780,7 @@ export function createRenderer(ctx) {
       adapterRows.push([
         h('span', { class: 'version-name' }, name),
         localNode,
-        installedVersionCell(local, inst, { tracked: false }),
+        installedVersionCell(local, inst),
       ])
     }
     for (const [id, item] of localById)

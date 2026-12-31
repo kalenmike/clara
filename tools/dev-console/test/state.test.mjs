@@ -55,7 +55,7 @@ const servicesReport = {
   ],
 }
 
-function stateSpawn({ claraAvailable = true } = {}) {
+function stateSpawn({ claraAvailable = true, adaptersFailed = false } = {}) {
   return fakeSpawn(({ command, args }) => {
     if (command === 'git') {
       if (args.includes('--symbolic-full-name')) return { code: 0, stdout: 'origin/main\n' }
@@ -81,6 +81,19 @@ function stateSpawn({ claraAvailable = true } = {}) {
       }
       if (key === 'interfaces tui status --json') {
         return { code: 0, stdout: JSON.stringify({ installed: false }) }
+      }
+      if (key === 'adapters list --json') {
+        if (adaptersFailed) return { code: 1, stderr: 'adapters failed' }
+        return {
+          code: 0,
+          stdout: JSON.stringify({
+            schemaVersion: 1,
+            adapters: [
+              { kind: 'opencode', version: '1.2.3', path: '/tmp/adapters/opencode' },
+              { kind: 'container-kind', version: '0.4.0', container: { name: 'clara-k' } },
+            ],
+          }),
+        }
       }
     }
     return { code: 1, stderr: `unexpected command: ${command} ${args.join(' ')}` }
@@ -121,10 +134,28 @@ describe('state collection', () => {
       ],
     })
     expect(state.versions.local).toHaveLength(8)
-    expect(state.versions.installed).toEqual([
+    expect(state.versions.installed).toMatchObject([
       { id: 'cli', label: 'CLI', installed: true, version: '0.1.11-dev.1+abc' },
       { id: 'desktop', label: 'Desktop', installed: true, version: '0.2.0', path: '/tmp/desktop' },
       { id: 'tui', label: 'TUI', installed: false },
+      {
+        id: 'opencode',
+        label: 'OpenCode adapter',
+        installed: true,
+        version: '1.2.3',
+        path: '/tmp/adapters/opencode',
+      },
+      {
+        id: 'container-kind',
+        label: 'Container-kind adapter',
+        installed: true,
+        version: '0.4.0',
+        path: 'container clara-k',
+      },
+      { id: 'claude', label: 'Claude Code adapter', installed: false },
+      { id: 'pi', label: 'Pi adapter', installed: false },
+      { id: 'antigravity', label: 'Antigravity adapter', installed: false },
+      { id: 'codex', label: 'Codex adapter', installed: false },
     ])
     expect(state.registry).toBe(registry)
     expect(state.activity).toBe(activity)
@@ -142,6 +173,19 @@ describe('state collection', () => {
     expect(state.clara.error).toMatch(/not available/)
     expect(state.versions.installed[0]).toMatchObject({ id: 'cli', installed: false })
     expect(state.versions.installed[1]).toMatchObject({ id: 'desktop', installed: false })
+    expect(state.versions.installed.some((entry) => entry.id === 'opencode')).toBe(false)
+  })
+
+  it('reports adapter errors instead of marking adapters uninstalled when listing fails', async () => {
+    const state = await collectState({
+      root: fixtureRoot(),
+      spawnImpl: stateSpawn({ adaptersFailed: true }),
+      registrySnapshot: Promise.resolve(null),
+    })
+    const opencode = state.versions.installed.find((entry) => entry.id === 'opencode')
+    expect(opencode).toMatchObject({ label: 'OpenCode adapter' })
+    expect(opencode.installed).toBeUndefined()
+    expect(opencode.error).toMatch(/adapters failed/)
   })
 })
 
