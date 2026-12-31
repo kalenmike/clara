@@ -434,6 +434,13 @@ The registry keeps every published version.
 `clara interfaces tui install --version <version>` pin a listed interface
 version, while `clara upgrade` follows the newest stable command.
 
+Successful installs and updates prune older local copies per package (core,
+desktop, terminal, and each adapter kind separately), keeping 3 versions by
+default, always keeping the active version and the command's previous rollback
+version. The registry still lists every published release. Set
+`install.keepVersions` in [Configuration](self-hosting/configuration.md#installed-version-retention)
+to change the limit.
+
 ## Autostart
 
 `clara setup` offers to install a per-user login service; run `clara setup`

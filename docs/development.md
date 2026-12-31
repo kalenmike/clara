@@ -838,6 +838,16 @@ directories under `~/.config/clara` and `~/.local/share/clara`.
 | Rebuild state   | `~/.local/share/clara/rebuild`        |
 | Workspace       | the checked-out path                  |
 
+Installed package versions live under `~/.local/share/clara`: core in
+`versions/`, desktop in `desktop/versions/`, terminal in `tui/versions/`, and
+each adapter kind in `adapters/<kind>/<version>/` beside its runtime files. The
+shared config accepts optional `"install": { "keepVersions": <n> }` (positive
+integer, default 3 when absent or unreadable) to bound local retention per
+package after successful installs and updates. Pruning keeps the active version
+and core's previous rollback version, removes only version-shaped directories,
+leaves non-version adapter runtime files alone, and is best-effort; there is no
+CLI command for the setting yet.
+
 The device runner directory holds one set of machine-wide files:
 `machine.lock`, `workspaces.json`, `runner.pid`, `runner.log`, and
 `disabled.json`, plus the hub control `hub.json`, its detached manager pid

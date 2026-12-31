@@ -20,6 +20,7 @@ export const REGISTRY_CONFIG_SCHEMA_VERSION = 1
 export const OFFICIAL_SOURCE_ID = 'official'
 export const DEV_SOURCE_ID = 'dev'
 export const REGISTRY_CONFIG_FILE = 'config.json'
+export const DEFAULT_INSTALL_KEEP_VERSIONS = 3
 
 export type RegistrySourceConfig = {
   url: string
@@ -32,9 +33,15 @@ export type RegistrySourceConfig = {
   publicKey?: string
 }
 
+export type RegistryInstallConfig = {
+  /** How many installed versions to retain when pruning. */
+  keepVersions: number
+}
+
 export type RegistryConfig = {
   schemaVersion: typeof REGISTRY_CONFIG_SCHEMA_VERSION
   registries: Record<string, RegistrySourceConfig>
+  install?: RegistryInstallConfig
 }
 
 export type RegistrySource = RegistrySourceConfig & { id: string }
@@ -193,7 +200,52 @@ export function validateRegistryConfig(value: unknown, path?: string): RegistryC
     }
     registries[id] = parseSource(value.registries[id], id, path)
   }
-  return { schemaVersion: REGISTRY_CONFIG_SCHEMA_VERSION, registries }
+  const install = value.install === undefined ? undefined : parseInstall(value.install, path)
+  return {
+    schemaVersion: REGISTRY_CONFIG_SCHEMA_VERSION,
+    registries,
+    ...(install ? { install } : {}),
+  }
+}
+
+function parseInstall(value: unknown, path?: string): RegistryInstallConfig {
+  const installPath = path ? `${path}: install` : 'install'
+  if (!isRecord(value)) throw new RegistryConfigError('must be an object', installPath)
+  const keepVersions = value.keepVersions
+  if (
+    keepVersions !== undefined &&
+    (typeof keepVersions !== 'number' || !Number.isSafeInteger(keepVersions) || keepVersions <= 0)
+  ) {
+    throw new RegistryConfigError(
+      'keepVersions must be a positive integer',
+      `${installPath}.keepVersions`
+    )
+  }
+  return {
+    keepVersions:
+      keepVersions === undefined ? DEFAULT_INSTALL_KEEP_VERSIONS : (keepVersions as number),
+  }
+}
+
+/** The configured number of installed versions to retain. */
+export function installKeepVersions(config?: Pick<RegistryConfig, 'install'>): number {
+  return config?.install?.keepVersions ?? DEFAULT_INSTALL_KEEP_VERSIONS
+}
+
+/**
+ * Read the configured install retention without seeding the config file.
+ * Missing or invalid configs fall back to the default.
+ */
+export function readInstallKeepVersions(options?: {
+  path?: string
+  env?: NodeJS.ProcessEnv
+}): number {
+  try {
+    const config = readRegistryConfig({ ...options, seed: false })
+    return installKeepVersions(config)
+  } catch {
+    return DEFAULT_INSTALL_KEEP_VERSIONS
+  }
 }
 
 /** All configured sources as a list, preserving the config order. */

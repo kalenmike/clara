@@ -51,7 +51,7 @@ the default; a local `dev` source is for development. See [registry.md](registry
 for the source model and commands. The browser app update flow on this page is
 separate from the CLI. From a checkout, `pnpm task cli install` installs the
 command and `pnpm task cli reinstall` rebuilds and restarts it. `clara update` checks installed core,
-interfaces, and adapters; `clara upgrade` installs newer releases (core first, then interfaces and adapters), restarts a running stack unless `--no-restart`, and refreshes the login service. Both accept `--registry <id>` for a configured signed source such as `dev`; `clara upgrade --rollback` restores the previous core.
+interfaces, and adapters; `clara upgrade` installs newer releases (core first, then interfaces and adapters), restarts a running stack unless `--no-restart`, and refreshes the login service. Both accept `--registry <id>` for a configured signed source such as `dev`; `clara upgrade --rollback` restores the previous core. Successful local installs and updates prune older installed copies per package — core, desktop, terminal, and each adapter kind separately — according to optional `install.keepVersions` in the shared `config.json` (default 3). The active version is always kept, core also keeps its previous version for rollback, and the newest remaining versions fill the limit. Only version-shaped directories are removed; adapter runtime data beside them is untouched, and cleanup is best-effort after success. This is local disk retention only: the official registry still lists every published version.
 
 ## Core business rules
 
@@ -142,8 +142,7 @@ interfaces, and adapters; `clara upgrade` installs newer releases (core first, t
 - Cache headers: `apps/web/public/_headers` revalidates `/sw.js`,
   `/index.html`, and `/manifest.webmanifest`. Push handlers:
   `apps/web/public/push-sw.js`.
-- Route chunks: `apps/web/src/router.tsx` lazy-loads every screen; the build
-  fails a chunk that carries harness SDK markers or exceeds the size budget.
+- Route chunks: `apps/web/src/router.tsx` lazy-loads every screen; the build fails a chunk that carries harness SDK markers or exceeds the size budget. Local version retention: core under `<data>/versions`, desktop under `<data>/desktop/versions`, terminal under `<data>/tui/versions`, and each adapter kind under `<data>/adapters/<kind>`; helpers live in `packages/release/src/version-store.ts` and read `install.keepVersions` through `@clara/registry`. Pruning deletes only version-shaped directories, protects the active version (and core's previous rollback version), leaves non-version directories and files—including adapter runtime data—alone, and ignores cleanup failures.
 - Related: [capabilities](capabilities.md), [desktop](desktop.md),
   [hub service](hub-service.md), [connection](connection.md), [registry](registry.md).
 

@@ -1,6 +1,14 @@
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -15,6 +23,7 @@ import {
   readDesktopInstallInfo,
   uninstallDesktop,
 } from '../src/release/desktop.ts'
+import { defaultRegistryConfig, writeRegistryConfig } from '@clara/registry'
 import type { ReleaseArtifact } from '@clara/release'
 
 const installScript = fileURLToPath(new URL('../../desktop/scripts/install.mjs', import.meta.url))
@@ -34,6 +43,40 @@ function artifact(bytes: Buffer, overrides: Partial<ReleaseArtifact> = {}): Rele
     size: bytes.length,
     ...overrides,
   }
+}
+
+function writeKeepVersionsConfig(configDir: string, keepVersions: number): void {
+  writeRegistryConfig(
+    { ...defaultRegistryConfig(), install: { keepVersions } },
+    { path: join(configDir, 'config.json') }
+  )
+}
+
+async function installAppImage(options: {
+  root: string
+  version: string
+  configDir?: string
+}): Promise<void> {
+  const bytes = Buffer.from(`appimage-${options.version}`)
+  const home = join(options.root, 'home')
+  const configDir = options.configDir ?? join(options.root, 'config')
+  mkdirSync(home, { recursive: true })
+  await installDesktop({
+    version: options.version,
+    artifact: artifact(bytes),
+    cacheDir: join(options.root, 'cache'),
+    dataDir: join(options.root, 'data'),
+    configDir,
+    binDir: join(options.root, 'bin'),
+    homeDir: home,
+    platform: 'linux-x64',
+    fetchImpl: (async () =>
+      new Response(bytes, {
+        status: 200,
+        headers: { 'content-length': String(bytes.length) },
+      })) as typeof fetch,
+    run: () => ({ status: 0, stdout: '', stderr: '' }),
+  })
 }
 
 describe('desktop release', () => {
@@ -64,6 +107,39 @@ describe('desktop release', () => {
   it('rejects a Linux binary artifact on another platform', () => {
     const value = artifact(Buffer.from('binary'), { url: 'https://example.test/clara-desktop' })
     expect(() => desktopArtifact(value, 'darwin-arm64')).toThrow(DesktopUnavailableError)
+  })
+
+  it('prunes older AppImage versions and keeps the active one by default', async () => {
+    for (const version of ['0.1.0', '0.2.0', '0.3.0', '0.4.0']) {
+      await installAppImage({ root, version })
+    }
+
+    const versions = join(root, 'data', 'desktop', 'versions')
+    expect(readdirSync(versions).sort()).toEqual(['0.2.0', '0.3.0', '0.4.0'])
+    expect(existsSync(join(versions, '0.4.0', 'Clara.AppImage'))).toBe(true)
+    expect(readDesktopInstallInfo(join(root, 'config'))?.version).toBe('0.4.0')
+  })
+
+  it('honors install.keepVersions for AppImage retention', async () => {
+    const configDir = join(root, 'config')
+    writeKeepVersionsConfig(configDir, 2)
+    for (const version of ['0.1.0', '0.2.0', '0.3.0', '0.4.0']) {
+      await installAppImage({ root, version, configDir })
+    }
+
+    const versions = join(root, 'data', 'desktop', 'versions')
+    expect(readdirSync(versions).sort()).toEqual(['0.3.0', '0.4.0'])
+  })
+
+  it('keeps an active older AppImage version while pruning the oldest', async () => {
+    for (const version of ['0.1.0', '0.2.0', '0.3.0', '0.4.0']) {
+      await installAppImage({ root, version })
+    }
+    await installAppImage({ root, version: '0.1.0' })
+
+    const versions = join(root, 'data', 'desktop', 'versions')
+    expect(readdirSync(versions).sort()).toEqual(['0.1.0', '0.3.0', '0.4.0'])
+    expect(existsSync(join(versions, '0.1.0', 'Clara.AppImage'))).toBe(true)
   })
 
   it('installs and removes the Linux AppImage integration', async () => {

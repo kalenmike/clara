@@ -43,7 +43,9 @@ import {
 } from './service.ts'
 import { applyShellPath } from './shell-path.ts'
 import { readState, writeState } from './state.ts'
-import { recordInstallProvenance, readInstallProvenance } from './provenance.ts'
+import { adapterInstallRoot, recordInstallProvenance, readInstallProvenance } from './provenance.ts'
+import { claraPaths } from './paths.ts'
+import { pruneInstalledAdapterVersions } from './versions.ts'
 import { runClaraCommand } from './clara-command.ts'
 import { runnerCommand, serveRunnerProcess, verifyRunnerCheck } from './runner-command.ts'
 import { serviceCommand } from './service-command.ts'
@@ -206,6 +208,11 @@ export async function runAdapterCli<THarness>(
           reporter.summary(`Linked ${basename(result.link.path)}`)
         }
         if (result?.warning) reporter.warning(result.warning)
+        pruneInstalledAdapterVersions({
+          root: adapterInstallRoot(),
+          dataDir: definition.paths.dataDir,
+          configDir: claraPaths(process.env).configDir,
+        })
       }
     } catch (cause) {
       failed = true

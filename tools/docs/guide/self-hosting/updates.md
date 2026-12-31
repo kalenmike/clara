@@ -149,6 +149,14 @@ requires an existing install, resolves the newest release for this platform from
 your configured sources, and only installs when it is newer; otherwise it
 reports up to date. Both accept `--registry <id>` and `--json`.
 
+Successful installs and updates prune older local copies per package — core,
+desktop, terminal, and each adapter kind separately — keeping 3 versions by
+default. The active version is always kept, and the command also keeps its
+previous version for rollback. The official registry still lists every published
+release; retention only affects local disk use. To change the limit, set
+`install.keepVersions` in the shared `config.json`; see
+[Installed version retention](configuration.md#installed-version-retention).
+
 ## Update the installed app
 
 The web app checks for a new service worker on launch and when it returns to the

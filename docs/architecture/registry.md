@@ -110,6 +110,9 @@ schema is:
       "trusted": true,
       "enabled": true
     }
+  },
+  "install": {
+    "keepVersions": 3
   }
 }
 ```
@@ -117,8 +120,17 @@ schema is:
 Each source stores `url`, `priority`, `trusted`, `enabled`, and optionally
 `publicKey`. Reading the file seeds the `official` source atomically when it is
 missing; the file is written with mode `0600` and its directory with `0700`. An
-invalid document, unknown schema version, bad source id, bad URL, or non-integer
-priority is rejected with a `RegistryConfigError` that names the file.
+invalid document, unknown schema version, bad source id, bad URL, non-integer
+priority, non-object `install`, or non-positive/non-integer `keepVersions` is
+rejected with a `RegistryConfigError` that names the file.
+
+`install` is optional. `install.keepVersions` is a positive integer that bounds
+local installed-version retention, defaulting to `3` when the section, the
+setting, or the config file is absent or unreadable. `readInstallKeepVersions`
+reads it without seeding or rewriting the file and falls back to `3` on a
+missing or invalid config; `installKeepVersions` resolves the value from an
+already loaded config. There is no CLI command for this setting yet, and
+rewriting the config for source changes preserves it.
 
 URL rules:
 
@@ -244,6 +256,17 @@ in `latest`. Prereleases stay in the list but do not become `latest` unless no
 stable version exists. A published version manifest is immutable; a new release
 adds a version instead of replacing the previous one.
 
+Published history is separate from local disk retention. After a successful
+install or update, local installed copies of core, desktop, terminal, and each
+adapter kind are pruned per package according to `install.keepVersions` in the
+shared config (default 3; core keeps 3, desktop keeps 3, terminal keeps 3, and
+each adapter kind keeps 3 separately). Pruning always keeps the active installed
+version, and core additionally keeps its previous version for rollback; the
+newest remaining versions fill the limit. Protected versions are kept even when
+`keepVersions` is lower than their count. Only version-shaped directories are
+removed, so adapter runtime data beside them is untouched. Cleanup is
+best-effort after success and never fails a completed install or update.
+
 Each channel publishes under its own tag and owns its version:
 
 | Channel  | Tag                         | Version source                      |
@@ -276,7 +299,8 @@ the coordinate through `RegistrySet` and then installs by section:
   `tui` have installers today. Installs and upgrades record optional registry provenance.
 - **core** installs the resolved candidate source, so `dev` works consistently;
   the running command owns its own replacement and records optional registry
-  provenance. Older core versions stay listed for inspection, but the installer
+  provenance. Older core versions stay listed in the registry for inspection,
+  while older local copies are pruned to the retention limit and the installer
   and updater still follow the newest stable projection.
 - **themes** downloads each verified theme file, validates it with
   `@clara/theme`, and writes it under the config directory's `themes/` folder.
@@ -293,6 +317,13 @@ unpackaged checkout refuses the core replacement unless `--force` is set.
 allowing HTTP for loopback and private/local sources. `clara upgrade --rollback` and
 `clara upgrade --file <archive> --version <v> [--no-restart]` are exclusive
 core-maintenance modes. Adapter upgrades use the resolved source by default and keep recorded provenance.
+
+Every successful install or update prunes older local version directories for
+that package using `install.keepVersions` (default 3 per package), whether the
+install came from the CLI, an interface upgrade, or an adapter's runtime
+self-update. Pruning keeps the active version and, for core, the previous
+rollback version; adapter runtime data beside the version directories is left
+untouched.
 
 ## Hub, panel, and web consumption
 

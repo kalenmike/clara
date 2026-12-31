@@ -622,6 +622,14 @@ with a newer published version. The compatibility form
 upgraded from the host: the single-kind command explains how to rebuild and
 recreate the container, and `clara upgrade` skips it with a warning.
 
+After a successful install, upgrade, or panel update, old local versions of that
+adapter kind are pruned, keeping 3 by default and always keeping the active
+version. Only version directories are removed; the adapter's configuration,
+identity, logs, state, and runner control stay in place. Each adapter kind keeps
+its own versions, and the registry still lists every published release. Adjust
+the limit with `install.keepVersions` in
+[Configuration](self-hosting/configuration.md#installed-version-retention).
+
 An adapter installed before Clara recorded its registry or a failed update
 cannot use the action. The panel then shows a one-line repair command that
 reuses the saved pairing, so no new code or `clara` command is needed on the

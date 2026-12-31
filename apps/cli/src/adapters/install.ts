@@ -16,6 +16,7 @@ import { stripVTControlCharacters } from 'node:util'
 import { archiveFormat, extractArchive } from '@clara/adapter-artifact'
 import {
   compareVersions,
+  readInstallKeepVersions,
   selectTargetArtifact,
   type RegistryCandidate,
   type RegistryResolution,
@@ -36,7 +37,7 @@ import {
   type AdapterTarget,
   type DownloadProgress,
 } from '@clara/adapter-artifact'
-import { defaultBinDir, removeBinaryLink } from '@clara/release'
+import { defaultBinDir, pruneVersionDirectories, removeBinaryLink } from '@clara/release'
 import type { AdapterKind } from './registry.ts'
 import {
   adapterEnv,
@@ -261,6 +262,10 @@ export async function installAdapter(
       deps.log?.(`The adapter did not start: ${record.lastError}`)
     }
   }
+  pruneVersionDirectories(join(paths.dataDir, 'adapters', request.kind), {
+    limit: readInstallKeepVersions({ path: join(paths.configDir, 'config.json') }),
+    keep: [record.version],
+  })
   return record
 }
 

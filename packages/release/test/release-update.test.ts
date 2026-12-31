@@ -1,14 +1,20 @@
 import { spawnSync } from 'node:child_process'
 import { createHash, generateKeyPairSync, sign } from 'node:crypto'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { defaultRegistryConfig, writeRegistryConfig } from '@clara/registry'
 import { resolvePaths, type ClaraPaths } from '../src/paths.ts'
 import { platformKey } from '../src/platform.ts'
 import { applyLocalArchive, installLatest, rollback } from '../src/update.ts'
-import { readInstallInfo, stageBinary, writeInstallInfo } from '../src/version-store.ts'
+import {
+  installsDir,
+  readInstallInfo,
+  stageBinary,
+  writeInstallInfo,
+} from '../src/version-store.ts'
 
 let root: string
 let paths: ClaraPaths
@@ -113,6 +119,38 @@ describe('local archive install', () => {
         server.close((cause) => (cause ? reject(cause) : resolve()))
       )
     }
+  })
+
+  it('keeps the newest three versions and the previous version for rollback by default', async () => {
+    for (const version of ['0.1.0', '0.2.0', '0.3.0', '0.4.0']) {
+      await applyLocalArchive({ paths, archive, version, binDir })
+    }
+
+    expect(readInstallInfo(paths)).toMatchObject({ version: '0.4.0', previous: '0.3.0' })
+    const kept = ['0.2.0', '0.3.0', '0.4.0']
+    for (const version of kept) {
+      expect(existsSync(join(installsDir(paths), version)), version).toBe(true)
+    }
+    expect(existsSync(join(installsDir(paths), '0.1.0'))).toBe(false)
+
+    const result = rollback(paths, binDir)
+    expect(result.version).toBe('0.3.0')
+    expect(existsSync(result.binary)).toBe(true)
+  })
+
+  it('honors install.keepVersions while still protecting current and previous', async () => {
+    writeRegistryConfig(
+      { ...defaultRegistryConfig(), install: { keepVersions: 2 } },
+      { path: join(paths.configDir, 'config.json') }
+    )
+    for (const version of ['0.1.0', '0.2.0', '0.3.0']) {
+      await applyLocalArchive({ paths, archive, version, binDir })
+    }
+
+    expect(readInstallInfo(paths)).toMatchObject({ version: '0.3.0', previous: '0.2.0' })
+    expect(existsSync(join(installsDir(paths), '0.2.0'))).toBe(true)
+    expect(existsSync(join(installsDir(paths), '0.3.0'))).toBe(true)
+    expect(existsSync(join(installsDir(paths), '0.1.0'))).toBe(false)
   })
 
   it('records the previous version on a later install', async () => {

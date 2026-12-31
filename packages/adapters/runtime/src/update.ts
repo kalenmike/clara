@@ -40,7 +40,9 @@ import {
   type AdapterTarget,
 } from '@clara/adapter-artifact'
 import { jsonBody } from './http.ts'
+import { claraPaths } from './paths.ts'
 import { adapterInstallRoot } from './provenance.ts'
+import { pruneAdapterInstallVersions } from './versions.ts'
 import {
   adapterProcessAlive,
   adapterServiceKind,
@@ -587,6 +589,7 @@ export async function applyAdapterUpdate(
     }
     write('succeeded')
     rmSync(planPath, { force: true })
+    pruneAdapterInstallVersions(dirname(plan.newRoot), plan.to, claraPaths(process.env).configDir)
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : String(cause)
     write('failed', message)

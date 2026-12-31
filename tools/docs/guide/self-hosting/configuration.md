@@ -163,6 +163,37 @@ Do not set `CLARA_ADAPTER_REGISTRY_URL`; add a `dev` source with
 `clara registry add` instead. The adapter installer records the resolved source
 internally so upgrades and panel updates can find it again.
 
+## Installed version retention
+
+Clara keeps local copies of the command, Clara Desktop, the terminal client, and
+each installed adapter on disk. After a successful install or update, it removes
+older local copies for that package so that, by default, core keeps 3 versions,
+desktop keeps 3, terminal keeps 3, and each adapter kind keeps 3 separately. The
+active version is always kept, and the command also keeps its previous version
+for `clara upgrade --rollback`. The newest remaining versions fill the limit.
+Only version-shaped directories are removed; an adapter's configuration,
+identity, logs, state, and runner control stay in place beside them, and cleanup
+is best-effort after success and never fails an install.
+
+This is local disk retention only. The official registry still lists every
+published release, so a pinned older adapter, desktop, or terminal version can
+be installed again.
+
+To change the limit, add the optional `install` section beside `registries` in
+`~/.config/clara/config.json` (or `$CLARA_CONFIG_DIR/config.json`):
+
+```json
+{
+  "install": {
+    "keepVersions": 5
+  }
+}
+```
+
+`keepVersions` must be a positive integer. When the section, setting, or config
+file is missing or unreadable, Clara uses 3. There is no CLI command for this
+setting yet; edit the file directly and keep the rest of it intact.
+
 ## Set the Web URL
 
 Pairing links use the **Web URL** in **Settings → Web URL**. The default is
@@ -287,7 +318,7 @@ panel has saved it, so startup warns instead of blocking.
 - The hub database (`CLARA_DB_PATH` or `clara.db`).
 - `secrets.key` (or `CLARA_SECRET_KEY`).
 - `server.json` and `vapid.json`.
-- `config.json` (registry sources).
+- `config.json` (registry sources and installed-version retention).
 - `composition.json` (desired services, adapters, and runner).
 - `relay-credentials.json` when the relay is configured in the panel.
 - `subscriptions.json`.
