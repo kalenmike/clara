@@ -98,11 +98,20 @@ export function adapterReleasesFromLegacy(
   kinds: readonly AdapterKind[]
 ): AdapterRelease[] {
   const version = releaseVersion(release, 'adapter')
-  return kinds.map((kind) => {
+  const releases: AdapterRelease[] = []
+  for (const kind of kinds) {
+    // Older legacy bundles predate later adapter kinds; skip kinds they never shipped.
+    if (!hasKindAssets(release, kind)) continue
     const adapters: Partial<Record<AdapterKind, ArtifactMap>> = {}
     adapters[kind] = adapterArtifacts(release, kind, version)
-    return { version, tag: release.tag, ...publishedAt(release), adapters }
-  })
+    releases.push({ version, tag: release.tag, ...publishedAt(release), adapters })
+  }
+  return releases
+}
+
+function hasKindAssets(release: Release, kind: AdapterKind): boolean {
+  const prefix = `clara-adapter-${kind}-`
+  return release.assets.some((asset) => asset.name.startsWith(prefix))
 }
 
 /**
