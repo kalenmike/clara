@@ -15,7 +15,8 @@ import {
 } from '@/components/layout/sidebar-thread-card'
 import { useSidebarInfoCardStore } from '@/components/layout/sidebar-info-card'
 
-const HOVER_OPEN_DELAY = 350
+// Match the quick archive reveal: the status card opens on pointer entry.
+const HOVER_OPEN_DELAY = 0
 const HOVER_CLOSE_DELAY = 80
 
 export type SidebarThreadInfoProps = SidebarThreadCardBodyProps & {

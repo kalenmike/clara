@@ -11,6 +11,8 @@ import type {
   ClaraFileListOutput,
   ClaraFileReadOutput,
   ClaraClientsSnapshot,
+  ClaraClosingStopRequest,
+  ClaraClosingWork,
   ClaraForm,
   ClaraAdapterInstallManifestResponse,
   ClaraDeviceAliasResponse,
@@ -1196,6 +1198,13 @@ export type ClaraClient = {
       input?: ClaraThreadActiveInput,
       options?: RequestOptions
     ) => Promise<ClaraThreadActiveOutput>
+    /** Everything still running across online harnesses, for a closing client. */
+    closing: (options?: RequestOptions) => Promise<ClaraClosingWork>
+    /** Stop some closing work and return what is still running. */
+    stopClosing: (
+      input: ClaraClosingStopRequest,
+      options?: RequestOptions
+    ) => Promise<ClaraClosingWork>
     waiting: (
       input?: { refresh?: boolean },
       options?: RequestOptions

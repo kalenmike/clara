@@ -13,8 +13,10 @@ import { ClaraMark } from '@/components/brand/clara-mark'
 import { ClaraWordmark } from '@/components/brand/clara-wordmark'
 import { ConnectionHealth } from '@/components/layout/connection-health'
 import { spaceHarnessBanners } from '@/components/layout/harness-banner-state'
-import { ProjectFilterPopover } from '@/components/layout/project-filter-popover'
 import { SidebarArchivedTodayDivider } from '@/components/layout/sidebar-archived-today-divider'
+import { ThreadFilterButton } from '@/components/layout/thread-filter-button'
+import { ThreadFilterDialog } from '@/components/layout/thread-filter-dialog'
+import { ThreadFilterSummary } from '@/components/layout/thread-filter-summary'
 import { SidebarSectionEmptyState } from '@/components/layout/sidebar-empty-state'
 import {
   SidebarInfoCardHost,
@@ -56,11 +58,9 @@ import { useRunningTools } from '@/features/running/use-running-tools'
 import { addActiveSpace } from '@/features/spaces/active-spaces'
 import { resolveActiveSpace, resolveRouteSpace } from '@/features/spaces/active-space'
 import { spaceActivationPath } from '@/features/spaces/active-thread'
-import { filterThreadsByProject, visibleProjects } from '@/features/spaces/project-filter'
 import { sortSpacesByRecency } from '@/features/spaces/space-list'
 import { pinOpenedSpace } from '@/features/spaces/active-spaces-store'
 import { useActiveSpaces } from '@/features/spaces/use-active-spaces'
-import { useProjectFilter } from '@/features/spaces/use-project-filter'
 import { useSpaceShortcuts } from '@/features/spaces/use-space-shortcuts'
 import { canStartIn } from '@/features/projects/project-devices'
 import {
@@ -78,6 +78,7 @@ import {
 import { resolveDeleteFocusTarget } from '@/features/threads/delete-focus'
 import { useDeleteThreadNavigation } from '@/features/threads/delete-navigation'
 import { isArchivedThread } from '@/features/threads/thread-archive'
+import { filterThreads, type ThreadFilterContext } from '@/features/threads/thread-filter'
 import {
   describeThreadActionOutcome,
   threadActionVerb,
@@ -120,6 +121,7 @@ import {
   useAttentionDimmedIDs,
 } from '@/features/threads/use-attention-dim'
 import { useDeleteThreads } from '@/features/threads/use-delete-threads'
+import { useThreadFilter } from '@/features/threads/use-thread-filter'
 import { useThreadMailboxSignals } from '@/features/threads/use-thread-mailbox'
 import { useActiveThreads, useArchivedThreads, useThreads } from '@/features/threads/use-threads'
 import { useWaitingThreads } from '@/features/threads/use-waiting-threads'
@@ -275,6 +277,7 @@ export function SidebarContent({
   const [action, setAction] = useState<ThreadAction>('delete')
   const [addSpaceOpen, setAddSpaceOpen] = useState(false)
   const [spaceSelectorOpen, setSpaceSelectorOpen] = useState(false)
+  const [threadFilterOpen, setThreadFilterOpen] = useState(false)
   const [snapshot, setSnapshot] = useState<ClaraThread[]>([])
   const [openThreadSurface, setOpenThreadSurface] = useState<OpenThreadSurface | null>(null)
   const [infoCardStore] = useState(createSidebarInfoCardStore)
@@ -344,18 +347,18 @@ export function SidebarContent({
     () => locationHarnessLabels(spaceLocationList),
     [spaceLocationList]
   )
-  const projectIDs = useMemo(
-    () => selectedSpace?.projects.map((project) => project.id) ?? [],
-    [selectedSpace]
+  const { filter: threadFilter, setFilter: setThreadFilter } = useThreadFilter(
+    selectedSpace?.id ?? null
   )
-  const { filter: projectFilter, setFilter: setProjectFilter } = useProjectFilter(
-    selectedSpace?.id ?? null,
-    projectIDs
+  const threadFilterContext = useMemo<ThreadFilterContext>(
+    () => ({
+      projects: selectedSpace?.projects ?? [],
+      locations: spaceLocationList,
+      devices: selectedSpace?.devices ?? [],
+    }),
+    [selectedSpace, spaceLocationList]
   )
-  const shownProjects = useMemo(
-    () => visibleProjects(selectedSpace?.projects ?? [], projectFilter),
-    [projectFilter, selectedSpace]
-  )
+  const shownProjects = useMemo(() => selectedSpace?.projects ?? [], [selectedSpace])
   const filteredLocationList = useMemo(
     () => shownProjects.flatMap((project) => project.locations),
     [shownProjects]
@@ -498,12 +501,12 @@ export function SidebarContent({
     [archivedQuery.data, archivedSettled, loadedArchivedQuery.data, searchText]
   )
   const filteredThreads = useMemo(
-    () => filterThreadsByProject(threads, projectFilter, spaceLocationList),
-    [projectFilter, threads, spaceLocationList]
+    () => filterThreads(threads, threadFilter, threadFilterContext),
+    [threadFilter, threads, threadFilterContext]
   )
   const filteredArchivedThreads = useMemo(
-    () => filterThreadsByProject(archivedThreads, projectFilter, spaceLocationList),
-    [archivedThreads, projectFilter, spaceLocationList]
+    () => filterThreads(archivedThreads, threadFilter, threadFilterContext),
+    [archivedThreads, threadFilter, threadFilterContext]
   )
   const allThreads = useMemo(
     () => mergeThreadLists(filteredThreads, filteredArchivedThreads),
@@ -1302,13 +1305,22 @@ export function SidebarContent({
             pending={searchPending}
             onChange={setSearch}
           />
-          <ProjectFilterPopover
-            projects={selectedSpace?.projects ?? []}
-            filter={projectFilter}
-            groupByProject={groupByProject}
-            onGroupByProjectChange={setGroupByProject}
-            onChange={setProjectFilter}
+          <ThreadFilterButton
+            active={threadFilter !== null}
+            onClick={() => setThreadFilterOpen(true)}
             disabled={!selectedSpace}
+          />
+          <ThreadFilterDialog
+            open={threadFilterOpen}
+            onOpenChange={setThreadFilterOpen}
+            spaceID={selectedSpace?.id ?? null}
+            filter={threadFilter}
+            groupByProject={groupByProject}
+            projects={selectedSpace?.projects ?? []}
+            locations={spaceLocationList}
+            devices={selectedSpace?.devices ?? []}
+            onApply={setThreadFilter}
+            onGroupByProjectChange={setGroupByProject}
           />
           <Button
             size="icon"
@@ -1329,6 +1341,12 @@ export function SidebarContent({
             <span className="sr-only">New thread</span>
           </Button>
         </div>
+
+        <ThreadFilterSummary
+          filter={threadFilter}
+          onEdit={() => setThreadFilterOpen(true)}
+          onClear={() => setThreadFilter(null)}
+        />
 
         {selection.selectedIDs.size > 0 && (
           <span role="status" aria-live="polite" className="sr-only">
@@ -1396,6 +1414,31 @@ export function SidebarContent({
                 </Text>
               )}
 
+              {!listPending && !listChecking && !threadsError && renderableThreads.length === 0 && (
+                <Text as="div" variant="caption" tone="muted" className="p-3">
+                  {searchPending ? (
+                    `Searching…`
+                  ) : searching ? (
+                    `No threads match your search.`
+                  ) : threadFilter !== null ? (
+                    <>
+                      No threads match these filters.{' '}
+                      <Button
+                        type="button"
+                        variant="link"
+                        size="sm"
+                        className="h-auto p-0 underline"
+                        onClick={() => setThreadFilter(null)}
+                      >
+                        Show all threads
+                      </Button>
+                    </>
+                  ) : (
+                    `No threads yet. Start a new one.`
+                  )}
+                </Text>
+              )}
+
               {!listPending && threadsError && threadsAvailable && (
                 <Text as="div" variant="micro" tone="muted" className="px-3 pb-2">
                   Could not refresh threads.{' '}
@@ -1419,31 +1462,6 @@ export function SidebarContent({
                     >
                       {threadsErrorDetail}
                     </Text>
-                  )}
-                </Text>
-              )}
-
-              {!listPending && !listChecking && !threadsError && renderableThreads.length === 0 && (
-                <Text as="div" variant="caption" tone="muted" className="p-3">
-                  {searchPending ? (
-                    `Searching…`
-                  ) : searching ? (
-                    `No threads match your search.`
-                  ) : projectFilter !== null ? (
-                    <>
-                      No threads in the selected projects.{' '}
-                      <Button
-                        type="button"
-                        variant="link"
-                        size="sm"
-                        className="h-auto p-0 underline"
-                        onClick={() => setProjectFilter(null)}
-                      >
-                        Show all projects
-                      </Button>
-                    </>
-                  ) : (
-                    `No threads yet. Start a new one.`
                   )}
                 </Text>
               )}

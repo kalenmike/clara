@@ -200,25 +200,38 @@ available in Clara Desktop only.
 ## Close with running threads
 
 **Settings → Preferences → Closing with running threads** decides what happens
-to active work when you close the window or quit Clara:
+to active work when you close the window or quit Clara. Active work includes
+running threads, subthreads that an agent started, and background jobs such as
+backgrounded shell commands, monitors, and background subagents:
 
-- **Ask every time** checks every connected adapter and asks if threads are
+- **Ask every time** checks every connected adapter and asks if any work is still
   running.
-- **End all threads** stops every running thread without asking, then closes.
-- **Leave running** closes without asking and lets threads continue. This is the
+- **End all threads** stops running threads and subthreads, and background jobs
+  that can be stopped, without asking, then closes.
+- **Leave running** closes without asking and lets the work continue. This is the
   default.
 
 When Clara asks, you can choose:
 
-- **End all threads** stops every running thread, including threads
-  started from another device, and then Clara closes.
-- **Leave running** lets Clara close and leaves the threads running.
+- **End all threads** stops every running thread and subthread, including work
+  started from another device, plus background jobs that can be stopped, and then
+  Clara closes.
+- **Leave running** lets Clara close and leaves the work running.
 - The **X** dismisses the prompt and returns to Clara without closing.
 - **Don’t ask again** saves the option you close with, so Clara does the same
   next time. Change it in Settings at any time.
 
-If Clara could not stop some threads, it says how many are still running and
-lets you try again or leave them running. The setting applies to this app
+If Clara could not stop some threads or subthreads, it says how many are still
+running and lets you try again or leave them running. Some background jobs cannot
+be stopped by their adapter; Clara says they will keep running instead of offering
+to try again or close anyway.
+
+If **Resume interrupted threads** is on and closing stops a subthread, Clara
+remembers the top-level parent thread and resumes it the next time you open Clara
+Desktop with a message to continue and restart any stopped delegated work.
+Subthreads are never resumed on their own, background jobs stay stopped, and
+forked threads count as top-level threads that may resume. With Resume interrupted
+threads off, everything stopped stays stopped. The setting applies to this app
 installation only; browser tabs and the home-screen app do not ask.
 
 ## Dictate with Hex

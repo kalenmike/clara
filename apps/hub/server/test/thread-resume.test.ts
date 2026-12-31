@@ -324,4 +324,57 @@ describe('ThreadResumeService', () => {
     service.clientOpened()
     await vi.waitFor(() => expect(prompts()).toHaveLength(1))
   })
+
+  it('resumes an idle parent after a closing client stopped its subthreads', async () => {
+    active = []
+    service.closingRoot(HARNESS, 't1')
+    expect(runs.get(HARNESS, 't1')?.state).toBe('closed')
+
+    service.clientOpened()
+    await vi.waitFor(() => expect(prompts()).toHaveLength(1))
+    expect(prompts()[0]?.path).toBe('/threads/t1/synthetic')
+    const body = JSON.parse(prompts()[0]?.body as string) as { text: string }
+    expect(body.text).toMatch(/delegated/i)
+    expect(body.text).toMatch(/restart/i)
+  })
+
+  it('never resumes a subthread independently and removes its row', async () => {
+    thread.id = 'child'
+    thread.parentID = 'parent'
+    emit('thread.execution.started', 'child')
+    await restartAdapter()
+    expect(prompts()).toHaveLength(0)
+    expect(runs.get(HARNESS, 'child')).toBeUndefined()
+  })
+
+  it('resumes a fork as a top-level thread', async () => {
+    thread.parentID = 'parent'
+    thread.fork = {
+      threadID: 'parent',
+      boundary: { type: 'through', messageID: 'm1' },
+    }
+    emit('thread.execution.started')
+    await restartAdapter()
+    expect(prompts()).toHaveLength(1)
+  })
+
+  it('leaves a closed parent stopped when resuming is off', async () => {
+    enabled = false
+    service.closingRoot(HARNESS, 't1')
+    service.clientOpened()
+    await settle()
+    expect(prompts()).toHaveLength(0)
+    expect(runs.get(HARNESS, 't1')).toBeUndefined()
+  })
+
+  it('does not record archived or automation roots for resume', () => {
+    metadata.setArchived(HARNESS, 't1', true)
+    service.closingRoot(HARNESS, 't1')
+    expect(runs.get(HARNESS, 't1')).toBeUndefined()
+
+    metadata.setArchived(HARNESS, 't1', false)
+    metadata.setAutomation(HARNESS, 't1', true)
+    service.closingRoot(HARNESS, 't1')
+    expect(runs.get(HARNESS, 't1')).toBeUndefined()
+  })
 })

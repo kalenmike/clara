@@ -77,6 +77,8 @@ describe('settings search', () => {
     expect(find('quit')).toEqual([])
     expect(find('quit', { isDesktop: true })).toEqual(['close-warning'])
     expect(find('closing running', { isDesktop: true })).toEqual(['close-warning'])
+    expect(find('background jobs', { isDesktop: true })).toEqual(['close-warning'])
+    expect(find('background jobs')).toEqual([])
 
     const withoutSync = SETTINGS_SECTIONS.filter((section) => section.value !== 'sync')
     const groups = searchSettings('sync', withoutSync, buildSettingsIndex(context))

@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  createThreadFilterCondition,
+  createThreadFilterGroup,
+  emptyThreadFilter,
+} from '../features/threads/thread-filter'
+import {
   clampComposerHeight,
   composerHeightMax,
   composerHeightMin,
@@ -15,10 +20,12 @@ import {
   readSidebarSections,
   readSidePanelAccordions,
   readSidePanelTab,
+  readThreadFilter,
   saveGroupThreadsByProject,
   saveProjectFilter,
   saveSidePanelAccordions,
   saveSidePanelTab,
+  saveThreadFilter,
   THREAD_ID_VERSION,
   THREAD_ID_VERSION_KEY,
 } from './storage'
@@ -319,6 +326,130 @@ describe('project filter storage', () => {
     saveProjectFilter('space_1', ['project_a'])
 
     expect(readProjectFilter('space_2')).toBeNull()
+  })
+})
+
+describe('thread filter storage', () => {
+  const store = new Map<string, string>()
+  const key = 'clara.threadFilter.v1:space_1'
+  const filter = createThreadFilterGroup({
+    id: 'root',
+    match: 'all',
+    children: [
+      createThreadFilterGroup({
+        id: 'branch',
+        match: 'any',
+        children: [
+          createThreadFilterCondition({
+            id: 'project',
+            field: 'project',
+            operator: 'in',
+            values: ['project_a', 'project_unknown'],
+          }),
+          createThreadFilterCondition({
+            id: 'case',
+            field: 'case',
+            operator: 'has',
+          }),
+        ],
+      }),
+    ],
+  })
+
+  beforeEach(() => {
+    store.clear()
+    vi.stubGlobal('window', {
+      localStorage: {
+        getItem: (name: string) => store.get(name) ?? null,
+        setItem: (name: string, value: string) => {
+          store.set(name, value)
+        },
+        removeItem: (name: string) => {
+          store.delete(name)
+        },
+      },
+    })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('round-trips a recursive filter per space and keeps unknown option IDs', () => {
+    saveThreadFilter('space_1', filter)
+
+    expect(store.get(key)).toBe(JSON.stringify(filter))
+    expect(readThreadFilter('space_1')).toEqual(filter)
+    expect(readThreadFilter('space_2')).toBeNull()
+  })
+
+  it('removes the key when saving null and reads empty or invalid JSON as no filter', () => {
+    saveThreadFilter('space_1', filter)
+    expect(store.has(key)).toBe(true)
+
+    saveThreadFilter('space_1', null)
+    expect(store.has(key)).toBe(false)
+    expect(readThreadFilter('space_1')).toBeNull()
+
+    store.set(key, 'not json')
+    expect(readThreadFilter('space_1')).toBeNull()
+
+    store.set(key, '{}')
+    expect(readThreadFilter('space_1')).toBeNull()
+
+    store.set(key, JSON.stringify(emptyThreadFilter()))
+    expect(readThreadFilter('space_1')).toBeNull()
+  })
+
+  it('sanitizes malformed stored branches when reading', () => {
+    store.set(
+      key,
+      JSON.stringify({
+        type: 'group',
+        id: 'root',
+        match: 'all',
+        children: [
+          {
+            type: 'condition',
+            id: 'empty',
+            field: 'project',
+            operator: 'in',
+            values: [],
+          },
+          {
+            type: 'group',
+            id: 'kept',
+            match: 'any',
+            children: [
+              {
+                type: 'condition',
+                id: 'valid',
+                field: 'case',
+                operator: 'none',
+                values: ['ignored'],
+              },
+            ],
+          },
+        ],
+      })
+    )
+
+    const parsed = readThreadFilter('space_1')
+    expect(parsed?.children).toHaveLength(1)
+    expect(parsed?.children[0]).toMatchObject({
+      id: 'kept',
+      match: 'any',
+      children: [{ id: 'valid', field: 'case', operator: 'none', values: [] }],
+    })
+  })
+
+  it('removes the key when saving an empty filter', () => {
+    store.set(key, JSON.stringify(filter))
+
+    saveThreadFilter('space_1', emptyThreadFilter())
+
+    expect(store.has(key)).toBe(false)
+    expect(readThreadFilter('space_1')).toBeNull()
   })
 })
 

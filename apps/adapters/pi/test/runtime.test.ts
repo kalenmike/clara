@@ -178,6 +178,36 @@ describe('Pi runtime', () => {
     await runtime.close()
   })
 
+  it('reports a running forked child thread in the active map', async () => {
+    const { project, events, threads, runtime } = fixture()
+    const parent = await threads.create({ location: { directory: project } })
+    await runtime.prompt(parent.id, { text: 'first' })
+    await idle(events, parent.id)
+    const messages = await threads.messages(parent.id, { order: 'asc' })
+    const assistantID = messages.data.find((message) => message.type === 'assistant')?.id
+    if (!assistantID) throw new Error('no assistant message')
+    const child = await runtime.fork(parent.id, assistantID)
+    expect(child.parentID).toBe(parent.id)
+
+    process.env.FAKE_PI_UI = 'confirm'
+    await runtime.prompt(child.id, { text: 'child work' })
+    await vi.waitFor(
+      () => {
+        expect(runtime.permissions()).toEqual([
+          expect.objectContaining({ threadID: child.id, action: 'extension' }),
+        ])
+      },
+      { timeout: 5_000 }
+    )
+    expect(runtime.activeThreads()).toEqual({ [child.id]: { type: 'running' } })
+    const [pending] = runtime.permissions()
+    if (!pending) throw new Error('no pending permission')
+    await runtime.replyPermission(child.id, pending.id, 'reject')
+    await idle(events, child.id)
+    expect(runtime.activeThreads()).toEqual({})
+    await runtime.close()
+  })
+
   it('runs a manual compaction without blocking the request', async () => {
     const { project, events, threads, runtime } = fixture()
     const thread = await threads.create({ location: { directory: project } })

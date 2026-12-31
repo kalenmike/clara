@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraSpace, ClaraThread } from '@clara/api-contract'
 import { Sidebar, SidebarContent } from '@/components/layout/sidebar'
+import { threadFilterFromProjectFilter, type ThreadFilter } from '@/features/threads/thread-filter'
 import type { ThreadProjectGroup } from '@/features/threads/thread-project-groups'
 
 const sidebarState = vi.hoisted(() => ({
@@ -19,7 +20,7 @@ const sidebarState = vi.hoisted(() => ({
     snoozed: false,
     archived: false,
   },
-  projectFilter: null as string[] | null,
+  threadFilter: null as ThreadFilter | null,
   groupByProject: false,
   threadListCalls: [] as Array<{ spaceID: string | null; search: string; enabled: boolean }>,
   archivedListCalls: [] as Array<{ spaceID: string | null; search: string; enabled: boolean }>,
@@ -86,7 +87,7 @@ beforeEach(() => {
     snoozed: false,
     archived: false,
   }
-  sidebarState.projectFilter = null
+  sidebarState.threadFilter = null
   sidebarState.groupByProject = false
   sidebarState.threadListCalls = []
   sidebarState.archivedListCalls = []
@@ -141,8 +142,14 @@ vi.mock('@/components/brand/clara-wordmark', () => ({
   ClaraWordmark: () => <span>Clara</span>,
 }))
 
-vi.mock('@/components/layout/project-filter-popover', () => ({
-  ProjectFilterPopover: () => <div data-stub="project-filter" />,
+vi.mock('@/components/layout/thread-filter-button', () => ({
+  ThreadFilterButton: ({ active }: { active: boolean }) => (
+    <div data-stub="thread-filter-button" data-active={active ? 'true' : 'false'} />
+  ),
+}))
+
+vi.mock('@/components/layout/thread-filter-dialog', () => ({
+  ThreadFilterDialog: () => null,
 }))
 
 vi.mock('@/components/layout/sidebar-archived-today-divider', () => ({
@@ -232,8 +239,8 @@ vi.mock('@/features/spaces/use-active-spaces', () => ({
   }),
 }))
 
-vi.mock('@/features/spaces/use-project-filter', () => ({
-  useProjectFilter: () => ({ filter: sidebarState.projectFilter, setFilter: vi.fn() }),
+vi.mock('@/features/threads/use-thread-filter', () => ({
+  useThreadFilter: () => ({ filter: sidebarState.threadFilter, setFilter: vi.fn() }),
 }))
 
 vi.mock('@/features/spaces/use-space-shortcuts', () => ({
@@ -423,7 +430,7 @@ describe('sidebar saved threads', () => {
 
   it('keeps a filtered saved row by its stored project without a current location', () => {
     sidebarState.spaces = [makeSpace()]
-    sidebarState.projectFilter = ['project-1']
+    sidebarState.threadFilter = threadFilterFromProjectFilter(['project-1'])
     sidebarState.threads = [
       makeSavedThread({ id: 'saved-1', spaceID: 'space-1', projectID: 'project-1' }),
       makeSavedThread({ id: 'saved-2', spaceID: 'space-1', projectID: 'project-2' }),
@@ -433,6 +440,16 @@ describe('sidebar saved threads', () => {
 
     expect(html).toContain('data-thread-id="saved-1"')
     expect(html).not.toContain('data-thread-id="saved-2"')
+  })
+
+  it('marks the filter button and summarizes an active filter', () => {
+    sidebarState.spaces = [makeSpace()]
+    sidebarState.threadFilter = threadFilterFromProjectFilter(['project-1'])
+
+    const html = renderSpaceSidebar()
+
+    expect(html).toContain('data-stub="thread-filter-button" data-active="true"')
+    expect(html).toContain('Filter active · 1 condition')
   })
 
   it('groups a saved row under its stored project without a current location', () => {

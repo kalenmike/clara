@@ -107,6 +107,31 @@ describe('adapter handler', () => {
     expect(requests).toHaveLength(0)
   })
 
+  it('passes running child sessions through with their parent', async () => {
+    // OpenCode's active map lists every running session in its server process,
+    // including delegated child/subagent sessions.
+    const { fetch, requests } = createFakeFetch((request) => {
+      if (request.url.pathname === '/api/session/active') {
+        return jsonResponse({
+          data: {
+            parent: { type: 'running' },
+            child: { type: 'running' },
+          },
+        })
+      }
+      return emptyResponse(204)
+    })
+
+    const response = await createApp(fetch).request('/harness/v1/threads/active')
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      parent: { type: 'running' },
+      child: { type: 'running' },
+    })
+    expect(requests.map((request) => request.url.pathname)).toEqual(['/api/session/active'])
+  })
+
   it('cancels a queued prompt without stopping the active run', async () => {
     const inbox = {
       id: 'm1',

@@ -10,6 +10,7 @@ import type {
   ClaraFileListOutput,
   ClaraFileReadOutput,
   ClaraClientsSnapshot,
+  ClaraClosingWork,
   ClaraForm,
   ClaraHistoryThreadsResponse,
   ClaraAdapterInstallManifestResponse,
@@ -1178,6 +1179,15 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
       active: (input, requestOptions) =>
         request<ClaraThreadActiveOutput>('GET', '/v1/threads/active', {
           query: { harnessID: input?.harnessID },
+          options: requestOptions,
+        }),
+      closing: (requestOptions) =>
+        request<ClaraClosingWork>('GET', '/v1/threads/closing', {
+          options: requestOptions,
+        }),
+      stopClosing: (input, requestOptions) =>
+        request<ClaraClosingWork>('POST', '/v1/threads/closing/stop', {
+          body: input,
           options: requestOptions,
         }),
       waiting: (input, requestOptions) =>

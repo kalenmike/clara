@@ -98,6 +98,26 @@ describe('Clara API client', () => {
     expect(url.searchParams.get('threads')).toBe('s/1@10,s2@20')
   })
 
+  it('reads and stops closing work', async () => {
+    const fake = fakeFetch(() => json({ threads: [], background: [] }))
+    const client = createClaraClient({ fetch: fake.fetch })
+
+    await expect(client.thread.closing()).resolves.toEqual({ threads: [], background: [] })
+    expect(fake.requests[0]?.method).toBe('GET')
+    expect(fake.requests[0]?.url).toBe('http://clara.api/v1/threads/closing')
+
+    await client.thread.stopClosing({
+      threads: ['t1'],
+      background: [{ threadID: 't2', workID: 'w1' }],
+    })
+    expect(fake.requests[1]?.method).toBe('POST')
+    expect(fake.requests[1]?.url).toBe('http://clara.api/v1/threads/closing/stop')
+    expect(JSON.parse(fake.requests[1]?.body ?? '{}')).toEqual({
+      threads: ['t1'],
+      background: [{ threadID: 't2', workID: 'w1' }],
+    })
+  })
+
   it('archives many threads in one request', async () => {
     const fake = fakeFetch(() => json({ jobID: 'job-1', failed: ['t2'] }))
     const client = createClaraClient({ fetch: fake.fetch })
