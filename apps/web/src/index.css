@@ -335,7 +335,9 @@ body {
 /*
  * Shared TableContainer/Table and cells provide the scroll container and
  * semantic table. Markdown overrides block margin, scaled type, borders, and
- * table theme tokens.
+ * table theme tokens. Like GitHub, a table is capped at the available width:
+ * columns grow with their content, then cells wrap before the table can
+ * overflow the message. TableContainer still scrolls unbreakable content.
  */
 .markdown .markdown-table {
   margin: 0.6rem 0;
@@ -343,8 +345,8 @@ body {
 
 .markdown .markdown-table table {
   border-collapse: collapse;
-  width: max-content;
-  min-width: 100%;
+  width: 100%;
+  max-width: 100%;
   font-size: calc(0.8rem * var(--thread-content-scale, 1));
   line-height: inherit;
 }
