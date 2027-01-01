@@ -165,6 +165,7 @@ function fakeHarness(online: { value: boolean }) {
         kind: 'opencode',
         transport: 'local' as const,
         online: online.value,
+        host: { hostname: 'goose', installMethod: 'local' as const },
       },
     ],
     subscribe: () => () => undefined,
@@ -252,6 +253,81 @@ describe('adapter lifecycle service', () => {
     try {
       expect(store.get(lifecycleTarget('opencode'))?.desired).toBe('running')
       expect(store.get(lifecycleTarget('opencode'))?.attemptID).toBe('existing')
+    } finally {
+      service.stop()
+    }
+  })
+
+  it('keeps local lifecycle off containers and other machines of the same kind', () => {
+    const store = memoryStore()
+    const goose = {
+      kind: 'opencode',
+      transport: 'local' as const,
+      online: false,
+      host: { hostname: 'goose', installMethod: 'local' as const },
+    }
+    const container = {
+      kind: 'opencode',
+      transport: 'local' as const,
+      online: false,
+      host: { hostname: '50233e478784', installMethod: 'docker' as const },
+    }
+    const remote = {
+      kind: 'opencode',
+      transport: 'forward' as const,
+      online: true,
+      host: { hostname: 'falcon', installMethod: 'ssh' as const },
+    }
+    const harness = {
+      list: () => [goose, container, remote],
+      subscribe: () => () => undefined,
+      refresh: vi.fn(),
+    } as unknown as HarnessManager
+    const service = new AdapterLifecycleService({
+      store,
+      harness,
+      composition: composition({ opencode: false }),
+      clock: () => NOW,
+    })
+    service.start()
+    try {
+      expect(service.view(goose)).toMatchObject({ state: 'offline' })
+      expect(service.view(container)).toBeUndefined()
+      expect(service.view(remote)).toBeUndefined()
+    } finally {
+      service.stop()
+    }
+  })
+
+  it('does not count an online container as the local adapter connecting', () => {
+    const store = memoryStore()
+    const harness = {
+      list: () => [
+        {
+          kind: 'opencode',
+          transport: 'local' as const,
+          online: false,
+          host: { hostname: 'goose', installMethod: 'local' as const },
+        },
+        {
+          kind: 'opencode',
+          transport: 'local' as const,
+          online: true,
+          host: { hostname: '50233e478784', installMethod: 'docker' as const },
+        },
+      ],
+      subscribe: () => () => undefined,
+      refresh: vi.fn(),
+    } as unknown as HarnessManager
+    const service = new AdapterLifecycleService({
+      store,
+      harness,
+      composition: composition({ opencode: true }),
+      clock: () => NOW,
+    })
+    service.start()
+    try {
+      expect(service.statusForKind('opencode')).toMatchObject({ state: 'starting' })
     } finally {
       service.stop()
     }

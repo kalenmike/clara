@@ -16,6 +16,7 @@ import {
 } from './lifecycle.ts'
 import { AdapterLifecycleStore } from './lifecycle-store.ts'
 import type { HarnessManager } from './manager.ts'
+import type { HarnessConnection } from './types.ts'
 
 export type AdapterLifecycleAction = 'start' | 'stop'
 
@@ -182,9 +183,9 @@ export class AdapterLifecycleService {
    * adapters the hub can control on its own host are given requested state.
    */
   view(
-    connection: Pick<PanelHarness, 'kind' | 'online' | 'transport' | 'harnessReachable'>
+    connection: Pick<PanelHarness, 'kind' | 'online' | 'transport' | 'harnessReachable' | 'host'>
   ): PanelHarnessLifecycle | undefined {
-    if (connection.transport !== 'local') return undefined
+    if (!isHubLocalAdapter(connection)) return undefined
     const record = this.store.get(lifecycleTarget(connection.kind))
     if (!record) return undefined
     const settled = settleAdapterLifecycle(
@@ -259,7 +260,7 @@ export class AdapterLifecycleService {
   private observe(kind: string): AdapterLifecycleObservation {
     const connections = this.harness
       .list()
-      .filter((connection) => connection.transport === 'local' && connection.kind === kind)
+      .filter((connection) => connection.kind === kind && isHubLocalAdapter(connection))
     const online = connections.filter((connection) => connection.online)
     return {
       online: online.length > 0,
@@ -281,6 +282,15 @@ export class AdapterLifecycleService {
   private observeKind(target: string): AdapterLifecycleObservation {
     return this.observe(target.slice('local:'.length))
   }
+}
+
+/**
+ * A local transport is also used by adapters in hub-hosted containers and by
+ * other machines reaching the hub directly. Only an adapter installed on the
+ * hub host itself shares the local supervisor's Start/Stop choice.
+ */
+function isHubLocalAdapter(connection: Pick<HarnessConnection, 'host' | 'transport'>): boolean {
+  return connection.transport === 'local' && connection.host?.installMethod === 'local'
 }
 
 function message(cause: unknown): string {
