@@ -3,10 +3,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { ClaraSpace } from '@clara/api-contract'
+import type { PanelHarnessLifecycle } from '@clara/shared-types'
 import { HARNESS_PROTOCOL_VERSION } from '@clara/harness-protocol'
 import { createApiApp } from '../src/api/app.ts'
 import type { ApiDependencies } from '../src/api/context.ts'
 import type { HarnessManager } from '../src/harness/manager.ts'
+import type { HostActionService } from '../src/host/actions.ts'
 import { SpaceStore } from '../src/spaces/store.ts'
 import { closeDatabase, openDatabase, type ClaraDatabase } from '../src/store/database.ts'
 
@@ -90,7 +92,7 @@ function fakeHarness(protocolVersion?: number): HarnessManager {
   } as unknown as HarnessManager
 }
 
-function createTestApi(protocolVersion?: number) {
+function createTestApi(protocolVersion?: number, lifecycle?: PanelHarnessLifecycle) {
   const deps: ApiDependencies = {
     harness: fakeHarness(protocolVersion),
     info: { version: '0.1.0', protocol: 1 },
@@ -98,6 +100,14 @@ function createTestApi(protocolVersion?: number) {
     canAccess: () => true,
     sessionCount: () => 0,
     log: () => undefined,
+    ...(lifecycle
+      ? {
+          hostActions: () =>
+            ({
+              adapterLifecycle: { view: () => lifecycle },
+            }) as unknown as HostActionService,
+        }
+      : {}),
   }
   return createApiApp(deps, { token: 'secret' })
 }
@@ -265,6 +275,18 @@ describe('space routes', () => {
         notifyWhenOffline: true,
       }),
     ])
+  })
+
+  it('includes requested lifecycle in the harness list used by clients', async () => {
+    const lifecycle: PanelHarnessLifecycle = {
+      state: 'offline',
+      desired: 'stopped',
+      since: '2027-01-01T00:00:00.000Z',
+    }
+    const api = createTestApi(1, lifecycle)
+    const response = await api.fetch(request('/v1/harnesses'))
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual([expect.objectContaining({ lifecycle })])
   })
 
   it('marks a harness on the current protocol as current', async () => {

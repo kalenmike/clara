@@ -169,6 +169,7 @@ export function registerSpaceRoutes(
     async (c) => {
       const connections = deps.harness.list()
       const lookup = connectionLookup(connections)
+      const lifecycle = deps.hostActions?.()?.adapterLifecycle
       return c.json(
         connections.map((connection) => ({
           harnessID: connection.harnessId,
@@ -176,6 +177,7 @@ export function registerSpaceRoutes(
           kind: connection.kind,
           label: connection.label,
           online: connection.online,
+          ...(lifecycle ? { lifecycle: lifecycle.view(connection) } : {}),
           capabilities: connection.capabilities,
           ...(connection.host ? { host: connection.host } : {}),
           transport: connection.transport,
