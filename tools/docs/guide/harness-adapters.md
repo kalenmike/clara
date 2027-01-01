@@ -160,7 +160,9 @@ asked to start but which does not connect in time shows **Error**, as does one
 that stays connected after you stop it, comes back after it was confirmed
 stopped, or loses its connection while it should be running. **Error** replaces
 the traffic columns and explains the reason in the adapter details. Starting
-and Stopping appear while those requests are being confirmed. A forgotten
+and Stopping appear while those requests are being confirmed. Adapters you
+stopped earlier are recognised from Clara's local service choices as already
+**Offline**, without needing a fresh Start and Stop. A forgotten
 adapter shows **Forgotten**. Rows are sorted online first, then error, then
 offline, with forgotten adapters at the bottom.
 
