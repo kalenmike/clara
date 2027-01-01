@@ -13,6 +13,7 @@ import type { HarnessEvent, HarnessEventHub } from '../harness/events.ts'
 import { isAutomationThread } from './automation.ts'
 import { wasCutOff } from './run-outcome.ts'
 import type { ThreadRun, ThreadRunStore } from './run-store.ts'
+import { isHarnessThreadDeletionPending } from './pending-deletion.ts'
 
 const TICK_MS = 60_000
 /** Lets a harness that restarts its own work do so before the hub steps in. */
@@ -220,6 +221,7 @@ export class ThreadResumeService {
     const running = new Set<string>()
     for (const [threadID, state] of Object.entries(active)) {
       if (state.type !== 'running') continue
+      if (isHarnessThreadDeletionPending(this.deps.harness.metadata, harnessID, threadID)) continue
       running.add(threadID)
       // An event that arrived during the request is newer than this answer.
       const before = known.get(threadID)
@@ -257,6 +259,10 @@ export class ThreadResumeService {
 
   private async canResume(run: ThreadRun, signal: AbortSignal): Promise<boolean> {
     const { harnessID, threadID } = run
+    if (isHarnessThreadDeletionPending(this.deps.harness.metadata, harnessID, threadID)) {
+      this.runs.settle(harnessID, threadID)
+      return false
+    }
     if (this.isArchived(run)) return false
     const path = `/threads/${encodeURIComponent(threadID)}`
     const thread = this.deps.harness.overlayThread(

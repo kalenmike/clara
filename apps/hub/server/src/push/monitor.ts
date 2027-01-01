@@ -8,6 +8,7 @@ import { isArchivedThread, isSnoozedThread, loadThreadAttention } from './attent
 import { getThread } from './harness.ts'
 import { buildPushPayload } from './payload.ts'
 import type { PushService } from './service.ts'
+import { isHarnessThreadDeletionPending } from '../threads/pending-deletion.ts'
 
 const EVALUATE_DELAY_MS = 750
 const ALERT_COOLDOWN_MS = 5_000
@@ -105,7 +106,24 @@ export class PushMonitor {
   }
 
   private handleEvent(harnessID: string, event: ClaraEvent): void {
+    if (
+      event.type !== 'thread.deleted' &&
+      'threadID' in event.data &&
+      typeof event.data.threadID === 'string' &&
+      isHarnessThreadDeletionPending(this.harness.metadata, harnessID, event.data.threadID)
+    ) {
+      return
+    }
     switch (event.type) {
+      case 'thread.deleted': {
+        const key = alertKey(harnessID, event.data.threadID)
+        const timer = this.timers.get(key)
+        if (timer) clearTimeout(timer)
+        this.timers.delete(key)
+        this.interrupted.delete(key)
+        this.lastAlert.delete(key)
+        return
+      }
       case 'permission.asked':
         void this.notify(
           harnessID,
@@ -158,6 +176,7 @@ export class PushMonitor {
 
   private async evaluate(harnessID: string, threadID: string): Promise<void> {
     if (this.stopped || this.push.count === 0) return
+    if (isHarnessThreadDeletionPending(this.harness.metadata, harnessID, threadID)) return
     if (this.interrupted.delete(alertKey(harnessID, threadID))) return
 
     const client = this.events.client(harnessID)
@@ -180,6 +199,7 @@ export class PushMonitor {
     knownThread?: ClaraThread
   ): Promise<void> {
     if (this.stopped || this.push.count === 0) return
+    if (isHarnessThreadDeletionPending(this.harness.metadata, harnessID, threadID)) return
     if (!this.claimAlert(harnessID, threadID, kind)) return
 
     const client = this.events.client(harnessID)

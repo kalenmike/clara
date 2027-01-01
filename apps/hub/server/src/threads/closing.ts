@@ -21,6 +21,7 @@ import {
 import { forwardResultTo } from '../api/harness.ts'
 import { jsonResponse, responses } from '../api/schemas.ts'
 import type { HarnessConnection } from '../harness/types.ts'
+import { isHarnessThreadDeletionPending } from './pending-deletion.ts'
 
 export function registerClosingRoutes(
   app: Hono<{ Variables: ApiVariables }>,
@@ -236,7 +237,11 @@ async function collectHarnessClosing(
     true
   )
   const activeIDs = Object.entries(active)
-    .filter(([, state]) => state.type === 'running')
+    .filter(
+      ([threadID, state]) =>
+        state.type === 'running' &&
+        !isHarnessThreadDeletionPending(deps.harness.metadata, harnessID, threadID)
+    )
     .map(([threadID]) => threadID)
   const backgroundPromise =
     connection.capabilities.background === true
@@ -335,6 +340,7 @@ async function collectHarnessClosing(
   const background: ClaraClosingBackground[] = []
   const seenBackground = new Set<string>()
   for (const item of backgroundItems) {
+    if (isHarnessThreadDeletionPending(deps.harness.metadata, harnessID, item.threadID)) continue
     const work = item.work
     const ownerPublicID = publicID(item.threadID)
     const entry: ClaraClosingBackground = {

@@ -1,6 +1,7 @@
 import type { ClaraEvent, ClaraThreadMailboxSignals } from '@clara/api-contract'
 import type { HarnessEvent, HarnessEventHub } from '../harness/events.ts'
 import type { HarnessManager } from '../harness/manager.ts'
+import { isHarnessThreadDeletionPending } from '../threads/pending-deletion.ts'
 
 const EMPTY: ClaraThreadMailboxSignals = {
   last: 'none',
@@ -54,6 +55,7 @@ export class ThreadSignalProjector {
   private applyEvent(harnessID: string, event: ClaraEvent): void {
     const target = this.target(event)
     if (!target) return
+    if (isHarnessThreadDeletionPending(this.harness.metadata, harnessID, target)) return
     if (event.type === 'thread.created' || event.type === 'form.created') {
       this.ensureThread(harnessID, target)
     }

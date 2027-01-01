@@ -41,6 +41,7 @@ import {
   type SavedThreadCursor,
   type SavedThreadIndexOptions,
 } from './store.ts'
+import * as p from './pending.ts'
 
 const REQUEST_TIMEOUT_MS = 60_000
 const MAX_CAPTURES = 4
@@ -547,7 +548,7 @@ export class HistoryService {
    */
   listCapturedThreads(options: HistoryThreadListOptions = {}): HistoryThreadListing[] {
     const search = options.search?.trim().toLowerCase()
-    const metadataRows = this.store.list().filter((metadata) => !metadata.deleting)
+    const metadataRows = p.visible(this.options.harness.metadata, this.store.list())
     const metadataByID = new Map<string, HistoryThreadMetadata>()
     const results: HistoryThreadListing[] = []
     for (const metadata of metadataRows) {
@@ -571,6 +572,7 @@ export class HistoryService {
     if (includeLogOnly) {
       for (const threadID of listTranscriptThreadIDs(this.rootDir)) {
         if (metadataByID.has(threadID)) continue
+        if (p.hidden(this.options.harness.metadata, threadID)) continue
         if (search && !threadID.toLowerCase().includes(search)) continue
         const { manifest, logError } = this.readListingManifest(threadID)
         if (!manifest && !logError) continue
@@ -590,7 +592,7 @@ export class HistoryService {
   /** Read one saved thread listing by public ID without calling an adapter. */
   getCapturedThread(threadID: string): HistoryThreadListing | undefined {
     const metadata = this.store.get(threadID)
-    if (metadata?.deleting) return undefined
+    if (metadata?.deleting || p.hidden(this.options.harness.metadata, threadID)) return undefined
     let manifest: ThreadManifest | undefined
     let logError: string | undefined
     try {
@@ -741,10 +743,11 @@ export class HistoryService {
   }
 
   async deleteHarnessThread(harnessID: string, harnessThreadID: string): Promise<void> {
-    const publicID = this.options.harness.metadata.publicIdForThread(harnessID, harnessThreadID)
+    const publicID = p.publicID(this.options.harness.metadata, harnessID, harnessThreadID)
     if (!publicID) return
     this.options.harness.metadata.removeThread(publicID, harnessID, harnessThreadID)
     await this.deleteThread(publicID, { harnessID, harnessThreadID })
+    if (!this.threadKnown(publicID)) this.options.harness.metadata.clearThreadDeletion(publicID)
   }
 
   /**
@@ -857,6 +860,7 @@ export class HistoryService {
       void this.deleteHarnessThread(harnessID, harnessThreadID)
       return
     }
+    if (p.harness(this.options.harness.metadata, harnessID, harnessThreadID)) return
     if (!this.isActive()) return
 
     const created = event.type === 'thread.created'
@@ -1006,6 +1010,7 @@ export class HistoryService {
   private enqueueCapture(capture: CaptureRequest): Promise<void> {
     if (!this.isActive()) return Promise.resolve()
     if (this.deletedThreads.has(capture.threadID)) return Promise.resolve()
+    if (p.capture(this.options.harness.metadata, capture)) return Promise.resolve()
     const scheduled = this.pending.get(capture.threadID)
     if (scheduled && scheduled !== capture) {
       this.scheduler.clearTimeout(scheduled.handle)

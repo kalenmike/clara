@@ -18,6 +18,10 @@ import { query } from '../api/harness.ts'
 import { isAutomationThread } from '../threads/automation.ts'
 import type { HarnessConnection } from '../harness/types.ts'
 import { ThreadPlanService } from './thread-plan.ts'
+import {
+  isThreadDeletionPending,
+  isHarnessThreadDeletionPending,
+} from '../threads/pending-deletion.ts'
 
 const HARNESS_TIMEOUT_MS = 30_000
 const THREAD_PAGE_LIMIT = 100
@@ -159,9 +163,18 @@ export class ActivityThreadsService {
     const awaitingInput = new Set(permissions.map((request) => request.threadID))
     const scope = options.spaceID ? { spaceID: options.spaceID } : undefined
     const visible = threads
+      .filter(
+        (thread) =>
+          !isHarnessThreadDeletionPending(
+            this.deps.harness.metadata,
+            connection.harnessId,
+            thread.id
+          )
+      )
       .map((thread) => this.deps.harness.overlayThread(connection.harnessId, thread, scope))
       .filter(
         (thread) =>
+          !isThreadDeletionPending(this.deps.harness.metadata, thread.id) &&
           thread.time.archived == null &&
           thread.metadata?.snoozed !== true &&
           !isAutomationThread(thread)

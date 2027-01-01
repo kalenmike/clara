@@ -22,6 +22,7 @@ import {
   normalizeHarnessThreadsResponse,
 } from '../harness/payload-compat.ts'
 import { query } from '../api/harness.ts'
+import { isHarnessThreadDeletionPending } from './pending-deletion.ts'
 
 const HARNESS_TIMEOUT_MS = 30_000
 const REQUEST_TIMEOUT_MS = 8_000
@@ -157,6 +158,15 @@ export class ThreadMonitor {
 
     const rows: PanelThread[] = []
     for (const thread of details.values()) {
+      if (
+        isHarnessThreadDeletionPending(
+          this.options.harness.metadata,
+          connection.harnessId,
+          thread.id
+        )
+      ) {
+        continue
+      }
       const overlaid = this.options.harness.overlayThread(connection.harnessId, thread)
       if (!request.includeArchived && overlaid.time.archived != null) continue
       if (request.runningOnly && !activeIDs.has(overlaid.id)) continue

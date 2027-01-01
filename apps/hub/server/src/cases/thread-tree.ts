@@ -3,6 +3,7 @@ import { collectThreadDescendants, THREAD_CHILD_PAGE_SIZE } from '@clara/shared-
 import { parseClaraThread, parseClaraThreads } from '../api/dto.ts'
 import { query, readJson, upstreamError } from '../api/harness.ts'
 import type { HarnessManager } from '../harness/manager.ts'
+import { isHarnessThreadDeletionPending } from '../threads/pending-deletion.ts'
 
 const REQUEST_TIMEOUT_MS = 5_000
 const REFRESH_INTERVAL_MS = 30_000
@@ -38,11 +39,13 @@ export class CaseThreadTree {
 
   /** The harness's own thread record from the last refresh since startup. */
   live(harnessID: string, threadID: string): ClaraThread | undefined {
+    if (isHarnessThreadDeletionPending(this.harness.metadata, harnessID, threadID)) return undefined
     return this.lastSeen.get(treeKey(harnessID, threadID))
   }
 
   /** Start a refresh without waiting; skipped when one ran recently unless forced. */
   request(harnessID: string, threadID: string, force = false): void {
+    if (isHarnessThreadDeletionPending(this.harness.metadata, harnessID, threadID)) return
     if (!force) {
       const key = treeKey(harnessID, threadID)
       const last = this.refreshedAt.get(key)
@@ -58,7 +61,12 @@ export class CaseThreadTree {
    * rejects: a failed refresh keeps the recorded tree.
    */
   refresh(harnessID: string, threadID: string): Promise<void> {
-    if (!this.isOnline(harnessID)) return Promise.resolve()
+    if (
+      !this.isOnline(harnessID) ||
+      isHarnessThreadDeletionPending(this.harness.metadata, harnessID, threadID)
+    ) {
+      return Promise.resolve()
+    }
     const key = treeKey(harnessID, threadID)
     const current = this.running.get(key)
     if (current) {
@@ -118,7 +126,13 @@ export class CaseThreadTree {
           )
         )
         const known = children.get(parentID) ?? []
-        known.push(...page.data.filter((thread) => !thread.fork))
+        known.push(
+          ...page.data.filter(
+            (thread) =>
+              !thread.fork &&
+              !isHarnessThreadDeletionPending(this.harness.metadata, harnessID, thread.id)
+          )
+        )
         children.set(parentID, known)
         return page
       }, rootID),

@@ -28,6 +28,7 @@ import type { HarnessEvent } from '../harness/events.ts'
 import { HostMetricsCache } from '../harness/host-metrics.ts'
 import type { HarnessConnection } from '../harness/types.ts'
 import { isAutomationThread } from '../threads/automation.ts'
+import { pendingEvent, pendingHarness, withoutPending } from './pending.ts'
 
 /** The snapshot catches missed events; live tool events keep the view current between syncs. */
 const SNAPSHOT_TTL_MS = 10_000
@@ -303,6 +304,7 @@ export class RunningActivityService {
   }
 
   private applyEvent(harnessID: string, event: ClaraEvent): void {
+    if (pendingEvent(this.deps.harness.metadata, harnessID, event)) return
     switch (event.type) {
       case 'thread.tool.input.started': {
         const data = event.data
@@ -674,7 +676,11 @@ export class RunningActivityService {
       true
     )
     const activeIDs = Object.entries(active)
-      .filter(([, state]) => state.type === 'running')
+      .filter(
+        ([threadID, state]) =>
+          state.type === 'running' &&
+          !pendingHarness(this.deps.harness.metadata, harnessID, threadID)
+      )
       .map(([threadID]) => threadID)
 
     const permissionsPromise = forwardDtoTo(
@@ -732,8 +738,10 @@ export class RunningActivityService {
       this.reconcileThread(harnessID, snapshot, startedAt)
     }
 
-    if (permissions) this.reconcilePermissions(harnessID, permissions, snapshotRevision)
-    if (background) this.reconcileBackground(harnessID, background, startedAt)
+    const keep = <T extends { threadID: string }>(items: readonly T[]): T[] =>
+      withoutPending(this.deps.harness.metadata, harnessID, items)
+    if (permissions) this.reconcilePermissions(harnessID, keep(permissions), snapshotRevision)
+    if (background) this.reconcileBackground(harnessID, keep(background), startedAt)
     else if (!supportsBackground(connection)) this.dropHarnessBackground(harnessID)
     this.reconcileRunningThreads(harnessID, activeThreadKeys, excludedThreadKeys, snapshotRevision)
 
@@ -754,6 +762,9 @@ export class RunningActivityService {
     signal: AbortSignal
   ): Promise<ThreadSnapshot> {
     const harnessID = connection.harnessId
+    if (pendingHarness(this.deps.harness.metadata, harnessID, threadID)) {
+      return { threadKey: threadKey(harnessID, threadID), excluded: true }
+    }
     let raw: ClaraThread
     try {
       raw = await forwardDtoTo(
@@ -935,6 +946,7 @@ export class RunningActivityService {
     await Promise.all(
       [...missing].map(async ([key, target]) => {
         try {
+          if (pendingHarness(this.deps.harness.metadata, target.harnessID, target.threadID)) return
           const raw = await forwardDtoTo(
             this.deps,
             target.harnessID,
