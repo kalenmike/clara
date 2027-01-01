@@ -112,6 +112,29 @@ export const claraHubConfigInfoSchema = z
   })
   .meta({ id: 'ClaraHubConfigInfo' })
 
+export const claraHarnessLifecycleSchema = z
+  .object({
+    state: z.enum(['online', 'offline', 'starting', 'stopping', 'error']),
+    desired: z.enum(['running', 'stopped']),
+    reason: z
+      .enum([
+        'start_failed',
+        'start_timeout',
+        'connection_lost',
+        'stop_failed',
+        'stop_timeout',
+        'returned_after_stop',
+        'harness_unreachable',
+      ])
+      .optional(),
+    message: z.string().optional(),
+    since: z.string(),
+    deadlineAt: z.string().optional(),
+  })
+  .meta({ id: 'ClaraHarnessLifecycle' })
+
+export type ClaraHarnessLifecycle = z.infer<typeof claraHarnessLifecycleSchema>
+
 export const claraHubHarnessSchema = z
   .object({
     id: z.string(),
@@ -125,6 +148,8 @@ export const claraHubHarnessSchema = z
     label: z.string(),
     transport: claraHubConnectionTransportSchema,
     online: z.boolean(),
+    /** Request-aware lifecycle, for adapters the hub can start and stop. */
+    lifecycle: claraHarnessLifecycleSchema.optional(),
     /** The machine or container the adapter reports, with the install method. */
     host: claraHarnessHostSchema.optional(),
     /** Fingerprint of the paired adapter credential. */

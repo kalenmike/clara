@@ -131,6 +131,31 @@ export type PanelHarnessKind = string
 export type PanelHarnessTransport = PanelConnectionTransport
 export type PanelHarnessSetupMode = 'local' | 'docker' | 'relay' | 'forward'
 
+export type PanelHarnessLifecycleState = 'online' | 'offline' | 'starting' | 'stopping' | 'error'
+
+export type PanelHarnessLifecycleReason =
+  | 'start_failed'
+  | 'start_timeout'
+  | 'connection_lost'
+  | 'stop_failed'
+  | 'stop_timeout'
+  | 'returned_after_stop'
+  | 'harness_unreachable'
+
+/**
+ * The hub's request-aware view of a controllable adapter. `offline` means the
+ * user stopped it and that outcome was confirmed; an adapter expected to run
+ * but missing is `error`.
+ */
+export type PanelHarnessLifecycle = {
+  state: PanelHarnessLifecycleState
+  desired: 'running' | 'stopped'
+  reason?: PanelHarnessLifecycleReason
+  message?: string
+  since: string
+  deadlineAt?: string
+}
+
 export type PanelHarness = {
   id: string
   harnessId: string
@@ -143,6 +168,8 @@ export type PanelHarness = {
   label: string
   transport: PanelHarnessTransport
   online: boolean
+  /** Request-aware lifecycle, for adapters the hub can start and stop. */
+  lifecycle?: PanelHarnessLifecycle
   /** The machine or container the adapter reports, with the install method. */
   host?: HarnessHost
   /** Fingerprint of the paired adapter credential. */
