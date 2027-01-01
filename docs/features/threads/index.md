@@ -131,7 +131,8 @@ a dialog for per-Space conditions, narrows threads and counts, and groups sectio
   turn/form events, prompts, and the newest opened message page. Grouping makes no
   message request; missing signals keep the Attention fallback. `GET /v1/threads/signals`
   stays as a compatibility summary read. `/v1/events` invalidates the list on turn,
-  form, and metadata events only, not token, delta, or tool-progress events.
+  form, and metadata events only, not token, delta, or tool-progress events; a
+  hub-originated `thread.deleted` with a public thread ID removes the row.
 - Section state: `clara.sidebarSections`; Attention never stores a collapsed state.
 - Active Spaces: `clara.activeSpaces` (max five); drag or `Alt+ArrowUp`/`Alt+ArrowDown` rewrites the order without switching, and `Alt+1` through `Alt+5` open that rendered
   slot (`src/features/spaces/use-space-shortcuts.ts`); inactive probes read the newest 12 threads and share the `threads` invalidation root.

@@ -446,6 +446,10 @@ GET /v1/events?harnessID=<harness id>
 accept: text/event-stream
 ```
 
+Omitting `harnessID` opens the hub-wide stream of public events, such as
+hub-originated `thread.deleted` with a public thread ID; it needs no online
+harness and requires hub access to be enabled.
+
 The response is `text/event-stream` and arrives as `http.response`, then
 `http.chunk`, then `http.end`. Parse it as standard Server-Sent Events:
 
@@ -455,8 +459,9 @@ The response is `text/event-stream` and arrives as `http.response`, then
 - `event:`, `id:`, and `retry:` fields may be ignored; Clara payloads are JSON
   in `data:`.
 - Parse each payload as a Clara event. An unparsable event is skipped, not fatal.
-- Keep **one stream per harness**. Opening a second subscription duplicates
-  events; resubscribe instead of stacking streams.
+- Keep **one stream per harness** plus at most one hub-wide public stream.
+  Opening a second subscription duplicates events; resubscribe instead of
+  stacking streams.
 - After a reconnect, open a new stream and refresh cached lists. The relay keeps
   no backlog, so a gap is recovered by refetching, not by replay.
 - Abort the stream by cancelling the request, which sends `http.abort` and
