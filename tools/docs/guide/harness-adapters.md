@@ -154,17 +154,22 @@ version as `v0.0.0`, an **Update** button only when a newer release is published
 and a refresh icon under **Last seen**.
 
 The table has no status dot. An online adapter shows traffic in **Requests** and
-**Data transfer**. An offline adapter replaces those two columns with a single
-**Offline** cell, an adapter that is connected but cannot reach its harness
-shows **Error** there instead, and a forgotten adapter shows **Forgotten**. Rows
-are sorted online first, then error, then offline, with forgotten adapters at
-the bottom.
+**Data transfer**. An adapter you stopped and that has confirmed it is no
+longer connected shows **Offline**, and that state stays quiet. An adapter you
+asked to start but which does not connect in time shows **Error**, as does one
+that stays connected after you stop it, comes back after it was confirmed
+stopped, or loses its connection while it should be running. **Error** replaces
+the traffic columns and explains the reason in the adapter details. Starting
+and Stopping appear while those requests are being confirmed. A forgotten
+adapter shows **Forgotten**. Rows are sorted online first, then error, then
+offline, with forgotten adapters at the bottom.
 
 The refresh icon runs a health check against that adapter's harness. The
 settings icon opens the adapter details: identity, device and connection type,
 connected and added times, last seen, fingerprint, protocol, registry source, and a
 **Warn when offline** checkbox with **Save** and **Forget**. Turn the warning off
-for an adapter you start only when you need it. **Forget** revokes the credential
+for an adapter you start only when you need it; it does not hide a Start or Stop
+request that failed, or an adapter that returned after being stopped. **Forget** revokes the credential
 and keeps the identity and Clara metadata, so the adapter moves to the bottom of
 the table with the warning disabled and only **Delete** available. **Delete**
 removes the forgotten record permanently.
