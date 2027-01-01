@@ -5,6 +5,7 @@ import { queryKeys } from '@clara/sdk'
 import { describe, expect, it, vi } from 'vitest'
 import {
   THREAD_ACTION_CONCURRENCY,
+  describeThreadActionFailure,
   describeThreadActionOutcome,
   invalidateThreadAction,
   runThreadAction,
@@ -140,7 +141,7 @@ describe('describeThreadActionOutcome', () => {
     expect(copy).toEqual({
       tone: 'error',
       title: 'Archived 1 thread and failed to archive 1 thread',
-      description: 'Beta',
+      description: 'Beta: failed',
     })
   })
 
@@ -156,5 +157,32 @@ describe('describeThreadActionOutcome', () => {
     expect(copy?.tone).toBe('error')
     expect(copy?.title).toBe('Could not snooze 2 threads')
     expect(copy?.title).not.toContain('Snoozed 0')
+    expect(copy?.description).toBe('Alpha and Beta: failed')
+  })
+
+  it('deduplicates shared reasons while keeping distinct ones', () => {
+    const copy = describeThreadActionOutcome('delete', {
+      completed: [],
+      failed: [
+        { thread: thread('a', 'Alpha'), error: new Error('forbidden') },
+        { thread: thread('b', 'Beta'), error: new Error('forbidden') },
+        { thread: thread('c', 'Gamma'), error: new Error('offline') },
+      ],
+    })
+
+    expect(copy?.description).toBe('Alpha, Beta and Gamma: forbidden; offline')
+  })
+
+  it('describes a rejected batch request with the underlying error', () => {
+    expect(describeThreadActionFailure('delete', 2, new Error('socket closed'))).toEqual({
+      tone: 'error',
+      title: 'Could not delete 2 threads',
+      description: 'socket closed',
+    })
+    expect(describeThreadActionFailure('delete', 1, { message: 'permission denied' })).toEqual({
+      tone: 'error',
+      title: 'Could not delete 1 thread',
+      description: 'permission denied',
+    })
   })
 })

@@ -79,8 +79,8 @@ import { useDeleteThreadNavigation } from '@/features/threads/delete-navigation'
 import { isArchivedThread } from '@/features/threads/thread-archive'
 import { filterThreads, type ThreadFilterContext } from '@/features/threads/thread-filter'
 import {
+  describeThreadActionFailure,
   describeThreadActionOutcome,
-  threadActionVerb,
   useThreadAction,
   type ThreadAction,
   type ThreadActionOutcomeCopy,
@@ -880,9 +880,8 @@ export function SidebarContent({
             restoreFocus(intent)
           })
         },
-        onError: () => {
-          const noun = targets.length === 1 ? 'thread' : 'threads'
-          toast.error(`Could not delete ${targets.length} ${noun}`)
+        onError: (cause) => {
+          showThreadActionOutcome(describeThreadActionFailure('delete', targets.length, cause))
         },
       })
       return
@@ -918,13 +917,9 @@ export function SidebarContent({
 
           setDialogOpen(false)
         },
-        onError: () => {
+        onError: (cause) => {
           focusIntentRef.current = { kind: 'dismiss' }
-          const noun = targets.length === 1 ? 'thread' : 'threads'
-          pendingOutcomeRef.current = {
-            tone: 'error',
-            title: `Could not ${threadActionVerb(nextAction)} ${targets.length} ${noun}`,
-          }
+          pendingOutcomeRef.current = describeThreadActionFailure(nextAction, targets.length, cause)
           setDialogOpen(false)
         },
       }
