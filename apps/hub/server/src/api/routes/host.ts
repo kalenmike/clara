@@ -195,6 +195,11 @@ export function registerHostRoutes(
       if (!action.success) {
         throw new ApiRequestError(400, 'bad_request', 'The adapter action must be start or stop')
       }
+      const lifecycle = deps.adapterLifecycle?.()
+      if (lifecycle) {
+        lifecycle.request(kind, action.data)
+        return c.json({ ok: true as const })
+      }
       return c.json(await mapHost(() => host().adapterAction(kind, action.data)))
     }
   )

@@ -32,6 +32,8 @@ import {
 } from './config.ts'
 import { labEndpoint } from './lab/service.ts'
 import { loadCloudflareDeploymentFeature } from './features/cloudflare-deployment/loader.ts'
+import { AdapterLifecycleService } from './harness/lifecycle-service.ts'
+import { AdapterLifecycleStore } from './harness/lifecycle-store.ts'
 import { HarnessManager } from './harness/manager.ts'
 import { HostMetricsCache } from './harness/host-metrics.ts'
 import { HarnessMetadataStore } from './harness/metadata.ts'
@@ -366,6 +368,14 @@ async function runServe(
     log,
   })
 
+  const adapterLifecycle = new AdapterLifecycleService({
+    store: new AdapterLifecycleStore(database),
+    harness,
+    hostActions,
+    log,
+  })
+  adapterLifecycle.start()
+
   const voice = new VoiceService({ env: process.env })
 
   const sshLinks = new SshLinkService({
@@ -411,6 +421,7 @@ async function runServe(
     lab: labEndpoint,
     sshLinks,
     hostActions,
+    adapterLifecycle,
     voice,
     panelAuth: () => auth,
     threadMonitor: () => threadMonitorSource,
@@ -431,6 +442,7 @@ async function runServe(
   const statusService = new HubStatusService({
     config,
     harness,
+    adapterLifecycle: () => adapterLifecycle,
     hostMetrics,
     threads: threadMonitor,
     localAgent: controller.agent,
@@ -552,6 +564,7 @@ async function runServe(
     }, 3_000)
     deadline.unref?.()
     log('shutting down')
+    adapterLifecycle.stop()
     await archiveBackfill.stop()
     install.close()
     await controller.close()

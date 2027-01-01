@@ -168,7 +168,8 @@ export class HostActionService {
     await this.runMutation(
       ['adapters', kind, parsedAction.data],
       MUTATION_TIMEOUT_MS,
-      `${parsedAction.data} ${kind}`
+      `${parsedAction.data} ${kind}`,
+      { ...this.env, CLARA_ADAPTER_ACTION_DIRECT: '1' }
     )
     return { ok: true }
   }
@@ -228,15 +229,20 @@ export class HostActionService {
   private async runMutation(
     args: readonly string[],
     timeoutMs: number,
-    label: string
+    label: string,
+    env: NodeJS.ProcessEnv = this.env
   ): Promise<void> {
-    const result = await this.runAllowed(args, timeoutMs)
+    const result = await this.runAllowed(args, timeoutMs, env)
     if (result.error || result.code !== 0) {
       throw commandFailure(label, result)
     }
   }
 
-  private async runAllowed(args: readonly string[], timeoutMs: number): Promise<HostCommandResult> {
+  private async runAllowed(
+    args: readonly string[],
+    timeoutMs: number,
+    env: NodeJS.ProcessEnv = this.env
+  ): Promise<HostCommandResult> {
     const command = resolveCliCommand(this.options.command ?? this.env.CLARA_CLI_COMMAND)
     if (!command) {
       throw new HostActionFailure(
@@ -247,7 +253,7 @@ export class HostActionService {
     }
     const result = await this.run(args, {
       timeoutMs,
-      env: this.env,
+      env,
     })
     if (result.error && /ENOENT/i.test(result.error)) {
       throw new HostActionFailure(

@@ -87,6 +87,7 @@ import {
   type RelayConfig,
   type ServerConfig,
 } from '../config.ts'
+import type { AdapterLifecycleService } from '../harness/lifecycle-service.ts'
 import type { HarnessManager } from '../harness/manager.ts'
 import type { HostMetricsCache } from '../harness/host-metrics.ts'
 import { HarnessEventHub } from '../harness/events.ts'
@@ -186,6 +187,8 @@ export type ControllerOptions = {
   sshLinks?: SshLinkService
   /** Allowlisted host-local CLI operations exposed by the hub API. */
   hostActions?: HostActionService
+  /** Requested lifecycle for hub-local adapters. */
+  adapterLifecycle?: AdapterLifecycleService
   /** Hub-owned local speech backend capabilities and speech streams. */
   voice?: VoiceService
   /** Shared panel owner/session store for the hub panel auth API. */
@@ -433,6 +436,7 @@ export class RuntimeController {
       ...(options.threadMonitor ? { threadMonitor: options.threadMonitor } : {}),
       ...(options.cloudflare ? { cloudflare: options.cloudflare } : {}),
       ...(options.hostActions ? { hostActions: () => options.hostActions } : {}),
+      ...(options.adapterLifecycle ? { adapterLifecycle: () => options.adapterLifecycle } : {}),
       ...(options.voice ? { voice: () => options.voice } : {}),
       routing: () => this.routing,
       registry: () => options.registry,

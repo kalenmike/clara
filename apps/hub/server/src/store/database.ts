@@ -7,7 +7,7 @@ import * as migrations from './saved-thread-structure-migration.ts'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 54
+export const SCHEMA_VERSION = 55
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1847,6 +1847,27 @@ const MIGRATIONS: Migration[] = [
   },
   migrations.migrateSavedThreadStructure,
   migrations.migrateThreadDeletions,
+  /**
+   * Requested adapter lifecycle. One record belongs to a stable local control
+   * target rather than a pairing connection, so re-pairing keeps the intent.
+   */
+  (db) => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS adapter_lifecycle (
+        target TEXT PRIMARY KEY,
+        desired TEXT NOT NULL,
+        phase TEXT NOT NULL,
+        attempt_id TEXT,
+        requested_at INTEGER NOT NULL,
+        deadline_at INTEGER,
+        dispatch_state TEXT NOT NULL,
+        error_code TEXT,
+        error_message TEXT,
+        error_at INTEGER,
+        updated_at INTEGER NOT NULL
+      )
+    `)
+  },
 ]
 
 /** The settings seeded into every new database. */

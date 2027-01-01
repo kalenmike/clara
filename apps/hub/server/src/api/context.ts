@@ -46,6 +46,7 @@ import type { RunningActivityService } from '../activity/running.ts'
 import type { HistoryService } from '../history/service.ts'
 import type { RegistryService } from '../registry/registry-service.ts'
 import type { RoutingService } from '../routing/service.ts'
+import type { AdapterLifecycleService } from '../harness/lifecycle-service.ts'
 import type { HarnessManager } from '../harness/manager.ts'
 import type { PanelAuth } from '../panel/auth.ts'
 import type { CaseService } from '../cases/service.ts'
@@ -234,6 +235,8 @@ export type ApiDependencies = {
   cloudflare?: () => CloudflareRouteRegistrar | undefined
   /** Allowlisted host-local CLI operations for services, interfaces, and runners. */
   hostActions?: () => HostActionService | undefined
+  /** Requested lifecycle for adapters the hub can start and stop locally. */
+  adapterLifecycle?: () => AdapterLifecycleService | undefined
   /** Hub-owned local speech backend capabilities and streaming speech sessions. */
   voice?: () => VoiceService | undefined
   /** Verified theme catalog and file bytes; only present when a registry exists. */
