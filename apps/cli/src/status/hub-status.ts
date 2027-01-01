@@ -1,5 +1,4 @@
 import type { ClaraClient } from '@clara/api-client'
-import type { PairedAdapterStatus } from '@clara/hub-server/status'
 import {
   CLIENT_STATUS_SCHEMA_VERSION,
   type ClientStatusConnection,
@@ -7,6 +6,8 @@ import {
   type ClientStatusPairing,
   type ClientStatusReport,
 } from '@clara/shared-types'
+import { normalizeAdapterLifecycle } from './lifecycle-view.ts'
+import type { CliPairedAdapterStatus } from './paired-adapter.ts'
 
 type HubStatusPayload = Awaited<ReturnType<ClaraClient['hub']['status']>>
 type HubClientInfo = HubStatusPayload['clients'][number]
@@ -152,18 +153,20 @@ export function clientStatusReportFromHubStatus(status: HubStatusSnapshot): Clie
 /** Map hubStatus harnesses into the CLI's paired adapter shape for tables. */
 export function pairedAdaptersFromHubStatus(
   harnesses: readonly HubHarness[] | undefined
-): PairedAdapterStatus[] {
+): CliPairedAdapterStatus[] {
   return (harnesses ?? [])
     .filter((harness) => harness.forgottenAt === undefined)
     .map((harness) => {
       const host = mapHarnessHost(harness.host)
       const lastSeenAt = harness.lastSeenAt !== undefined ? Date.parse(harness.lastSeenAt) : NaN
+      const lifecycle = normalizeAdapterLifecycle(harness.lifecycle)
       return {
         id: harness.id,
         kind: harness.kind,
         label: harness.label,
         online: harness.online,
         transport: harness.transport,
+        ...(lifecycle ? { lifecycle } : {}),
         ...(harness.adapterVersion ? { version: harness.adapterVersion } : {}),
         ...(host ? { host } : {}),
         ...(Number.isFinite(lastSeenAt) ? { lastSeenAt } : {}),
@@ -171,9 +174,9 @@ export function pairedAdaptersFromHubStatus(
     })
 }
 
-function mapHarnessHost(host: HubHarness['host']): PairedAdapterStatus['host'] | undefined {
+function mapHarnessHost(host: HubHarness['host']): CliPairedAdapterStatus['host'] | undefined {
   if (!host) return undefined
-  const mapped: NonNullable<PairedAdapterStatus['host']> = {}
+  const mapped: NonNullable<CliPairedAdapterStatus['host']> = {}
   if (host.hostname !== undefined) mapped.hostname = host.hostname
   if (host.platform !== undefined) mapped.platform = host.platform
   if (host.arch !== undefined) mapped.arch = host.arch

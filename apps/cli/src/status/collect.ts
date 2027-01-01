@@ -151,6 +151,7 @@ export async function collectStatusSnapshot(
     ...(row.uptimeMs !== undefined ? { uptimeMs: row.uptimeMs } : {}),
     ...(row.protocolVersion !== undefined ? { protocolVersion: row.protocolVersion } : {}),
     outdated: row.outdated === true,
+    ...(row.lifecycle ? { lifecycle: row.lifecycle } : {}),
     version: row.version,
     ...(row.expectedVersion !== undefined ? { expectedVersion: row.expectedVersion } : {}),
   }))

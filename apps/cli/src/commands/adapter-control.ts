@@ -9,9 +9,15 @@ import {
 import { adapterCommand, adapterEntryPath, runAdapterCommand } from '../adapters/install.ts'
 import { disableAdapterLoginService } from '../adapters/login-service.ts'
 import { readAdapterRecords, type AdapterInstallRecord } from '../adapters/state.ts'
+import { optionalHubClient } from '../hub/api.ts'
 import { setAdapterIntent } from '../lifecycle/composition.ts'
 import { resolvePaths } from '../paths.ts'
+import { adapterLifecycleDetailLine, adapterLifecycleLabel } from '../status/lifecycle-view.ts'
 import { parseKindSpec } from './adapter-args.ts'
+import {
+  hubAdapterLifecycleFromStatus,
+  isAdapterActionDirectChild,
+} from './adapter-hub-lifecycle.ts'
 
 export type AdapterControlAction = 'start' | 'stop' | 'status' | 'logs' | 'verify'
 
@@ -39,6 +45,7 @@ export async function runAdapterControl(
   if (action === 'start' || action === 'stop') {
     setAdapterIntent(paths, spec.kind, action === 'start')
   }
+  if (action === 'status') await printHubLifecycleStatus(spec.kind)
   if (action === 'stop' && !record.container) disableAdapterLoginService(spec.kind)
   if (record.container) return runContainerControl(action, record, extra)
   if (!existsSync(adapterEntryPath(record))) {
@@ -53,6 +60,22 @@ export async function runAdapterControl(
     spec.kind
   )
   return result.code
+}
+
+async function printHubLifecycleStatus(kind: string): Promise<void> {
+  if (isAdapterActionDirectChild()) return
+  try {
+    const hub = optionalHubClient()
+    if (!hub) return
+    const status = await hub.client.hub.status({ signal: AbortSignal.timeout(2_000) })
+    const lifecycle = hubAdapterLifecycleFromStatus(status, kind)
+    if (!lifecycle) return
+    console.log(
+      adapterLifecycleDetailLine(kind, lifecycle) ?? `${kind}: ${adapterLifecycleLabel(lifecycle)}`
+    )
+  } catch {
+    // The adapter's own status output remains available when the hub cannot answer.
+  }
 }
 
 /**

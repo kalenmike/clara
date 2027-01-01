@@ -1,5 +1,4 @@
-import type { PairedAdapterStatus } from '@clara/hub-server/status'
-import type { ClientStatusReport } from '@clara/shared-types'
+import type { ClientStatusReport, PanelHarnessLifecycle } from '@clara/shared-types'
 import type { DeviceLock, ManagedRunner, RunnerConsumer } from '@clara/runner'
 import type { AdapterHubLink } from '../adapters/hubs.ts'
 import type { OptionalServiceName } from '../lifecycle/composition.ts'
@@ -9,6 +8,7 @@ import type { EngineRunnerReport } from '../state/runner.ts'
 import type { HubRunnerControl } from '../runner/hub-control.ts'
 import type { ClaraRole } from '../state/role.ts'
 import { unavailableClientStatusReport } from './client-status.ts'
+import type { CliPairedAdapterStatus } from './paired-adapter.ts'
 
 export const STATUS_SCHEMA_VERSION = 1 as const
 
@@ -70,6 +70,7 @@ export type AdapterSnapshot = VersionComparison & {
   uptimeMs?: number
   protocolVersion?: number
   outdated: boolean
+  lifecycle?: PanelHarnessLifecycle
 }
 
 type StatusSummary = {
@@ -97,7 +98,7 @@ export type StatusSnapshot = {
   devices: DeviceSnapshot[]
   adapters: AdapterSnapshot[]
   hubs: AdapterHubLink[]
-  pairedAdapters: PairedAdapterStatus[]
+  pairedAdapters: CliPairedAdapterStatus[]
   clients: ClientStatusReport
   engineRunners: EngineRunnerReport
   consumers: RunnerConsumer[]
@@ -154,6 +155,7 @@ export type AdapterSeed = {
   uptimeMs?: number
   protocolVersion?: number
   outdated?: boolean
+  lifecycle?: PanelHarnessLifecycle
   version?: string
   actualVersion?: string
   expectedVersion?: string
@@ -167,7 +169,7 @@ export type StatusSnapshotInput = {
   devices: readonly DeviceSeed[]
   adapters: readonly AdapterSeed[]
   hubs?: readonly AdapterHubLink[]
-  pairedAdapters?: readonly PairedAdapterStatus[]
+  pairedAdapters?: readonly CliPairedAdapterStatus[]
   clients?: ClientStatusReport
   engineRunners?: EngineRunnerReport
   consumers?: readonly RunnerConsumer[]
@@ -273,6 +275,7 @@ function adapterSnapshot(seed: AdapterSeed): AdapterSnapshot {
     ...(seed.uptimeMs !== undefined ? { uptimeMs: seed.uptimeMs } : {}),
     ...(seed.protocolVersion !== undefined ? { protocolVersion: seed.protocolVersion } : {}),
     outdated: seed.outdated ?? false,
+    ...(seed.lifecycle ? { lifecycle: seed.lifecycle } : {}),
     ...version,
   }
 }
@@ -322,7 +325,7 @@ export function summarizeStatus(
 
 function emptyExtras(): {
   hubs: AdapterHubLink[]
-  pairedAdapters: PairedAdapterStatus[]
+  pairedAdapters: CliPairedAdapterStatus[]
   engineRunners: EngineRunnerReport
   consumers: RunnerConsumer[]
   device: StatusDeviceExtras

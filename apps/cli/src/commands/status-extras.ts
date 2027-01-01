@@ -1,5 +1,5 @@
 import { hostname as osHostname } from 'node:os'
-import type { PairedAdapterStatus } from '@clara/hub-server/status'
+import type { PanelHarnessLifecycle } from '@clara/shared-types'
 import {
   deviceLogPath,
   liveConsumers,
@@ -16,6 +16,7 @@ import type { ClaraPaths } from '../paths.ts'
 import { readHubRunnerControl, type HubRunnerControl } from '../runner/hub-control.ts'
 import type { EngineRunnerReport } from '../state/runner.ts'
 import type { RunnerStateKind } from '../service/status-view.ts'
+import type { CliPairedAdapterStatus } from '../status/paired-adapter.ts'
 
 type AdapterState = 'running' | 'stopped' | 'unknown'
 
@@ -33,6 +34,7 @@ export type AdapterStatusRow = {
   uptimeMs?: number
   protocolVersion?: number
   outdated?: boolean
+  lifecycle?: PanelHarnessLifecycle
 }
 
 export type DeviceStatusRow = {
@@ -60,7 +62,7 @@ export type LocalDeviceStatus = {
 /** Device, consumer, and hub control fields shared by every `status --json` role. */
 export function statusDeviceJson(
   engine: EngineRunnerReport,
-  paired: readonly PairedAdapterStatus[],
+  paired: readonly CliPairedAdapterStatus[],
   local: LocalDeviceStatus,
   paths: ClaraPaths,
   env: NodeJS.ProcessEnv = process.env
@@ -91,7 +93,7 @@ export function statusDeviceJson(
 /** Pair every adapter the hub knows with local installs it does not cover. */
 export function adapterStatusRows(
   local: readonly AdapterListEntry[],
-  paired: readonly PairedAdapterStatus[],
+  paired: readonly CliPairedAdapterStatus[],
   localHost = osHostname(),
   nowMs = Date.now()
 ): AdapterStatusRow[] {
@@ -101,6 +103,7 @@ export function adapterStatusRows(
     )
     const live = match?.state === 'running' ? match.live : undefined
     const state = adapter.online ? 'running' : 'stopped'
+    const lifecycle = adapter.lifecycle
     return {
       key: adapter.id,
       kind: adapter.kind,
@@ -110,7 +113,8 @@ export function adapterStatusRows(
       platform: platformLabel(adapter.host) ?? match?.platform ?? '-',
       runtime: pairedRuntime(adapter.host, localHost),
       state,
-      running: state === 'running',
+      running: lifecycle ? lifecycle.state === 'online' : state === 'running',
+      ...(lifecycle ? { lifecycle } : {}),
       ...(live?.pid ? { pid: live.pid } : {}),
       ...(live?.startedAt ? { uptimeMs: Math.max(0, nowMs - live.startedAt) } : {}),
       ...(match?.protocolVersion !== undefined ? { protocolVersion: match.protocolVersion } : {}),
@@ -148,7 +152,7 @@ export function adapterStatusRows(
 /** One row per device, merging runner registrations, adapter pairings, and this host. */
 export function deviceStatusRows(
   engine: EngineRunnerReport,
-  paired: readonly PairedAdapterStatus[],
+  paired: readonly CliPairedAdapterStatus[],
   local: LocalDeviceStatus,
   nowMs = Date.now()
 ): DeviceStatusRow[] {
@@ -169,7 +173,7 @@ function addRunnerRows(
   rows: Map<string, DeviceStatusRow>,
   attached: Set<string>,
   groups: Map<string, RunnerSnapshot[]>,
-  paired: readonly PairedAdapterStatus[],
+  paired: readonly CliPairedAdapterStatus[],
   localHost: string
 ): void {
   for (const [machine, runners] of groups) {
@@ -211,7 +215,7 @@ function addLocalRow(
   rows: Map<string, DeviceStatusRow>,
   attached: Set<string>,
   group: readonly RunnerSnapshot[],
-  paired: readonly PairedAdapterStatus[],
+  paired: readonly CliPairedAdapterStatus[],
   local: LocalDeviceStatus,
   nowMs: number
 ): void {
@@ -257,7 +261,7 @@ function addLocalRow(
 function addAdapterRows(
   rows: Map<string, DeviceStatusRow>,
   attached: Set<string>,
-  paired: readonly PairedAdapterStatus[],
+  paired: readonly CliPairedAdapterStatus[],
   localHost: string
 ): void {
   for (const adapter of paired) {
@@ -301,8 +305,8 @@ function groupRunnersByMachine(runners: readonly RunnerSnapshot[]): Map<string, 
  */
 function matchingAdapters(
   runner: RunnerSnapshot,
-  paired: readonly PairedAdapterStatus[]
-): PairedAdapterStatus[] {
+  paired: readonly CliPairedAdapterStatus[]
+): CliPairedAdapterStatus[] {
   const kind = runnerOwner(runner, paired)
   const byKind = paired.filter((adapter) => adapter.kind === kind)
   if (runner.machine) {
@@ -317,7 +321,7 @@ function matchingAdapters(
   return unnamed.length === 1 ? unnamed : []
 }
 
-function runnerOwner(runner: RunnerSnapshot, paired: readonly PairedAdapterStatus[]): string {
+function runnerOwner(runner: RunnerSnapshot, paired: readonly CliPairedAdapterStatus[]): string {
   if (runner.harness !== 'clara-runner') return runner.harness
   return (
     paired.find((adapter) => runner.id.startsWith(`clara-runner-${adapter.kind}-`))?.kind ??
@@ -328,7 +332,7 @@ function runnerOwner(runner: RunnerSnapshot, paired: readonly PairedAdapterStatu
 function runnerRuntime(
   machine: string | null,
   localHost: string,
-  adapter: PairedAdapterStatus | undefined
+  adapter: CliPairedAdapterStatus | undefined
 ): string {
   if (!machine) return 'unknown'
   if (machine === localHost) return 'host'
@@ -336,25 +340,25 @@ function runnerRuntime(
   return `remote (${machine})`
 }
 
-function pairedRuntime(host: PairedAdapterStatus['host'], localHost: string): string {
+function pairedRuntime(host: CliPairedAdapterStatus['host'], localHost: string): string {
   if (!host) return 'unknown'
   if (host.container) return `container (${host.container})`
   if (host.hostname && host.hostname !== localHost) return `remote (${host.hostname})`
   return 'host'
 }
 
-function pairedDeviceName(host: PairedAdapterStatus['host'], localHost: string): string {
+function pairedDeviceName(host: CliPairedAdapterStatus['host'], localHost: string): string {
   if (host?.hostname) return host.hostname
   if (host?.container) return `container (${host.container})`
   return host ? 'unknown' : localHost
 }
 
-function platformLabel(host: PairedAdapterStatus['host']): string | undefined {
+function platformLabel(host: CliPairedAdapterStatus['host']): string | undefined {
   const value = [host?.platform, host?.arch].filter(Boolean).join('-')
   return value || undefined
 }
 
-function pairedDeviceKey(adapter: PairedAdapterStatus): string {
+function pairedDeviceKey(adapter: CliPairedAdapterStatus): string {
   return adapter.host?.hostname ?? 'unknown'
 }
 
@@ -365,14 +369,14 @@ function runnerPid(id: string): number | undefined {
 
 function sameHost(
   entry: AdapterListEntry,
-  host: PairedAdapterStatus['host'],
+  host: CliPairedAdapterStatus['host'],
   localHost: string
 ): boolean {
   if (entry.container) return Boolean(host?.container)
   return !host?.container && host?.hostname === localHost
 }
 
-function pairedHostKey(host: PairedAdapterStatus['host']): string {
+function pairedHostKey(host: CliPairedAdapterStatus['host']): string {
   if (host?.container) return 'container'
   return host?.hostname ?? ''
 }
