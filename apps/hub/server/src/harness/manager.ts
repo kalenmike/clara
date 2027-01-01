@@ -665,6 +665,12 @@ export class HarnessManager {
     return () => this.listeners.delete(listener)
   }
 
+  /** Announce a derived change, such as a lifecycle deadline expiring. */
+  refresh(): void {
+    this.bump()
+    void this.notify()
+  }
+
   overlayThread(
     harnessId: string,
     thread: ClaraThread,

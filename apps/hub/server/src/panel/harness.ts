@@ -1,9 +1,14 @@
 import { HARNESS_PROTOCOL_VERSION, isHarnessProtocolOutdated } from '@clara/harness-protocol'
 import type { PanelHarness, PanelHarnessState, PanelHarnessTestResult } from '@clara/shared-types'
+import type { AdapterLifecycleService } from '../harness/lifecycle-service.ts'
 import type { HarnessManager } from '../harness/manager.ts'
 import type { HarnessConnection, HarnessProbe } from '../harness/types.ts'
 
-export function toPanelHarness(connection: HarnessConnection): PanelHarness {
+export function toPanelHarness(
+  connection: HarnessConnection,
+  lifecycle?: Pick<AdapterLifecycleService, 'view'>
+): PanelHarness {
+  const state = lifecycle?.view(connection)
   return {
     id: connection.id,
     harnessId: connection.harnessId,
@@ -11,6 +16,7 @@ export function toPanelHarness(connection: HarnessConnection): PanelHarness {
     label: connection.label,
     transport: connection.transport,
     online: connection.online,
+    ...(state ? { lifecycle: state } : {}),
     ...(connection.host ? { host: connection.host } : {}),
     ...(connection.fingerprint ? { fingerprint: connection.fingerprint } : {}),
     ...(connection.adapterVersion ? { adapterVersion: connection.adapterVersion } : {}),
@@ -73,8 +79,11 @@ export function harnessState(
   }
 }
 
-export function harnessList(manager: HarnessManager): PanelHarness[] {
-  return manager.listAll().map(toPanelHarness)
+export function harnessList(
+  manager: HarnessManager,
+  lifecycle?: Pick<AdapterLifecycleService, 'view'>
+): PanelHarness[] {
+  return manager.listAll().map((connection) => toPanelHarness(connection, lifecycle))
 }
 
 export function toPanelHarnessTest(probe: HarnessProbe): PanelHarnessTestResult {

@@ -206,6 +206,95 @@ describe('harnessHealth', () => {
     ])
     expect(item).toMatchObject({ tone: 'ok', status: '1 of 1 online' })
   })
+  it('keeps lifecycle offline quiet and excludes it from warning counts', () => {
+    const item = harnessHealth(harnessState({ paired: 2, online: 0 }), [
+      {
+        online: false,
+        lifecycle: {
+          state: 'offline',
+          desired: 'stopped',
+          since: '2026-01-01T00:00:00.000Z',
+        },
+      },
+      {
+        online: false,
+        lifecycle: {
+          state: 'offline',
+          desired: 'stopped',
+          since: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    ])
+    expect(item).toMatchObject({
+      tone: 'idle',
+      status: 'Offline',
+      detail: '2 paired, offline by choice',
+    })
+  })
+
+  it('treats lifecycle starting and stopping as neutral progress', () => {
+    const starting = harnessHealth(harnessState({ paired: 1, online: 0 }), [
+      {
+        online: false,
+        lifecycle: {
+          state: 'starting',
+          desired: 'running',
+          since: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    ])
+    expect(starting).toMatchObject({ tone: 'idle', status: 'Starting' })
+
+    const mixed = harnessHealth(harnessState({ paired: 2, online: 1 }), [
+      {
+        online: true,
+        lifecycle: {
+          state: 'online',
+          desired: 'running',
+          since: '2026-01-01T00:00:00.000Z',
+        },
+      },
+      {
+        online: false,
+        lifecycle: {
+          state: 'stopping',
+          desired: 'stopped',
+          since: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    ])
+    expect(mixed.tone).toBe('ok')
+    expect(mixed.status).toBe('1 of 2 online · 1 stopping')
+  })
+
+  it('counts lifecycle errors as bad and names their reason', () => {
+    const item = harnessHealth(harnessState({ paired: 2, online: 1 }), [
+      {
+        online: true,
+        label: 'OpenCode',
+        lifecycle: {
+          state: 'online',
+          desired: 'running',
+          since: '2026-01-01T00:00:00.000Z',
+        },
+      },
+      {
+        online: false,
+        label: 'Claude Code',
+        lifecycle: {
+          state: 'error',
+          desired: 'stopped',
+          reason: 'stop_failed',
+          since: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    ])
+    expect(item).toMatchObject({
+      tone: 'bad',
+      status: '1 of 2 online · 1 error',
+    })
+    expect(item.detail).toContain('Claude Code: The stop command failed.')
+  })
 })
 
 describe('localHealth', () => {

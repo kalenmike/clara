@@ -3,6 +3,7 @@ import { formatDuration } from '../ui/index.ts'
 import { symbols } from '../ui/symbols.ts'
 import { connectedClientDevices } from './client-view.ts'
 import { serviceEndpoint } from './details.ts'
+import { adapterLifecycleCell } from './lifecycle-view.ts'
 import type { StatusSnapshot } from './snapshot.ts'
 
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g')
@@ -45,10 +46,14 @@ function deviceRows(snapshot: StatusSnapshot): SummaryRow[] {
 
 function adapterRows(snapshot: StatusSnapshot): SummaryRow[] {
   return snapshot.adapters
-    .filter((adapter) => adapter.running)
+    .filter((adapter) =>
+      adapter.lifecycle ? adapter.lifecycle.state !== 'offline' : adapter.running
+    )
     .map((adapter) => ({
       label: adapter.kind,
-      value: `${green(symbols.dot)} ${green(adapter.device)}`,
+      value: adapter.lifecycle
+        ? `${adapterLifecycleCell(adapter.lifecycle)} ${adapter.device}`
+        : `${green(symbols.dot)} ${green(adapter.device)}`,
     }))
 }
 

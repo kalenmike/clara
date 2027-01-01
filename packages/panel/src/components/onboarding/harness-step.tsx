@@ -1,5 +1,6 @@
 import { harnessHostSummary, type PanelSnapshot } from '@clara/shared-types'
 import { findFeature } from '../../lib/feature-control.ts'
+import { harnessState } from '../../lib/harness-state.ts'
 import { useHarnessPairing } from '../../lib/use-harness-pairing.ts'
 import { HarnessPairContent, HarnessPairFooter } from '../harness-pair-views.tsx'
 import { Notice } from '@clara/ui/patterns/notice'
@@ -24,7 +25,12 @@ export function HarnessStep({
     guided: true,
   })
   const activeHarnesses = snapshot.harnesses.filter((harness) => !harness.forgottenAt)
-  const online = activeHarnesses.filter((harness) => harness.online).length
+  const states = activeHarnesses.map((harness) => ({
+    harness,
+    state: harnessState(harness, true),
+  }))
+  const online = states.filter(({ state }) => state.key === 'online').length
+  const hasError = states.some(({ state }) => state.tone === 'danger')
 
   return (
     <div className="space-y-4">
@@ -48,12 +54,12 @@ export function HarnessStep({
             <Text variant="caption" weight="semibold">
               Paired harnesses
             </Text>
-            <StatusBadge tone={online > 0 ? 'success' : 'warning'}>
+            <StatusBadge tone={hasError ? 'danger' : online > 0 ? 'success' : 'warning'}>
               {online} of {activeHarnesses.length} online
             </StatusBadge>
           </div>
           <List plain className="mt-2 space-y-1">
-            {activeHarnesses.map((harness) => (
+            {states.map(({ harness, state }) => (
               <ListItem key={harness.id} className="flex flex-wrap items-center gap-2">
                 <Text as="span" variant="caption" weight="medium">
                   {harness.label}
@@ -66,8 +72,18 @@ export function HarnessStep({
                 <Text as="span" variant="caption" tone="muted">
                   {harness.kind}
                 </Text>
-                <StatusBadge tone={harness.online ? 'success' : 'warning'}>
-                  {harness.online ? 'Online' : 'Paired · Offline'}
+                <StatusBadge tone={state.tone}>
+                  {state.key === 'online'
+                    ? 'Online'
+                    : state.key === 'error'
+                      ? 'Error'
+                      : state.key === 'starting'
+                        ? 'Starting…'
+                        : state.key === 'stopping'
+                          ? 'Stopping…'
+                          : state.key === 'offline'
+                            ? 'Offline'
+                            : 'Paired · Offline'}
                 </StatusBadge>
               </ListItem>
             ))}

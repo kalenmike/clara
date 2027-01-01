@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { adapterInstallMethodSchema } from './harness.ts'
-import { claraHarnessHostSchema } from './info.ts'
+import { claraHarnessHostSchema, claraHarnessLifecycleSchema } from './info.ts'
 import { claraRoutingScopeSchema } from './routing.ts'
 import { claraHostResourceMetricsSchema } from './running.ts'
 
@@ -125,6 +125,8 @@ export const claraHubHarnessSchema = z
     label: z.string(),
     transport: claraHubConnectionTransportSchema,
     online: z.boolean(),
+    /** Request-aware lifecycle, for adapters the hub can start and stop. */
+    lifecycle: claraHarnessLifecycleSchema.optional(),
     /** The machine or container the adapter reports, with the install method. */
     host: claraHarnessHostSchema.optional(),
     /** Fingerprint of the paired adapter credential. */

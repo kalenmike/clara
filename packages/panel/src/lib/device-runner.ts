@@ -2,6 +2,7 @@ import type { ClaraHarnessRunnerAction, ClaraHarnessRunnerStatus } from '@clara/
 import type { PanelHarness } from '@clara/shared-types'
 import type { StatusTone } from '@clara/ui/patterns/status-badge'
 import type { HarnessDevice } from './harness-devices.ts'
+import { harnessIsOnline } from './harness-lifecycle.ts'
 import { getPanelHubClient } from './hub-api.ts'
 
 export type DeviceRunnerView = {
@@ -23,7 +24,7 @@ const HUB_BLOCKED =
  * machine publishes its own runner consumer, so actions go to all of them.
  */
 export function deviceRunnerTargets(device: HarnessDevice): PanelHarness[] {
-  return device.harnesses.filter((harness) => harness.online && !harness.forgottenAt)
+  return device.harnesses.filter((harness) => !harness.forgottenAt && harnessIsOnline(harness))
 }
 
 export function deviceRunnerView(

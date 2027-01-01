@@ -7,19 +7,14 @@ import * as migrations from './saved-thread-structure-migration.ts'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 54
+export const SCHEMA_VERSION = 55
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
-const DIRECTORY_MODE = 0o700
 
 type Migration = (db: ClaraDatabase) => void
 
-/**
- * Migrations are append-only. `user_version` records how many have run, and
- * each one commits together with its version bump so a partial upgrade cannot
- * leave the database in an unknown shape.
- */
+/** Migrations are append-only; each commits with its version bump. */
 const MIGRATIONS: Migration[] = [
   (db) => {
     db.exec(`
@@ -1847,6 +1842,7 @@ const MIGRATIONS: Migration[] = [
   },
   migrations.migrateSavedThreadStructure,
   migrations.migrateThreadDeletions,
+  migrations.migrateAdapterLifecycle,
 ]
 
 /** The settings seeded into every new database. */
@@ -1919,7 +1915,7 @@ export function schemaVersion(db: ClaraDatabase): number {
 }
 
 function preparePath(path: string): void {
-  mkdirSync(dirname(path), { recursive: true, mode: DIRECTORY_MODE })
+  mkdirSync(dirname(path), { recursive: true, mode: 0o700 })
   if (!existsSync(path)) {
     closeSync(openSync(path, 'a', DATABASE_MODE))
   }

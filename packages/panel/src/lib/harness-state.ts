@@ -1,29 +1,65 @@
 import type { PanelHarness } from '@clara/shared-types'
+import { harnessLifecycleDetail } from './harness-lifecycle.ts'
 
-type HarnessStateTone = 'neutral' | 'success' | 'warning'
+type HarnessStateTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info'
 
 export type HarnessState = {
-  key: 'disabled' | 'online' | 'unreachable' | 'paired' | 'unpaired' | 'forgotten' | 'expected'
+  key:
+    | 'disabled'
+    | 'online'
+    | 'unreachable'
+    | 'paired'
+    | 'unpaired'
+    | 'forgotten'
+    | 'expected'
+    | 'offline'
+    | 'starting'
+    | 'stopping'
+    | 'error'
   label: string
   tone: HarnessStateTone
+  detail?: string
 }
 
 type HarnessStatusInput = Pick<
   PanelHarness,
-  'online' | 'credentialConfigured' | 'forgottenAt' | 'notifyWhenOffline' | 'harnessReachable'
+  | 'online'
+  | 'credentialConfigured'
+  | 'forgottenAt'
+  | 'notifyWhenOffline'
+  | 'harnessReachable'
+  | 'lifecycle'
 >
 
 /**
  * A paired adapter is not the same as a live one, and turning the Harness
  * switch off makes the hub stop proxying even when the adapter process keeps
  * its WebSocket open. An adapter can also stay connected while the harness it
- * fronts is down, so reachability is a separate truth from `online`. Derive one
- * honest label for the card instead of showing the persisted `online` flag on
- * its own.
+ * fronts is down, so reachability is a separate truth from `online`. When the
+ * hub reports a request-aware lifecycle, that state is authoritative; derive
+ * one honest label for the card instead of showing persisted flags on their
+ * own.
  */
 export function harnessState(connection: HarnessStatusInput, enabled: boolean): HarnessState {
   if (connection.forgottenAt) return { key: 'forgotten', label: 'Forgotten', tone: 'neutral' }
   if (!enabled) return { key: 'disabled', label: 'Off', tone: 'neutral' }
+  if (connection.lifecycle) {
+    const lifecycle = connection.lifecycle
+    switch (lifecycle.state) {
+      case 'online':
+        return { key: 'online', label: 'Online', tone: 'success' }
+      case 'offline':
+        return { key: 'offline', label: 'Offline', tone: 'neutral' }
+      case 'starting':
+        return { key: 'starting', label: 'Starting…', tone: 'info' }
+      case 'stopping':
+        return { key: 'stopping', label: 'Stopping…', tone: 'info' }
+      case 'error': {
+        const detail = harnessLifecycleDetail(lifecycle)
+        return { key: 'error', label: 'Error', tone: 'danger', ...(detail ? { detail } : {}) }
+      }
+    }
+  }
   if (connection.online && connection.harnessReachable === false) {
     return { key: 'unreachable', label: 'Online · Harness unreachable', tone: 'warning' }
   }

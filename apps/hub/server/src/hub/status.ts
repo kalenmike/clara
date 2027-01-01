@@ -31,6 +31,7 @@ import {
 import type { Agent } from '../agent.ts'
 import type { ServerConfig } from '../config.ts'
 import { HostMetricsCache } from '../harness/host-metrics.ts'
+import type { AdapterLifecycleService } from '../harness/lifecycle-service.ts'
 import type { HarnessManager } from '../harness/manager.ts'
 import { liveSessionsByDevice, toPanelDeviceInfo } from './devices.ts'
 import { harnessList, harnessState } from '../panel/harness.ts'
@@ -57,6 +58,8 @@ type PanelDatabaseSource = {
 export type HubStatusOptions = {
   config: ServerConfig
   harness: HarnessManager
+  /** Requested lifecycle for hub-local adapters. */
+  adapterLifecycle?: () => AdapterLifecycleService | undefined
   /** Shared adapter host sample cache; defaults to one owned by this runtime. */
   hostMetrics?: HostMetricsCache
   localAgent: Agent
@@ -237,7 +240,7 @@ export class HubStatusService {
         .listAll()
         .map((connection) => [connection.id, connection.adapterId] as const)
     )
-    return harnessList(this.options.harness).map((harness) => {
+    return harnessList(this.options.harness, this.options.adapterLifecycle?.()).map((harness) => {
       const metrics = resources.get(harness.harnessId)
       const adapterId = adapterIds.get(harness.id)
       return {

@@ -50,6 +50,52 @@ describe('harnessState', () => {
     })
   })
 
+  it('uses lifecycle state instead of persisted flags when present', () => {
+    const lifecycle = (
+      state: 'online' | 'offline' | 'starting' | 'stopping' | 'error',
+      reason?: 'start_failed' | 'stop_failed'
+    ) =>
+      ({
+        online: true,
+        credentialConfigured: true,
+        lifecycle: {
+          state,
+          desired: 'running' as const,
+          ...(reason ? { reason } : {}),
+          since: '2026-12-06T00:00:00.000Z',
+        },
+      }) as const
+
+    expect(harnessState(lifecycle('online'), true)).toEqual({
+      key: 'online',
+      label: 'Online',
+      tone: 'success',
+    })
+    expect(harnessState(lifecycle('offline'), true)).toEqual({
+      key: 'offline',
+      label: 'Offline',
+      tone: 'neutral',
+    })
+    expect(harnessState(lifecycle('starting'), true)).toEqual({
+      key: 'starting',
+      label: 'Starting…',
+      tone: 'info',
+    })
+    expect(harnessState(lifecycle('stopping'), true)).toEqual({
+      key: 'stopping',
+      label: 'Stopping…',
+      tone: 'info',
+    })
+    expect(harnessState(lifecycle('error', 'stop_failed'), true)).toMatchObject({
+      key: 'error',
+      label: 'Error',
+      tone: 'danger',
+    })
+    expect(harnessState(lifecycle('error', 'stop_failed'), true).detail).toContain(
+      'stop command failed'
+    )
+  })
+
   it('reports a forgotten connection before its live state', () => {
     expect(
       harnessState(

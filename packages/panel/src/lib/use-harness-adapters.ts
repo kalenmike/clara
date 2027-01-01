@@ -5,6 +5,7 @@ import type {
   PanelHarnessUpdateResult,
   PanelInstallInfo,
 } from '@clara/shared-types'
+import { harnessIsOnline } from './harness-lifecycle.ts'
 import { notifyHarnessTest } from './harness-test-toast.ts'
 import { getPanelHubClient } from './hub-api.ts'
 import { adapterRepairCommand, fetchInstallInfo } from './install.ts'
@@ -81,7 +82,8 @@ export function useHarnessAdapters({
     if (!update) return
     const connection = harnesses.find((item) => item.id === update.id)
     if (
-      connection?.online &&
+      connection &&
+      harnessIsOnline(connection) &&
       connection.adapterVersion &&
       connection.adapterVersion !== update.from
     ) {

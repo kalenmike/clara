@@ -4,15 +4,27 @@ import {
   UnsupportedPlatformError,
   type AdapterTarget,
 } from '@clara/adapter-artifact'
+import type { ClaraClient } from '@clara/api-client'
 import { HARNESS_PROTOCOL_VERSION } from '@clara/harness-protocol'
 import { ADAPTER_KINDS, isAdapterKind, type AdapterKind } from '../adapters/registry.ts'
+import { readAdapterRecords } from '../adapters/state.ts'
+import { readComposition, desiredAdapters } from '../lifecycle/composition.ts'
 import { restartAdapters, startAdapters, stopAdapters } from '../lifecycle/adapters.ts'
 import { resolvePaths } from '../paths.ts'
 import { createRegistrySet, resolveAdapter } from '../registry/set.ts'
 import { collectStatusSnapshot } from '../status/collect.ts'
 import { printAdaptersDetail } from '../status/details.ts'
+import { adapterLifecycleLabel, adapterLifecycleMessage } from '../status/lifecycle-view.ts'
 import { dim, green } from '../ui/color.ts'
-import { formatBytes, heading, muted, stateLabel, warn } from '../ui/index.ts'
+import { failure, formatBytes, heading, muted, stateLabel, success, warn } from '../ui/index.ts'
+import {
+  isHubUnavailableError,
+  resolveAdapterActionHub,
+  statusReader,
+  waitForAdapterTransition,
+  type AdapterHubAction,
+  type AdapterLifecycleWaitOutcome,
+} from './adapter-hub-lifecycle.ts'
 import { startSpinner } from '../ui/spinner.ts'
 import { renderTable } from '../ui/table.ts'
 import { parseAdapterArgs, parseKindSpec } from './adapter-args.ts'
@@ -157,6 +169,37 @@ async function runAdapterLifecycle(
   action: 'start' | 'stop' | 'restart',
   kinds?: readonly AdapterKind[]
 ): Promise<number> {
+  const env = process.env
+  const scoped = kinds !== undefined
+  if (action === 'restart') {
+    if (scoped && kinds?.length === 1) {
+      const hub = resolveAdapterActionHub(env)
+      if (hub) return runHubAdapterRestart(hub.client, kinds[0])
+    }
+    return runLocalAdapterLifecycle(action, kinds)
+  }
+  // Global stop is maintenance: it preserves desired intent instead of
+  // recording an intentional stop in the hub lifecycle.
+  const globalStop = action === 'stop' && !scoped
+  if (!globalStop) {
+    const hub = resolveAdapterActionHub(env)
+    if (hub) {
+      if (scoped && kinds && kinds.length > 0) {
+        return runHubAdapterLifecycle(hub.client, action, kinds)
+      }
+      if (!scoped && action === 'start') {
+        const targets = desiredInstalledAdapters(resolvePaths(), env)
+        if (targets.length > 0) return runHubAdapterLifecycle(hub.client, action, targets)
+      }
+    }
+  }
+  return runLocalAdapterLifecycle(action, kinds)
+}
+
+async function runLocalAdapterLifecycle(
+  action: 'start' | 'stop' | 'restart',
+  kinds?: readonly AdapterKind[]
+): Promise<number> {
   const paths = resolvePaths()
   const spin = startSpinner(`${action} ${kinds?.length === 1 ? kinds[0] : 'adapters'}`)
   const scope = kinds !== undefined ? { kinds } : {}
@@ -174,6 +217,114 @@ async function runAdapterLifecycle(
     spin.fail(`${action} failed.`)
     throw cause
   }
+}
+
+function desiredInstalledAdapters(
+  paths: ReturnType<typeof resolvePaths>,
+  env: NodeJS.ProcessEnv
+): AdapterKind[] {
+  const composition = readComposition(paths, env)
+  const records = readAdapterRecords(paths).adapters
+  return desiredAdapters(composition).filter((kind) => records[kind] !== undefined)
+}
+
+async function runHubAdapterLifecycle(
+  client: ClaraClient,
+  action: AdapterHubAction,
+  kinds: readonly AdapterKind[]
+): Promise<number> {
+  const spin = startSpinner(`${action} ${kinds.length === 1 ? kinds[0] : 'adapters'}`)
+  let ok = true
+  for (const kind of kinds) {
+    try {
+      await client.adapters.action({ kind, action })
+    } catch (cause) {
+      if (isHubUnavailableError(cause)) {
+        spin.stop()
+        return runLocalAdapterLifecycle(action, kinds)
+      }
+      spin.fail(`${action} ${kind} failed.`)
+      throw cause
+    }
+    const outcome = await waitForAdapterTransition(kind, action, statusReader(client))
+    if (printHubLifecycleOutcome(kind, action, outcome) !== 0) ok = false
+  }
+  if (ok) spin.succeed(`${action} complete.`)
+  else spin.fail(`Some adapters did not ${action}.`)
+  return ok ? 0 : 1
+}
+
+async function runHubAdapterRestart(client: ClaraClient, kind: AdapterKind): Promise<number> {
+  const spin = startSpinner(`restart ${kind}`)
+  for (const step of ['stop', 'start'] as const) {
+    try {
+      await client.adapters.action({ kind, action: step })
+    } catch (cause) {
+      if (isHubUnavailableError(cause)) {
+        spin.stop()
+        return runLocalAdapterLifecycle('restart', [kind])
+      }
+      spin.fail(`restart ${kind} failed.`)
+      throw cause
+    }
+    const outcome = await waitForAdapterTransition(kind, step, statusReader(client))
+    if (outcome.status === 'settled' || outcome.status === 'untracked') {
+      if (step === 'start') {
+        const code = printHubLifecycleOutcome(kind, 'start', outcome)
+        if (code !== 0) {
+          spin.fail(`restart ${kind} failed.`)
+          return code
+        }
+      }
+      continue
+    }
+    spin.fail(`restart ${kind} failed.`)
+    return printHubLifecycleOutcome(kind, step, outcome)
+  }
+  spin.succeed('restart complete.')
+  return 0
+}
+
+function printHubLifecycleOutcome(
+  kind: AdapterKind,
+  action: AdapterHubAction,
+  outcome: AdapterLifecycleWaitOutcome
+): number {
+  if (outcome.status === 'settled') {
+    console.log(success(`${kind} adapter is ${adapterLifecycleLabel(outcome.lifecycle)}.`))
+    return 0
+  }
+  if (outcome.status === 'untracked') {
+    console.log(success(`${kind} adapter ${action} accepted.`))
+    return 0
+  }
+  if (outcome.status === 'error') {
+    const reason = outcome.lifecycle.reason
+    const message = adapterLifecycleMessage(outcome.lifecycle)
+    const details: string[] = []
+    if (reason !== undefined) details.push(reason)
+    if (message !== undefined && message !== reason) details.push(message)
+    const detail = details.length > 0 ? ` — ${details.join(': ')}` : ''
+    console.error(failure(`${kind} adapter: Error${detail}`))
+    return 1
+  }
+  if (outcome.status === 'timeout') {
+    const reason = action === 'start' ? 'start_timeout' : 'stop_timeout'
+    const target = action === 'start' ? 'Online' : 'Offline'
+    const deadline = outcome.deadlineAt ? `; waiting until ${outcome.deadlineAt}` : ''
+    console.error(
+      failure(
+        `${kind} adapter: Error — ${reason}: timed out waiting for the hub to report ${target}${deadline}`
+      )
+    )
+    return 1
+  }
+  console.error(
+    failure(
+      `${kind} adapter: could not read hub status after ${action}: ${errorText(outcome.error)}`
+    )
+  )
+  return 1
 }
 
 async function runAdapterStatus(args: readonly string[]): Promise<number> {

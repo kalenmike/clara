@@ -4,6 +4,7 @@ import { Card } from '@clara/ui/components/card'
 import { HostResourceDevice } from '@clara/ui/patterns/host-resources'
 import { harnessAdapterRows, type HarnessAdapterRow } from '../lib/harness-adapters.ts'
 import { groupHarnessDevices, type HarnessDevice, type HubHost } from '../lib/harness-devices.ts'
+import { harnessLifecycleDetail } from '../lib/harness-lifecycle.ts'
 import { PEEK_MASK } from '../lib/peek.ts'
 import { createRunnerCaches } from '../lib/runner-details.ts'
 import { usePeek } from '../lib/peek-context.tsx'
@@ -188,29 +189,83 @@ function DeviceRow({
   now: number
   children: ReactNode
 }) {
+  const header = device.forwards.map((link) => (
+    <HostForward
+      key={link.id}
+      link={link}
+      pending={sshLinks.pending}
+      onOpen={() => void sshLinks.open(link)}
+      onClose={() => void sshLinks.close(link)}
+      onRefresh={() => void sshLinks.refresh(link)}
+      onRemove={() => void sshLinks.remove(link)}
+    />
+  ))
+  const lifecycleError = device.harnesses.find((harness) => harness.lifecycle?.state === 'error')
+  const neutralState =
+    device.status === 'stopped' || device.status === 'starting' || device.status === 'stopping'
+      ? device.status
+      : undefined
+
+  if (lifecycleError || neutralState) {
+    // Narrowed below for the custom neutral/progress/error header.
+    const label = lifecycleError
+      ? `Error: ${harnessLifecycleDetail(lifecycleError.lifecycle) || 'The adapter reported an error.'}`
+      : neutralState === 'stopped'
+        ? 'Offline: stopped intentionally'
+        : neutralState === 'starting'
+          ? 'Starting'
+          : 'Stopping'
+    const dot =
+      lifecycleError || device.status === 'error'
+        ? 'bg-status-danger'
+        : neutralState === 'starting' || neutralState === 'stopping'
+          ? 'bg-status-info'
+          : 'bg-muted-foreground'
+    const connectionType = device.connectionType
+    const container =
+      device.resources !== undefined &&
+      (device.resources.cpu.source === 'cgroup' || device.resources.memory.source === 'cgroup')
+
+    return (
+      <ListItem>
+        <DeviceCard>
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-block size-2 shrink-0 rounded-full ${dot}`}
+              role="img"
+              aria-label={label}
+              title={label}
+              data-status={lifecycleError ? 'error' : neutralState}
+            />
+            <Text as="span" variant="body" weight="medium" className="break-all">
+              {device.hostname}
+            </Text>
+            <StatusBadge tone="neutral">{connectionType}</StatusBadge>
+            {container ? <StatusBadge tone="info">container</StatusBadge> : null}
+            {device.hub ? <StatusBadge tone="info">Hub</StatusBadge> : null}
+          </div>
+          {header}
+          {children}
+        </DeviceCard>
+      </ListItem>
+    )
+  }
+
   return (
     <ListItem>
       <DeviceCard>
         <HostResourceDevice
           hostname={device.hostname}
           connectionType={device.connectionType}
-          status={device.status}
+          status={
+            device.status === 'online' || device.status === 'error' ? device.status : 'offline'
+          }
           resources={device.resources}
           now={now}
           masked={masked}
           mask={PEEK_MASK}
           badge={device.hub ? <StatusBadge tone="info">Hub</StatusBadge> : null}
-          header={device.forwards.map((link) => (
-            <HostForward
-              key={link.id}
-              link={link}
-              pending={sshLinks.pending}
-              onOpen={() => void sshLinks.open(link)}
-              onClose={() => void sshLinks.close(link)}
-              onRefresh={() => void sshLinks.refresh(link)}
-              onRemove={() => void sshLinks.remove(link)}
-            />
-          ))}
+          header={header}
         >
           {children}
         </HostResourceDevice>

@@ -165,6 +165,48 @@ describe('harnessAdapterRows', () => {
     ).toBe('forgotten')
   })
 
+  it('classifies and sorts lifecycle states authoritatively', () => {
+    const lifecycle = (
+      state: 'online' | 'offline' | 'starting' | 'stopping' | 'error',
+      reason?: 'start_failed'
+    ) => ({
+      state,
+      desired: 'running' as const,
+      ...(reason ? { reason } : {}),
+      since: '2026-12-06T00:00:00.000Z',
+    })
+
+    expect(
+      adapterConnectionState(harness({ harnessId: 'on', lifecycle: lifecycle('online') }))
+    ).toBe('online')
+    expect(
+      adapterConnectionState(harness({ harnessId: 'off', lifecycle: lifecycle('offline') }))
+    ).toBe('offline')
+    expect(
+      adapterConnectionState(harness({ harnessId: 'start', lifecycle: lifecycle('starting') }))
+    ).toBe('starting')
+    expect(
+      adapterConnectionState(harness({ harnessId: 'stop', lifecycle: lifecycle('stopping') }))
+    ).toBe('stopping')
+    expect(
+      adapterConnectionState(
+        harness({ harnessId: 'err', lifecycle: lifecycle('error', 'start_failed') })
+      )
+    ).toBe('error')
+
+    const rows = harnessAdapterRows(
+      [
+        harness({ harnessId: 'off', online: true, lifecycle: lifecycle('offline') }),
+        harness({ harnessId: 'err', online: false, lifecycle: lifecycle('error', 'start_failed') }),
+        harness({ harnessId: 'on', lifecycle: lifecycle('online') }),
+        harness({ harnessId: 'start', lifecycle: lifecycle('starting') }),
+        harness({ harnessId: 'stop', lifecycle: lifecycle('stopping') }),
+      ],
+      []
+    )
+    expect(rows.map((row) => row.harness.harnessId)).toEqual(['on', 'err', 'start', 'stop', 'off'])
+  })
+
   it('sorts online first, then error, then offline, then forgotten, keeping order within each state', () => {
     const rows = harnessAdapterRows(
       [

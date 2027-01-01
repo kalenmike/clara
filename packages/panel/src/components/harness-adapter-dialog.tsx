@@ -151,6 +151,12 @@ function AdapterDialogContent({
 
       {error ? <Notice tone="danger">{redact(error)}</Notice> : null}
 
+      {status.detail ? (
+        <Notice tone="danger" title="Adapter error">
+          {redact(status.detail)}
+        </Notice>
+      ) : null}
+
       <div className="min-w-0">
         <KeyValue
           label="Connected"

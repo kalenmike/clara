@@ -365,16 +365,20 @@ the child with `SIGTERM` then `SIGKILL`.
   `target`, `binDir`, and `optional`, upgrade accepts `registryId`/`baseUrl` and
   `binDir` and rejects `version`/`target`/`optional`, and uninstall accepts only
   `purge`. The response is `{ kind, action, interfaces }`.
-- `POST /v1/adapters/:kind/:action` runs `start` or `stop` for one adapter on
-  the hub host through the same host-action service, invoking
-  `clara adapters <kind> start|stop` with the hub's config and data directories
-  and returning `{ ok: true }`. It backs the **Devices** Start/Stop button for
-  adapters on the hub machine;
-  adapters on an SSH reverse forward keep
+- `POST /v1/adapters/:kind/:action` requests `start` or `stop` for one adapter
+  on the hub host. It persists desired state and the transition deadline, then
+  returns `{ ok: true }` before invoking
+  `clara adapters <kind> start|stop` through the host-action service with the
+  hub's config and data directories; command failure, timeout, loss while
+  running, an unexpected return after stop, and harness failure become a
+  reason-bearing lifecycle Error on `GET /v1/status`, while confirmed Offline is
+  quiet. The invocation marks the child so it performs the local command
+  without calling the hub again. It backs the **Devices** Start/Stop button for
+  adapters on the hub machine; adapters on an SSH reverse forward keep
   `POST /v1/ssh-links/:id/adapters/:harnessId/start|stop`, and remote adapters
-  without a forward have no hub route. The hub process neither starts adapters
-  itself nor gains remote control without a forward; a hub host without the
-  `clara` command returns `503 host_command_unavailable`.
+  without a forward have no hub route or lifecycle record. The hub process
+  neither starts adapters itself nor gains remote control without a forward; a
+  hub host without the `clara` command records the start or stop failure.
 - `GET /v1/runners?workspace=` returns the hub runner report (`engine`, `hub`,
   `managers`, `device`, `runners`); `POST /v1/runners/:action` starts, stops,
   or restarts the hub consumer with optional `{ workspace }` (strict body);

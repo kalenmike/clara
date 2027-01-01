@@ -4,6 +4,7 @@ import { symbols } from '../ui/symbols.ts'
 import { renderTable, type Column } from '../ui/table.ts'
 import { selectEndpointUrl } from '../service/endpoint.ts'
 import { runnerStateCell } from '../service/status-view.ts'
+import { adapterLifecycleCell, adapterLifecycleDetailLine } from './lifecycle-view.ts'
 import type {
   AdapterSnapshot,
   DeviceSnapshot,
@@ -24,9 +25,10 @@ function serviceStateCell(state: ServiceSnapshot['state']): string {
   return `${red(symbols.dot)} ${red('stopped')}`
 }
 
-function adapterStateCell(state: AdapterSnapshot['state']): string {
-  if (state === 'running') return `${green(symbols.dot)} ${green('running')}`
-  if (state === 'stopped') return `${red(symbols.dot)} ${red('stopped')}`
+function adapterStateCell(adapter: AdapterSnapshot): string {
+  if (adapter.lifecycle) return adapterLifecycleCell(adapter.lifecycle)
+  if (adapter.state === 'running') return `${green(symbols.dot)} ${green('running')}`
+  if (adapter.state === 'stopped') return `${red(symbols.dot)} ${red('stopped')}`
   return `${yellow(symbols.warn)} ${yellow('unknown')}`
 }
 
@@ -119,7 +121,7 @@ export function deviceDetailColumns(): Column<DeviceSnapshot>[] {
 export function adapterDetailColumns(): Column<AdapterSnapshot>[] {
   return [
     { header: 'ADAPTER', value: (adapter) => bold(adapter.kind) },
-    { header: 'STATE', value: (adapter) => adapterStateCell(adapter.state) },
+    { header: 'STATE', value: (adapter) => adapterStateCell(adapter) },
     { header: 'DEVICE', value: (adapter) => adapter.device },
     { header: 'RUNTIME', value: (adapter) => adapter.runtime },
     {
@@ -153,7 +155,15 @@ export function renderDevicesDetail(snapshot: StatusSnapshot): string {
 }
 
 export function renderAdaptersDetail(snapshot: StatusSnapshot): string {
-  return renderTable(snapshot.adapters, adapterDetailColumns())
+  const table = renderTable(snapshot.adapters, adapterDetailColumns())
+  const generatedAtMs = Date.parse(snapshot.generatedAt)
+  const nowMs = Number.isFinite(generatedAtMs) ? generatedAtMs : Date.now()
+  const details = snapshot.adapters.flatMap((adapter) => {
+    if (!adapter.lifecycle) return []
+    const line = adapterLifecycleDetailLine(adapter.kind, adapter.lifecycle, nowMs)
+    return line ? [`  ${line}`] : []
+  })
+  return details.length > 0 ? [table, '', ...details].join('\n') : table
 }
 
 export function printServicesDetail(snapshot: StatusSnapshot, names?: readonly string[]): void {
