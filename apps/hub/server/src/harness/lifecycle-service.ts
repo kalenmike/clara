@@ -1,4 +1,7 @@
 import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import type { Composition } from '@clara/service-control'
+import { compositionPath, parseComposition } from '@clara/service-control'
 import type { PanelHarness, PanelHarnessLifecycle } from '@clara/shared-types'
 import type { HostActionService } from '../host/actions.ts'
 import type { ClaraDatabase } from '../store/database.ts'
@@ -17,10 +20,14 @@ import type { HarnessManager } from './manager.ts'
 export type AdapterLifecycleAction = 'start' | 'stop'
 
 export function startAdapterLifecycle(
-  options: Omit<AdapterLifecycleOptions, 'store'> & { database: ClaraDatabase }
+  options: Omit<AdapterLifecycleOptions, 'store'> & { database: ClaraDatabase; configDir?: string }
 ): AdapterLifecycleService {
+  const composition =
+    options.composition ??
+    (options.configDir ? readLocalAdapterComposition(options.configDir) : undefined)
   const service = new AdapterLifecycleService({
     ...options,
+    ...(composition ? { composition } : {}),
     store: new AdapterLifecycleStore(options.database),
   })
   if (options.hostActions) options.hostActions.adapterLifecycle = service
@@ -28,9 +35,31 @@ export function startAdapterLifecycle(
   return service
 }
 
+/** Existing local launch intent, before the hub had lifecycle records. */
+export type AdapterLifecycleComposition = Pick<Composition, 'adapters'>
+
+/**
+ * Read the local supervisor's desired state without treating a missing or
+ * corrupt file as every adapter being intentionally stopped.
+ */
+export function readLocalAdapterComposition(
+  configDir: string,
+  env: NodeJS.ProcessEnv = process.env
+): AdapterLifecycleComposition | undefined {
+  try {
+    const parsed = parseComposition(
+      JSON.parse(readFileSync(compositionPath({ configDir }, env), 'utf8')) as unknown
+    )
+    return parsed ? { adapters: parsed.adapters } : undefined
+  } catch {
+    return undefined
+  }
+}
+
 export type AdapterLifecycleOptions = {
   store: AdapterLifecycleStore
   harness: HarnessManager
+  composition?: AdapterLifecycleComposition
   hostActions?: Pick<HostActionService, 'adapterAction' | 'adapterLifecycle'>
   execute?: (kind: string, action: AdapterLifecycleAction) => Promise<void>
   clock?: () => number
@@ -53,6 +82,7 @@ export class AdapterLifecycleService {
   private readonly intervalMs: number
   private readonly startTimeoutMs: number
   private readonly stopTimeoutMs: number
+  private readonly composition?: AdapterLifecycleComposition
   private readonly signatures = new Map<string, string>()
   private timer?: ReturnType<typeof setInterval>
   private unsubscribe?: () => void
@@ -66,6 +96,7 @@ export class AdapterLifecycleService {
     this.intervalMs = options.intervalMs ?? 1_000
     this.startTimeoutMs = options.startTimeoutMs ?? ADAPTER_START_TIMEOUT_MS
     this.stopTimeoutMs = options.stopTimeoutMs ?? ADAPTER_STOP_TIMEOUT_MS
+    this.composition = options.composition
     this.log = options.log
     if (options.execute) this.execute = options.execute
     else if (options.hostActions) {
@@ -77,6 +108,7 @@ export class AdapterLifecycleService {
   start(): void {
     if (this.started) return
     this.started = true
+    this.seedFromComposition()
     this.unsubscribe = this.harness.subscribe(() => this.reconcile(false))
     this.reconcile(true)
     for (const record of this.store.list()) {
@@ -92,6 +124,31 @@ export class AdapterLifecycleService {
     this.unsubscribe?.()
     this.unsubscribe = undefined
     this.started = false
+  }
+
+  /**
+   * Adopt the supervisor's pre-existing Start/Stop choices once. Without this,
+   * adapters stopped before lifecycle records existed would stay outside the
+   * model and raise the old offline warnings on boot.
+   */
+  private seedFromComposition(): void {
+    if (!this.composition) return
+    const now = this.clock()
+    for (const [kind, running] of Object.entries(this.composition.adapters)) {
+      const target = lifecycleTarget(kind)
+      if (this.store.get(target)) continue
+      const phase = running ? 'starting' : 'stopping'
+      const timeout = running ? this.startTimeoutMs : this.stopTimeoutMs
+      this.store.put({
+        target,
+        desired: running ? 'running' : 'stopped',
+        phase,
+        requestedAt: now,
+        deadlineAt: now + timeout,
+        dispatch: 'none',
+        updatedAt: now,
+      })
+    }
   }
 
   /** Record Start or Stop and optionally dispatch the host command. */
