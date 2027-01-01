@@ -6,9 +6,9 @@ import { normalizeAdapterLifecycle } from '../status/lifecycle-view.ts'
 
 export type AdapterHubAction = 'start' | 'stop'
 
-export const ADAPTER_ACTION_STATUS_TIMEOUT_MS = 2_000
-export const ADAPTER_ACTION_POLL_MS = 250
-export const ADAPTER_ACTION_TIMEOUT_MS = 65_000
+const ADAPTER_ACTION_STATUS_TIMEOUT_MS = 2_000
+const ADAPTER_ACTION_POLL_MS = 250
+const ADAPTER_ACTION_TIMEOUT_MS = 65_000
 
 export type AdapterLifecycleWaitOutcome =
   | { status: 'settled'; lifecycle: PanelHarnessLifecycle }

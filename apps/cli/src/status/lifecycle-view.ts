@@ -25,7 +25,7 @@ const REASONS: readonly PanelHarnessLifecycleReason[] = [
   'harness_unreachable',
 ]
 
-export const ADAPTER_LIFECYCLE_LABELS: Record<PanelHarnessLifecycleState, string> = {
+const ADAPTER_LIFECYCLE_LABELS: Record<PanelHarnessLifecycleState, string> = {
   online: 'Online',
   offline: 'Offline',
   starting: 'Starting',
@@ -33,7 +33,7 @@ export const ADAPTER_LIFECYCLE_LABELS: Record<PanelHarnessLifecycleState, string
   error: 'Error',
 }
 
-export const ADAPTER_LIFECYCLE_REASON_MESSAGES: Record<PanelHarnessLifecycleReason, string> = {
+const ADAPTER_LIFECYCLE_REASON_MESSAGES: Record<PanelHarnessLifecycleReason, string> = {
   start_failed: 'The start command failed.',
   start_timeout: 'The adapter did not connect in time.',
   connection_lost: 'The adapter disconnected while it should be running.',
@@ -102,7 +102,7 @@ export function adapterLifecycleDetailLine(
   return `${kind}: ${label}${reason}${waiting}`
 }
 
-export function adapterLifecycleDeadlineText(
+function adapterLifecycleDeadlineText(
   lifecycle: Pick<PanelHarnessLifecycle, 'state' | 'deadlineAt'>,
   nowMs = Date.now()
 ): string | undefined {
