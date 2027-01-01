@@ -13,6 +13,7 @@ import {
   type HarnessAdapterRow,
 } from '../lib/harness-adapters.ts'
 import { harnessState } from '../lib/harness-state.ts'
+import { harnessIsOnline } from '../lib/harness-lifecycle.ts'
 import { adapterUpdate } from '../lib/install.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import { AdapterLifecycleButton, type AdapterForward } from './adapter-lifecycle-button.tsx'
@@ -83,7 +84,7 @@ export function AdapterMiniCard({
   const updateAvailable =
     enabled &&
     installInfo?.available === true &&
-    harness.online &&
+    harnessIsOnline(harness) &&
     !forgotten &&
     published.available
   const busy = pending !== undefined || updating
@@ -177,16 +178,34 @@ export function AdapterMiniCard({
           <TransferBar label="OUT" bytes={row.bytesOut} total={total} />
         </div>
       ) : (
-        <div className="flex h-[2.125rem] items-center justify-center rounded-control bg-muted/40">
-          <StatusBadge tone={connectionState === 'error' ? 'warning' : 'neutral'}>
+        <div className="flex min-h-[2.125rem] items-center justify-center rounded-control bg-muted/40 px-2 py-1">
+          <StatusBadge
+            tone={
+              connectionState === 'error'
+                ? 'danger'
+                : connectionState === 'starting' || connectionState === 'stopping'
+                  ? 'info'
+                  : 'neutral'
+            }
+          >
             {connectionState === 'error'
               ? 'Error'
-              : connectionState === 'forgotten'
-                ? 'Forgotten'
-                : 'Offline'}
+              : connectionState === 'starting'
+                ? 'Starting…'
+                : connectionState === 'stopping'
+                  ? 'Stopping…'
+                  : connectionState === 'forgotten'
+                    ? 'Forgotten'
+                    : 'Offline'}
           </StatusBadge>
         </div>
       )}
+
+      {connectionState === 'error' && status.detail ? (
+        <Text variant="micro" className="text-red-700 dark:text-red-300">
+          {redact(status.detail)}
+        </Text>
+      ) : null}
 
       <Text
         as="div"

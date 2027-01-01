@@ -364,6 +364,118 @@ describe('buildNotifications', () => {
     expect(recovered.some((item) => item.id === 'harness-unreachable:harness-a')).toBe(false)
   })
 
+  it('suppresses notifications for intentional Offline and transient lifecycle states', () => {
+    const items = buildNotifications(
+      snapshot({
+        harnesses: [
+          harness({
+            id: 'offline',
+            online: false,
+            notifyWhenOffline: true,
+            lifecycle: {
+              state: 'offline',
+              desired: 'stopped',
+              since: '2026-01-01T00:00:00.000Z',
+            },
+          }),
+          harness({
+            id: 'starting',
+            label: 'Pi',
+            kind: 'pi',
+            online: false,
+            lifecycle: {
+              state: 'starting',
+              desired: 'running',
+              since: '2026-01-01T00:00:00.000Z',
+            },
+          }),
+          harness({
+            id: 'stopping',
+            label: 'Claude Code',
+            kind: 'claude',
+            online: true,
+            lifecycle: {
+              state: 'stopping',
+              desired: 'stopped',
+              since: '2026-01-01T00:00:00.000Z',
+            },
+          }),
+        ],
+      })
+    )
+    expect(items).toEqual([])
+  })
+
+  it.each([
+    ['start_failed', 'The start command failed.'],
+    ['start_timeout', 'The adapter did not connect in time.'],
+    ['stop_failed', 'The stop command failed.'],
+    ['returned_after_stop', 'The adapter connected again after it was stopped.'],
+    ['connection_lost', 'The adapter disconnected while it should be running.'],
+  ] as const)(
+    'notifies once for lifecycle error %s even when offline warnings are muted',
+    (reason, message) => {
+      const items = buildNotifications(
+        snapshot({
+          harnesses: [
+            harness({
+              id: 'harness-a',
+              online: reason === 'returned_after_stop',
+              notifyWhenOffline: false,
+              lifecycle: {
+                state: 'error',
+                desired:
+                  reason === 'stop_failed' || reason === 'returned_after_stop'
+                    ? 'stopped'
+                    : 'running',
+                reason,
+                since: '2026-01-01T00:00:00.000Z',
+              },
+            }),
+          ],
+        })
+      )
+
+      expect(items).toHaveLength(1)
+      expect(items[0]).toMatchObject({
+        id: 'harness-lifecycle:harness-a',
+        tone: 'error',
+        target: 'devices',
+      })
+      expect(items[0]?.detail).toContain(message)
+    }
+  )
+
+  it('reports lifecycle harness_unreachable as one error without a duplicate unreachable item', () => {
+    const items = buildNotifications(
+      snapshot({
+        harnesses: [
+          harness({
+            id: 'harness-a',
+            online: true,
+            harnessReachable: false,
+            notifyWhenOffline: false,
+            lifecycle: {
+              state: 'error',
+              desired: 'running',
+              reason: 'harness_unreachable',
+              since: '2026-01-01T00:00:00.000Z',
+            },
+          }),
+        ],
+      })
+    )
+
+    expect(items).toHaveLength(1)
+    expect(items[0]).toMatchObject({
+      id: 'harness-lifecycle:harness-a',
+      tone: 'error',
+    })
+    expect(items[0]?.detail).toContain('did not answer')
+    expect(items.some((item) => item.id.startsWith('harness-unreachable:'))).toBe(false)
+    expect(items.some((item) => item.id === 'health:harness')).toBe(false)
+  })
+
   it('keeps every notification target navigable', () => {
     const items = buildNotifications(
       snapshot({

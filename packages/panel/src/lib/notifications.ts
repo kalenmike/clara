@@ -1,5 +1,6 @@
 import { harnessHostSummary, harnessKindLabel, type PanelSnapshot } from '@clara/shared-types'
 import { buildHealth, needsAttention, type HealthItem } from './health.ts'
+import { harnessLifecycleDetail } from './harness-lifecycle.ts'
 import type { PanelTab } from './tabs.ts'
 
 type NotificationTone = 'error' | 'warning'
@@ -87,8 +88,23 @@ export function buildNotifications(
     })
   }
 
+  const lifecycleErrorIds = new Set<string>()
   for (const harness of snapshot.harnesses) {
-    if (harness.forgottenAt || !harness.online) continue
+    if (harness.forgottenAt || harness.lifecycle?.state !== 'error') continue
+    lifecycleErrorIds.add(harness.id)
+    const label = harness.label?.trim() || harness.kind
+    items.push({
+      id: `harness-lifecycle:${harness.id}`,
+      tone: 'error',
+      title: `${label} adapter error`,
+      detail: harnessLifecycleDetail(harness.lifecycle),
+      target: 'devices',
+      action: actionFor('devices'),
+    })
+  }
+
+  for (const harness of snapshot.harnesses) {
+    if (harness.forgottenAt || harness.lifecycle || !harness.online) continue
     if (harness.harnessReachable !== false) continue
     if (harness.notifyWhenOffline === false) continue
     const kindLabel = harnessKindLabel(harness.kind) || harness.label
@@ -116,6 +132,7 @@ export function buildNotifications(
 
   for (const item of buildHealth(snapshot)) {
     if (!needsAttention(item)) continue
+    if (item.key === 'harness' && lifecycleErrorIds.size > 0) continue
     items.push({
       id: `health:${item.key}`,
       tone: item.tone === 'bad' ? 'error' : 'warning',

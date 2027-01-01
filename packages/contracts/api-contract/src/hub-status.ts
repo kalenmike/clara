@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { adapterInstallMethodSchema } from './harness.ts'
-import { claraHarnessHostSchema } from './info.ts'
+import { claraHarnessHostSchema, claraHarnessLifecycleSchema } from './info.ts'
 import { claraRoutingScopeSchema } from './routing.ts'
 import { claraHostResourceMetricsSchema } from './running.ts'
 
@@ -111,29 +111,6 @@ export const claraHubConfigInfoSchema = z
     vapidSubject: hubValueSchema(z.string()),
   })
   .meta({ id: 'ClaraHubConfigInfo' })
-
-export const claraHarnessLifecycleSchema = z
-  .object({
-    state: z.enum(['online', 'offline', 'starting', 'stopping', 'error']),
-    desired: z.enum(['running', 'stopped']),
-    reason: z
-      .enum([
-        'start_failed',
-        'start_timeout',
-        'connection_lost',
-        'stop_failed',
-        'stop_timeout',
-        'returned_after_stop',
-        'harness_unreachable',
-      ])
-      .optional(),
-    message: z.string().optional(),
-    since: z.string(),
-    deadlineAt: z.string().optional(),
-  })
-  .meta({ id: 'ClaraHarnessLifecycle' })
-
-export type ClaraHarnessLifecycle = z.infer<typeof claraHarnessLifecycleSchema>
 
 export const claraHubHarnessSchema = z
   .object({

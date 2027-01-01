@@ -1,5 +1,5 @@
 import type { ClaraHarnessConnection, ClaraProjectLocation } from '@clara/api-contract'
-import { harnessHostSummary } from '@clara/shared-types'
+import { harnessHostSummary, type PanelHarnessLifecycle } from '@clara/shared-types'
 
 export type HarnessBannerHarness = Pick<
   ClaraHarnessConnection,
@@ -14,7 +14,10 @@ export type HarnessBannerHarness = Pick<
   | 'host'
   | 'notifyWhenOffline'
   | 'harnessReachable'
->
+> & {
+  /** Request-aware lifecycle, when the hub reports it; older hubs omit it. */
+  lifecycle?: PanelHarnessLifecycle
+}
 
 export type HarnessBannerLocation = Pick<
   ClaraProjectLocation,
@@ -47,6 +50,23 @@ type OfflineGroup = {
   name?: string
   adapters: OfflineAdapter[]
   wholeDevice: boolean
+}
+
+const LIFECYCLE_REASON_MESSAGES: Record<NonNullable<PanelHarnessLifecycle['reason']>, string> = {
+  start_failed: 'The start command failed.',
+  start_timeout: 'The adapter did not connect in time.',
+  connection_lost: 'The adapter disconnected while it should be running.',
+  stop_failed: 'The stop command failed.',
+  stop_timeout: 'The adapter stayed connected after stopping.',
+  returned_after_stop: 'The adapter connected again after it was stopped.',
+  harness_unreachable: 'The adapter is connected but its harness did not answer.',
+}
+
+function lifecycleDetail(lifecycle: PanelHarnessLifecycle): string {
+  const reason = lifecycle.reason ? LIFECYCLE_REASON_MESSAGES[lifecycle.reason] : undefined
+  const message = lifecycle.message?.trim() || undefined
+  if (reason && message && message !== reason) return `${reason} ${message}`
+  return reason || message || 'The adapter reported an error.'
 }
 
 function trimmed(value: string | undefined): string | undefined {
@@ -113,6 +133,9 @@ function collectAffectedAdapters(
   for (const location of linkedLocations) {
     if (location.online) continue
     const harness = byHarnessID.get(location.harnessID)
+    // Lifecycle entries are described by their own state so intentional
+    // offline and transient transitions never look like connection failures.
+    if (harness?.lifecycle) continue
     if (harness?.notifyWhenOffline === false) continue
     if (affected.has(location.harnessID)) continue
     affected.set(location.harnessID, {
@@ -221,6 +244,60 @@ function offlineIssue(
   return { key: offlineKey(groups, detail), detail }
 }
 
+type LifecycleErrorIssue = {
+  harnessID: string
+  label: string
+  key: string
+}
+
+function collectLifecycleErrors(
+  linkedLocations: readonly HarnessBannerLocation[],
+  byHarnessID: ReadonlyMap<string, HarnessBannerHarness>
+): { issue: HarnessOfflineIssue; errors: LifecycleErrorIssue[] } | undefined {
+  const seen = new Map<string, LifecycleErrorIssue>()
+  const details: string[] = []
+
+  for (const location of linkedLocations) {
+    const harness = byHarnessID.get(location.harnessID)
+    const lifecycle = harness?.lifecycle
+    if (!harness || !lifecycle || lifecycle.state !== 'error') continue
+    // Harness reachability has its own fixed banner and count.
+    if (lifecycle.reason === 'harness_unreachable') continue
+    if (seen.has(location.harnessID)) continue
+    const label = trimmed(harness.label) ?? trimmed(location.harnessLabel) ?? location.harnessID
+    const detail = lifecycleDetail(lifecycle)
+    seen.set(location.harnessID, {
+      harnessID: location.harnessID,
+      label,
+      key: `${location.harnessID}:${lifecycle.reason ?? ''}:${lifecycle.since}`,
+    })
+    details.push(`${label} adapter error: ${detail}`)
+  }
+
+  if (seen.size === 0) return undefined
+  const errors = [...seen.values()]
+  const detail = details.join(' ')
+  return {
+    issue: {
+      key: `${errors.map((error) => error.key).join('|')}|${detail}`,
+      detail,
+    },
+    errors,
+  }
+}
+
+function combineOfflineIssues(
+  offline: HarnessOfflineIssue | undefined,
+  lifecycleError: HarnessOfflineIssue | undefined
+): HarnessOfflineIssue | undefined {
+  if (!offline) return lifecycleError
+  if (!lifecycleError) return offline
+  return {
+    key: `${offline.key}|${lifecycleError.key}`,
+    detail: `${offline.detail} ${lifecycleError.detail}`,
+  }
+}
+
 /**
  * The web shell only names the Space's own problem. Harness and protocol
  * details stay in the hub panel, where the adapter can be inspected and fixed.
@@ -244,19 +321,28 @@ export function spaceHarnessBanners(
   ).length
   const unreachableIDs = new Set(
     harnesses
-      .filter(
-        (harness) =>
-          boundHarnessIDs.has(harness.harnessID) &&
+      .filter((harness) => {
+        if (!boundHarnessIDs.has(harness.harnessID)) return false
+        if (harness.lifecycle) {
+          return (
+            harness.lifecycle.state === 'error' &&
+            harness.lifecycle.reason === 'harness_unreachable'
+          )
+        }
+        return (
           harness.online === true &&
           harness.harnessReachable === false &&
           harness.notifyWhenOffline !== false
-      )
+        )
+      })
       .map((harness) => harness.harnessID)
   )
   const offline = offlineIssue(harnesses, linkedLocations, byHarnessID)
+  const lifecycleError = collectLifecycleErrors(linkedLocations, byHarnessID)?.issue
+  const issue = combineOfflineIssues(offline, lifecycleError)
 
   return {
-    ...(offline ? { offline } : {}),
+    ...(issue ? { offline: issue } : {}),
     ...(unreachableIDs.size > 0 ? { unreachableCount: unreachableIDs.size } : {}),
     ...(outdatedCount > 0 ? { outdatedCount } : {}),
   }

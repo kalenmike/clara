@@ -5,9 +5,10 @@ import type {
   PanelSshLink,
 } from '@clara/shared-types'
 import { harnessHostSummary, resolveHostIDs } from '@clara/shared-types'
+import { harnessIsOnline } from './harness-lifecycle.ts'
 
 /** A device is online while it reports a live sample, not merely paired. */
-type HarnessDeviceStatus = 'online' | 'offline' | 'error'
+type HarnessDeviceStatus = 'online' | 'offline' | 'error' | 'starting' | 'stopping' | 'stopped'
 
 type HarnessDeviceConnection = HarnessInstallMethod
 
@@ -146,7 +147,10 @@ function placeHub(devices: Map<string, HarnessDevice>, hub: HubHost): void {
 const DEVICE_STATUS_ORDER: Record<HarnessDeviceStatus, number> = {
   online: 0,
   error: 1,
-  offline: 2,
+  starting: 2,
+  stopping: 2,
+  offline: 3,
+  stopped: 4,
 }
 
 /**
@@ -170,7 +174,21 @@ function isNewerSample(next: HostResourceMetrics, current: HostResourceMetrics):
 }
 
 function deviceStatus(device: HarnessDevice): HarnessDeviceStatus {
-  if (!device.harnesses.some((harness) => harness.online)) {
+  const harnesses = device.harnesses
+  if (harnesses.length === 0) return device.hub ? 'online' : 'offline'
+  if (harnesses.some((harness) => harness.lifecycle?.state === 'error')) return 'error'
+  if (harnesses.some((harness) => harnessIsOnline(harness))) {
+    return device.resources ? 'online' : 'error'
+  }
+  if (harnesses.some((harness) => harness.lifecycle?.state === 'starting')) return 'starting'
+  if (harnesses.some((harness) => harness.lifecycle?.state === 'stopping')) return 'stopping'
+  if (
+    harnesses.length > 0 &&
+    harnesses.every((harness) => harness.lifecycle?.state === 'offline')
+  ) {
+    return 'stopped'
+  }
+  if (harnesses.length > 0 && !harnesses.some((harness) => harness.online)) {
     // The hub answered this panel, so its machine is up without any adapter.
     return device.hub ? 'online' : 'offline'
   }
@@ -184,6 +202,6 @@ export function harnessDeviceCounts(
 ): { devicesOnline: number; adaptersOnline: number } {
   return {
     devicesOnline: devices.filter((device) => device.status === 'online').length,
-    adaptersOnline: harnesses.filter((item) => item.online && !item.forgottenAt).length,
+    adaptersOnline: harnesses.filter((item) => !item.forgottenAt && harnessIsOnline(item)).length,
   }
 }

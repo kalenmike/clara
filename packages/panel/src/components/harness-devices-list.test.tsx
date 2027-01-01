@@ -408,6 +408,92 @@ describe('HarnessDevicesList', () => {
     expect(html).not.toContain('clara adapters')
   })
 
+  it('renders lifecycle states on adapter cards and device dots', () => {
+    const lifecycle = (
+      state: 'online' | 'offline' | 'starting' | 'stopping' | 'error',
+      reason?: 'stop_failed'
+    ) => ({
+      state,
+      desired: 'running' as const,
+      ...(reason ? { reason } : {}),
+      since: '2026-12-06T00:00:00.000Z',
+    })
+
+    const offline = renderCard([
+      harness({
+        harnessId: 'off',
+        online: true,
+        host: { hostname: 'offline-host', installMethod: 'ssh' },
+        lifecycle: lifecycle('offline'),
+      }),
+    ])
+    expect(offline).toContain('>Offline<')
+    expect(offline).toContain('data-status="stopped"')
+    expect(offline).toContain('bg-muted-foreground')
+    expect(offline).not.toContain('bg-status-danger')
+    expect(offline).toContain('aria-label="Start OpenCode"')
+    expect(offline).not.toContain('aria-label="Stop OpenCode"')
+
+    const starting = renderCard([
+      harness({
+        harnessId: 'starting',
+        online: false,
+        host: { hostname: 'starting-host', installMethod: 'ssh' },
+        lifecycle: lifecycle('starting'),
+      }),
+    ])
+    expect(starting).toContain('Starting…')
+    expect(starting).toContain('data-status="starting"')
+    expect(starting).not.toContain('bg-status-danger')
+
+    const stopping = renderCard([
+      harness({
+        harnessId: 'stopping',
+        online: true,
+        host: { hostname: 'stopping-host', installMethod: 'ssh' },
+        lifecycle: lifecycle('stopping'),
+      }),
+    ])
+    expect(stopping).toContain('Stopping…')
+    expect(stopping).toContain('data-status="stopping"')
+
+    const errored = renderCard([
+      harness({
+        harnessId: 'error',
+        online: false,
+        host: { hostname: 'error-host', installMethod: 'ssh' },
+        lifecycle: lifecycle('error', 'stop_failed'),
+      }),
+    ])
+    expect(errored).toContain('>Error<')
+    expect(errored).toContain('The stop command failed.')
+    expect(errored).toContain('data-status="error"')
+    expect(errored).toContain('bg-status-danger')
+  })
+
+  it('offers both Start and Stop for a lifecycle error on the hub machine', () => {
+    const html = renderCard(
+      [
+        harness({
+          harnessId: 'local',
+          online: false,
+          host: { hostname: 'goose', installMethod: 'local' },
+          lifecycle: {
+            state: 'error',
+            desired: 'running',
+            reason: 'start_failed',
+            since: '2026-12-06T00:00:00.000Z',
+          },
+        }),
+      ],
+      [],
+      { hostname: 'goose' }
+    )
+    expect(isDisabled(buttonTag(html, 'Start OpenCode'))).toBe(false)
+    expect(isDisabled(buttonTag(html, 'Stop OpenCode'))).toBe(false)
+    expect(html).toContain('The start command failed.')
+  })
+
   it('keeps forward lifecycle control on a hub device when a forward exists', () => {
     const html = renderCard(
       [

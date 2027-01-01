@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { PanelHarnessLifecycle } from '@clara/shared-types'
 import {
   spaceHarnessBanners,
   type HarnessBannerHarness,
@@ -12,6 +13,15 @@ function harness(overrides: Partial<HarnessBannerHarness> = {}): HarnessBannerHa
     label: 'OpenCode',
     kind: 'opencode',
     online: true,
+    ...overrides,
+  }
+}
+
+function lifecycle(overrides: Partial<PanelHarnessLifecycle> = {}): PanelHarnessLifecycle {
+  return {
+    state: 'error',
+    desired: 'running',
+    since: '2026-12-06T00:00:00.000Z',
     ...overrides,
   }
 }
@@ -388,5 +398,140 @@ describe('offline diagnosis', () => {
     expect(detail(partial)).toBe('OpenCode adapter is offline on Build box.')
     expect(detail(whole)).toBe('Build box is offline.')
     expect(whole.offline?.key).not.toBe(partial.offline?.key)
+  })
+})
+
+describe('lifecycle banner state', () => {
+  it('keeps intentional Offline quiet even when offline warnings are enabled', () => {
+    expect(
+      spaceHarnessBanners(
+        [
+          harness({
+            online: false,
+            notifyWhenOffline: true,
+            lifecycle: lifecycle({ state: 'offline', desired: 'stopped' }),
+          }),
+        ],
+        [location({ online: false })]
+      )
+    ).toEqual({})
+  })
+
+  it('keeps Starting and Stopping quiet instead of reporting offline', () => {
+    expect(
+      spaceHarnessBanners(
+        [
+          harness({
+            harnessID: 'starting',
+            online: false,
+            lifecycle: lifecycle({ state: 'starting' }),
+          }),
+          harness({
+            harnessID: 'stopping',
+            label: 'Pi',
+            online: true,
+            lifecycle: lifecycle({ state: 'stopping', desired: 'stopped' }),
+          }),
+        ],
+        [
+          location({ harnessID: 'starting', online: false }),
+          location({ harnessID: 'stopping', harnessLabel: 'Pi', online: true }),
+        ]
+      )
+    ).toEqual({})
+  })
+
+  it('notifies for stop failure and returned after stop even when offline warnings are muted', () => {
+    for (const reason of ['stop_failed', 'returned_after_stop', 'start_failed'] as const) {
+      const banners = spaceHarnessBanners(
+        [
+          harness({
+            online: reason === 'returned_after_stop',
+            notifyWhenOffline: false,
+            lifecycle: lifecycle({
+              state: 'error',
+              desired:
+                reason === 'returned_after_stop' || reason === 'stop_failed'
+                  ? 'stopped'
+                  : 'running',
+              reason,
+            }),
+          }),
+        ],
+        [location({ online: reason === 'returned_after_stop' })]
+      )
+      expect(banners.offline?.detail).toContain('OpenCode adapter error:')
+      expect(banners.offline?.detail).toMatch(
+        /stop command failed|connected again|start command failed/
+      )
+      expect(banners.unreachableCount).toBeUndefined()
+    }
+  })
+
+  it('reports connection loss as an error with its reason', () => {
+    const banners = spaceHarnessBanners(
+      [
+        harness({
+          online: false,
+          notifyWhenOffline: false,
+          lifecycle: lifecycle({
+            state: 'error',
+            reason: 'connection_lost',
+          }),
+        }),
+      ],
+      [location({ online: false })]
+    )
+    expect(banners.offline?.detail).toContain('disconnected while it should be running')
+  })
+
+  it('counts lifecycle harness_unreachable as an unreachable error even when muted', () => {
+    const banners = spaceHarnessBanners(
+      [
+        harness({
+          online: true,
+          harnessReachable: false,
+          notifyWhenOffline: false,
+          lifecycle: lifecycle({
+            state: 'error',
+            reason: 'harness_unreachable',
+          }),
+        }),
+      ],
+      [location({ online: true })]
+    )
+    expect(banners).toEqual({ unreachableCount: 1 })
+  })
+
+  it('uses the lifecycle transition timestamp in the diagnosis key', () => {
+    const base = harness({
+      online: false,
+      lifecycle: lifecycle({ state: 'error', reason: 'start_failed' }),
+    })
+    const first = spaceHarnessBanners([base], [location({ online: false })])
+    const next = spaceHarnessBanners(
+      [
+        {
+          ...base,
+          lifecycle: lifecycle({
+            state: 'error',
+            reason: 'start_failed',
+            since: '2026-12-06T00:05:00.000Z',
+          }),
+        },
+      ],
+      [location({ online: false })]
+    )
+    expect(first.offline?.key).toBeTruthy()
+    expect(next.offline?.key).not.toBe(first.offline?.key)
+  })
+
+  it('keeps a lifecycle Online harness quiet even when a stale location says offline', () => {
+    expect(
+      spaceHarnessBanners(
+        [harness({ online: true, lifecycle: lifecycle({ state: 'online' }) })],
+        [location({ online: false })]
+      )
+    ).toEqual({})
   })
 })

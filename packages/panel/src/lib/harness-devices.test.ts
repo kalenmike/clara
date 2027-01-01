@@ -207,6 +207,53 @@ describe('groupHarnessDevices state and fallback', () => {
     expect(devices).toEqual([])
   })
 
+  it('renders lifecycle offline as neutral and progress states without errors', () => {
+    const lifecycle = (state: 'online' | 'offline' | 'starting' | 'stopping' | 'error') => ({
+      state,
+      desired: 'running' as const,
+      since: '2026-12-06T00:00:00.000Z',
+    })
+    const stopped = groupHarnessDevices([
+      harness({
+        harnessId: 'off',
+        online: true,
+        host: { hostname: 'stopped-host', installMethod: 'local' },
+        lifecycle: lifecycle('offline'),
+      }),
+    ])
+    expect(stopped[0]?.status).toBe('stopped')
+
+    const starting = groupHarnessDevices([
+      harness({
+        harnessId: 'starting',
+        online: false,
+        host: { hostname: 'starting-host', installMethod: 'local' },
+        lifecycle: lifecycle('starting'),
+      }),
+    ])
+    expect(starting[0]?.status).toBe('starting')
+
+    const stopping = groupHarnessDevices([
+      harness({
+        harnessId: 'stopping',
+        online: true,
+        host: { hostname: 'stopping-host', installMethod: 'local' },
+        lifecycle: lifecycle('stopping'),
+      }),
+    ])
+    expect(stopping[0]?.status).toBe('stopping')
+
+    const errored = groupHarnessDevices([
+      harness({
+        harnessId: 'error',
+        online: false,
+        host: { hostname: 'error-host', installMethod: 'local' },
+        lifecycle: lifecycle('error'),
+      }),
+    ])
+    expect(errored[0]?.status).toBe('error')
+  })
+
   it('orders online hosts first, then error, then offline, stable within a status', () => {
     const devices = groupHarnessDevices([
       harness({
@@ -306,6 +353,46 @@ describe('harnessDeviceCounts', () => {
     expect(harnessDeviceCounts(harnesses, devices)).toEqual({
       devicesOnline: online,
       adaptersOnline: 2,
+    })
+  })
+
+  it('counts only lifecycle online adapters and online devices', () => {
+    const lifecycle = (state: 'online' | 'offline' | 'starting' | 'stopping' | 'error') => ({
+      state,
+      desired: 'running' as const,
+      since: '2026-12-06T00:00:00.000Z',
+    })
+    const harnesses = [
+      harness({
+        harnessId: 'online',
+        host: { hostname: 'online-host', installMethod: 'ssh' },
+        resources: sample('2026-12-06T10:00:00.000Z'),
+        lifecycle: lifecycle('online'),
+      }),
+      harness({
+        harnessId: 'offline',
+        online: false,
+        host: { hostname: 'offline-host', installMethod: 'ssh' },
+        lifecycle: lifecycle('offline'),
+      }),
+      harness({
+        harnessId: 'starting',
+        online: false,
+        host: { hostname: 'starting-host', installMethod: 'ssh' },
+        lifecycle: lifecycle('starting'),
+      }),
+      harness({
+        harnessId: 'error',
+        online: true,
+        host: { hostname: 'error-host', installMethod: 'ssh' },
+        lifecycle: lifecycle('error'),
+      }),
+    ]
+    const devices = groupHarnessDevices(harnesses)
+
+    expect(harnessDeviceCounts(harnesses, devices)).toEqual({
+      devicesOnline: 1,
+      adaptersOnline: 1,
     })
   })
 })

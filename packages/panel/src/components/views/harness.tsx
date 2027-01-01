@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { PanelSnapshot } from '@clara/shared-types'
+import type { PanelHarnessLifecycleState, PanelSnapshot } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
 import { findFeature } from '../../lib/feature-control.ts'
 import { groupHarnessDevices, harnessDeviceCounts } from '../../lib/harness-devices.ts'
@@ -39,6 +39,13 @@ export function HarnessView({
     snapshot.harnesses,
     groupHarnessDevices(snapshot.harnesses, sshLinks.links ?? [], hub)
   )
+  const activeHarnesses = snapshot.harnesses.filter((harness) => !harness.forgottenAt)
+  const countState = (state: PanelHarnessLifecycleState) =>
+    activeHarnesses.filter((harness) => harness.lifecycle?.state === state).length
+  const starting = countState('starting')
+  const stopping = countState('stopping')
+  const errored = countState('error')
+  const stopped = countState('offline')
 
   useEffect(() => {
     if (!initialPairingCode) return
@@ -54,6 +61,10 @@ export function HarnessView({
         <Text as="span" variant="caption" tone="muted">
           {devicesOnline} {devicesOnline === 1 ? 'device' : 'devices'} · {adaptersOnline}{' '}
           {adaptersOnline === 1 ? 'adapter' : 'adapters'} online
+          {starting > 0 ? ` · ${starting} starting` : ''}
+          {stopping > 0 ? ` · ${stopping} stopping` : ''}
+          {errored > 0 ? ` · ${errored} ${errored === 1 ? 'error' : 'errors'}` : ''}
+          {stopped > 0 ? ` · ${stopped} offline` : ''}
         </Text>
       }
       actions={

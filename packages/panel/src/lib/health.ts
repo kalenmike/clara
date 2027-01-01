@@ -9,6 +9,7 @@ import type {
   PanelSnapshot,
   PanelStorageEntry,
 } from '@clara/shared-types'
+import { harnessLifecycleDetail } from './harness-lifecycle.ts'
 import type { PanelTab } from './tabs.ts'
 
 export type HealthTone = 'ok' | 'warn' | 'bad' | 'idle'
@@ -61,7 +62,146 @@ type HarnessHealthInput = Pick<
   PanelHarness,
   'online' | 'notifyWhenOffline' | 'forgottenAt' | 'harnessReachable'
 > &
-  Partial<Pick<PanelHarness, 'label' | 'kind' | 'harnessError'>>
+  Partial<Pick<PanelHarness, 'label' | 'kind' | 'harnessError' | 'lifecycle'>>
+
+function lifecycleHarnessHealth(
+  base: { key: 'harness'; label: string; tab: 'devices' },
+  harness: PanelHarnessState,
+  active: readonly HarnessHealthInput[]
+): HealthItem {
+  const paired = active.length || harness.paired
+  let online = 0
+  let lifecycleOffline = 0
+  let expectedOffline = 0
+  let unexpectedOffline = 0
+  let starting = 0
+  let stopping = 0
+  let lifecycleErrors = 0
+  let unreachable = 0
+  const errorDetails: string[] = []
+
+  for (const item of active) {
+    const label = item.label ?? item.kind ?? 'Harness'
+    if (item.lifecycle) {
+      switch (item.lifecycle.state) {
+        case 'online':
+          online += 1
+          break
+        case 'offline':
+          lifecycleOffline += 1
+          break
+        case 'starting':
+          starting += 1
+          break
+        case 'stopping':
+          stopping += 1
+          break
+        case 'error': {
+          lifecycleErrors += 1
+          const detail = harnessLifecycleDetail(item.lifecycle)
+          if (detail) errorDetails.push(`${label}: ${detail}`)
+          break
+        }
+      }
+      continue
+    }
+    if (item.online && item.harnessReachable === false && item.notifyWhenOffline !== false) {
+      unreachable += 1
+      errorDetails.push(`${label}: ${item.harnessError || 'did not answer its health check'}`)
+    } else if (item.online) {
+      online += 1
+    } else if (item.notifyWhenOffline === false) {
+      expectedOffline += 1
+    } else {
+      unexpectedOffline += 1
+    }
+  }
+
+  const quietOffline = lifecycleOffline + expectedOffline
+  const progressParts = [
+    starting > 0 ? `${starting} starting` : undefined,
+    stopping > 0 ? `${stopping} stopping` : undefined,
+  ].filter((part): part is string => Boolean(part))
+
+  if (lifecycleErrors > 0 || unreachable > 0) {
+    const statusParts = [`${online} of ${paired} online`]
+    if (lifecycleErrors > 0) {
+      statusParts.push(`${lifecycleErrors} error${lifecycleErrors === 1 ? '' : 's'}`)
+    }
+    if (unreachable > 0) statusParts.push(`${unreachable} unreachable`)
+    statusParts.push(...progressParts)
+    return {
+      ...base,
+      tone: lifecycleErrors > 0 ? 'bad' : 'warn',
+      status: statusParts.join(' · '),
+      detail:
+        errorDetails.slice(0, 2).join(' · ') ||
+        `${lifecycleErrors + unreachable} adapter problem${lifecycleErrors + unreachable === 1 ? '' : 's'}`,
+    }
+  }
+
+  if (unexpectedOffline > 0) {
+    if (online === 0) {
+      return {
+        ...base,
+        tone: 'warn',
+        status: 'All offline',
+        detail: harness.error || `${paired} paired, none online`,
+      }
+    }
+    return {
+      ...base,
+      tone: 'warn',
+      status: [`${online} of ${paired} online`, ...progressParts].join(' · '),
+      detail: `${unexpectedOffline} offline`,
+    }
+  }
+
+  if (online === 0) {
+    if (progressParts.length > 0 && quietOffline === 0) {
+      const status =
+        starting > 0 && stopping === 0
+          ? 'Starting'
+          : stopping > 0 && starting === 0
+            ? 'Stopping'
+            : 'Transitioning'
+      return {
+        ...base,
+        tone: 'idle',
+        status,
+        detail: progressParts.join(' · '),
+      }
+    }
+    if (quietOffline > 0) {
+      return {
+        ...base,
+        tone: 'idle',
+        status: lifecycleOffline > 0 && expectedOffline === 0 ? 'Offline' : 'Expected offline',
+        detail: `${quietOffline} paired, offline by choice`,
+      }
+    }
+    return {
+      ...base,
+      tone: 'warn',
+      status: 'All offline',
+      detail: harness.error || `${paired} paired, none online`,
+    }
+  }
+
+  const statusParts = [`${online} of ${paired} online`]
+  statusParts.push(...progressParts)
+  return {
+    ...base,
+    tone: 'ok',
+    status: statusParts.join(' · '),
+    detail:
+      quietOffline > 0
+        ? `${quietOffline} expected offline`
+        : online === paired
+          ? 'Every paired harness is online'
+          : `${paired - online} offline`,
+  }
+}
 
 export function harnessHealth(
   harness: PanelHarnessState,
@@ -82,6 +222,9 @@ export function harnessHealth(
   }
 
   const active = harnesses.filter((item) => !item.forgottenAt)
+  if (active.some((item) => item.lifecycle)) {
+    return lifecycleHarnessHealth(base, harness, active)
+  }
   const unreachable = active.filter(
     (item) => item.online && item.harnessReachable === false && item.notifyWhenOffline !== false
   )

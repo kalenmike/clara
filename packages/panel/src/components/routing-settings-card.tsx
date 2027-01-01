@@ -29,6 +29,7 @@ import {
   type RoutingFormState,
 } from '../lib/routing-settings.ts'
 import { getPanelHubClient } from '../lib/hub-api.ts'
+import { harnessIsOnline } from '../lib/harness-lifecycle.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import { Notice } from '@clara/ui/patterns/notice'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
@@ -469,19 +470,20 @@ function adapterOptions(harnesses: PanelHarness[], selected: string): AdapterOpt
   const options = new Map<string, AdapterOption>()
   for (const harness of harnesses) {
     if (harness.forgottenAt) continue
+    const online = harnessIsOnline(harness)
     // Only online kinds are selectable; a saved kind stays visible while its
     // adapter is offline so the operator can see and clear it.
-    if (!harness.online && harness.kind !== selected) continue
+    if (!online && harness.kind !== selected) continue
     const existing = options.get(harness.kind)
     if (!existing) {
       options.set(harness.kind, {
         kind: harness.kind,
-        online: harness.online,
+        online,
         label: `${harness.label} · ${harness.kind}`,
       })
       continue
     }
-    if (!existing.online && harness.online) {
+    if (!existing.online && online) {
       options.set(harness.kind, { ...existing, online: true })
     }
   }

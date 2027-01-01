@@ -25,16 +25,19 @@ export type HarnessAdapterRow = {
 }
 
 /** The state one adapter row can show in its connection column. */
-export type HarnessAdapterConnectionState = 'online' | 'error' | 'offline' | 'forgotten'
+export type HarnessAdapterConnectionState =
+  'online' | 'error' | 'offline' | 'starting' | 'stopping' | 'forgotten'
 
 /**
  * Reduce the stored connection flags to the states the table draws.
  * A forgotten adapter stays forgotten whatever it last reported, and an
  * adapter that is connected but cannot reach its harness is an error rather
- * than a successful connection.
+ * than a successful connection. When the hub supplies a request-aware
+ * lifecycle, its state is authoritative over the persisted flags.
  */
 export function adapterConnectionState(harness: PanelHarness): HarnessAdapterConnectionState {
   if (harness.forgottenAt) return 'forgotten'
+  if (harness.lifecycle) return harness.lifecycle.state
   if (!harness.online) return 'offline'
   if (harness.harnessReachable === false) return 'error'
   return 'online'
@@ -48,8 +51,10 @@ export function harnessTransportLabel(transport: PanelHarnessTransport): string 
 const CONNECTION_RANK: Record<HarnessAdapterConnectionState, number> = {
   online: 0,
   error: 1,
-  offline: 2,
-  forgotten: 3,
+  starting: 2,
+  stopping: 2,
+  offline: 3,
+  forgotten: 4,
 }
 
 /**

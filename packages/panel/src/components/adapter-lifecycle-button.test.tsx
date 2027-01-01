@@ -107,4 +107,71 @@ describe('AdapterLifecycleButton', () => {
     const startButton = html.match(/<button[^>]*>Start<\/button>/)?.[0] ?? ''
     expect(isDisabled(startButton)).toBe(true)
   })
+
+  it('uses lifecycle state instead of the online flag for local actions', () => {
+    const lifecycle = (
+      state: 'online' | 'offline' | 'starting' | 'stopping' | 'error',
+      reason?: 'start_failed' | 'stop_failed'
+    ) =>
+      harness({
+        // A stale online flag must not choose Start versus Stop.
+        online: state !== 'offline',
+        lifecycle: {
+          state,
+          desired: state === 'online' ? 'running' : 'stopped',
+          ...(reason ? { reason } : {}),
+          since: '2026-12-06T00:00:00.000Z',
+        },
+      })
+
+    const online = render({ harness: lifecycle('online'), local: true })
+    expect(isDisabled(buttonTag(online, 'Stop OpenCode'))).toBe(false)
+    expect(online).not.toContain('aria-label="Start OpenCode"')
+
+    const offline = render({ harness: lifecycle('offline'), local: true })
+    expect(isDisabled(buttonTag(offline, 'Start OpenCode'))).toBe(false)
+    expect(offline).not.toContain('aria-label="Stop OpenCode"')
+
+    const starting = render({ harness: lifecycle('starting'), local: true })
+    expect(isDisabled(buttonTag(starting, 'Stop OpenCode'))).toBe(false)
+    expect(starting).not.toContain('aria-label="Start OpenCode"')
+
+    const stopping = render({ harness: lifecycle('stopping'), local: true })
+    expect(isDisabled(buttonTag(stopping, 'Start OpenCode'))).toBe(false)
+    expect(stopping).not.toContain('aria-label="Stop OpenCode"')
+
+    const error = render({ harness: lifecycle('error', 'stop_failed'), local: true })
+    expect(isDisabled(buttonTag(error, 'Start OpenCode'))).toBe(false)
+    expect(isDisabled(buttonTag(error, 'Stop OpenCode'))).toBe(false)
+  })
+
+  it('shows accepted transition progress while a lifecycle request is pending', () => {
+    const starting = render({
+      harness: harness({
+        lifecycle: {
+          state: 'online',
+          desired: 'stopped',
+          since: '2026-12-06T00:00:00.000Z',
+        },
+      }),
+      local: true,
+      localPending: 'adapter:start:one',
+    })
+    expect(starting).toContain('Starting…')
+    expect(starting).not.toContain('aria-label="Stop OpenCode"')
+
+    const stopping = render({
+      harness: harness({
+        lifecycle: {
+          state: 'offline',
+          desired: 'running',
+          since: '2026-12-06T00:00:00.000Z',
+        },
+      }),
+      local: true,
+      localPending: 'adapter:stop:one',
+    })
+    expect(stopping).toContain('Stopping…')
+    expect(stopping).not.toContain('aria-label="Start OpenCode"')
+  })
 })

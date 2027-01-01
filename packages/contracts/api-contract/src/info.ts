@@ -58,6 +58,29 @@ export const claraHarnessTransportSchema = z
 
 export type ClaraHarnessTransport = z.infer<typeof claraHarnessTransportSchema>
 
+export const claraHarnessLifecycleSchema = z
+  .object({
+    state: z.enum(['online', 'offline', 'starting', 'stopping', 'error']),
+    desired: z.enum(['running', 'stopped']),
+    reason: z
+      .enum([
+        'start_failed',
+        'start_timeout',
+        'connection_lost',
+        'stop_failed',
+        'stop_timeout',
+        'returned_after_stop',
+        'harness_unreachable',
+      ])
+      .optional(),
+    message: z.string().optional(),
+    since: z.string(),
+    deadlineAt: z.string().optional(),
+  })
+  .meta({ id: 'ClaraHarnessLifecycle' })
+
+export type ClaraHarnessLifecycle = z.infer<typeof claraHarnessLifecycleSchema>
+
 /** A paired harness connection exposed to the browser for project setup. */
 export const claraHarnessConnectionSchema = z.object({
   /** The device this harness runs on, shared by every harness there. */
@@ -66,6 +89,8 @@ export const claraHarnessConnectionSchema = z.object({
   kind: z.string(),
   label: z.string(),
   online: z.boolean(),
+  /** Request-aware lifecycle, for adapters the hub can start and stop. */
+  lifecycle: claraHarnessLifecycleSchema.optional(),
   capabilities: z.record(z.string(), z.unknown()),
   host: claraHarnessHostSchema.optional(),
   /** How the adapter reaches the hub; absent when an older hub omits it. */
