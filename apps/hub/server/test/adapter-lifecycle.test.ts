@@ -8,7 +8,11 @@ import {
   settleAdapterLifecycle,
   type AdapterLifecycleRecord,
 } from '../src/harness/lifecycle.ts'
-import { AdapterLifecycleService } from '../src/harness/lifecycle-service.ts'
+import {
+  AdapterLifecycleService,
+  readLocalAdapterComposition,
+  type AdapterLifecycleComposition,
+} from '../src/harness/lifecycle-service.ts'
 import type { AdapterLifecycleStore } from '../src/harness/lifecycle-store.ts'
 
 const NOW = 1_000_000
@@ -168,7 +172,99 @@ function fakeHarness(online: { value: boolean }) {
   } as unknown as HarnessManager
 }
 
+function composition(adapters: Partial<AdapterLifecycleComposition['adapters']>) {
+  return {
+    adapters: {
+      opencode: false,
+      claude: false,
+      pi: false,
+      antigravity: false,
+      codex: false,
+      ...adapters,
+    },
+  } satisfies AdapterLifecycleComposition
+}
+
 describe('adapter lifecycle service', () => {
+  it('adopts previously stopped adapters as quiet Offline on boot', () => {
+    const store = memoryStore()
+    const service = new AdapterLifecycleService({
+      store,
+      harness: fakeHarness({ value: false }),
+      composition: composition({ opencode: false }),
+      clock: () => NOW,
+    })
+    service.start()
+    try {
+      expect(service.statusForKind('opencode')).toMatchObject({
+        state: 'offline',
+        desired: 'stopped',
+      })
+      expect(store.get(lifecycleTarget('opencode'))).toMatchObject({
+        desired: 'stopped',
+        phase: 'idle',
+        dispatch: 'none',
+      })
+    } finally {
+      service.stop()
+    }
+  })
+
+  it('starts the clock for adapters that should run on boot', () => {
+    const store = memoryStore()
+    let now = NOW
+    const service = new AdapterLifecycleService({
+      store,
+      harness: fakeHarness({ value: false }),
+      composition: composition({ opencode: true }),
+      clock: () => now,
+    })
+    service.start()
+    try {
+      expect(service.statusForKind('opencode')).toMatchObject({ state: 'starting' })
+      now += ADAPTER_START_TIMEOUT_MS
+      expect(service.statusForKind('opencode')).toMatchObject({
+        state: 'error',
+        reason: 'start_timeout',
+      })
+    } finally {
+      service.stop()
+    }
+  })
+
+  it('keeps a lifecycle record that already exists', () => {
+    const store = memoryStore()
+    store.put(
+      record({
+        desired: 'running',
+        phase: 'idle',
+        dispatch: 'none',
+        attemptID: 'existing',
+      })
+    )
+    const service = new AdapterLifecycleService({
+      store,
+      harness: fakeHarness({ value: false }),
+      composition: composition({ opencode: false }),
+      clock: () => NOW,
+    })
+    service.start()
+    try {
+      expect(store.get(lifecycleTarget('opencode'))?.desired).toBe('running')
+      expect(store.get(lifecycleTarget('opencode'))?.attemptID).toBe('existing')
+    } finally {
+      service.stop()
+    }
+  })
+
+  it('does not treat a missing composition file as every adapter stopped', () => {
+    expect(
+      readLocalAdapterComposition('/nonexistent-clara-config', {
+        CLARA_COMPOSITION_FILE: '/nonexistent-clara-config/composition.json',
+      })
+    ).toBeUndefined()
+  })
+
   it('accepts a start immediately, persists intent and starts the command', async () => {
     const store = memoryStore()
     const online = { value: false }

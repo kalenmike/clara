@@ -367,7 +367,13 @@ async function runServe(
     log,
   })
 
-  const adapterLifecycle = startAdapterLifecycle({ database, harness, hostActions, log })
+  const adapterLifecycle = startAdapterLifecycle({
+    database,
+    harness,
+    hostActions,
+    log,
+    configDir: config.configDir,
+  })
 
   const voice = new VoiceService({ env: process.env })
 
