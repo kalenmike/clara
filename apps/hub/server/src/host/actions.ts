@@ -23,6 +23,7 @@ import {
   type ClaraServiceSnapshot,
 } from '@clara/api-contract'
 import { readLogTail } from '@clara/logging/tail'
+import type { AdapterLifecycleService } from '../harness/lifecycle-service.ts'
 
 const DEFAULT_TIMEOUT_MS = 30_000
 const MUTATION_TIMEOUT_MS = 5 * 60_000
@@ -82,6 +83,8 @@ export type HostActionServiceOptions = {
  * CLI command from calling back into the hub API.
  */
 export class HostActionService {
+  /** Set when adapter lifecycle is available to the host routes. */
+  adapterLifecycle?: AdapterLifecycleService
   private readonly options: HostActionServiceOptions
   private readonly env: NodeJS.ProcessEnv
   private readonly run: HostCommandRunner

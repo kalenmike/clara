@@ -32,8 +32,7 @@ import {
 } from './config.ts'
 import { labEndpoint } from './lab/service.ts'
 import { loadCloudflareDeploymentFeature } from './features/cloudflare-deployment/loader.ts'
-import { AdapterLifecycleService } from './harness/lifecycle-service.ts'
-import { AdapterLifecycleStore } from './harness/lifecycle-store.ts'
+import { startAdapterLifecycle } from './harness/lifecycle-service.ts'
 import { HarnessManager } from './harness/manager.ts'
 import { HostMetricsCache } from './harness/host-metrics.ts'
 import { HarnessMetadataStore } from './harness/metadata.ts'
@@ -368,13 +367,7 @@ async function runServe(
     log,
   })
 
-  const adapterLifecycle = new AdapterLifecycleService({
-    store: new AdapterLifecycleStore(database),
-    harness,
-    hostActions,
-    log,
-  })
-  adapterLifecycle.start()
+  const adapterLifecycle = startAdapterLifecycle({ database, harness, hostActions, log })
 
   const voice = new VoiceService({ env: process.env })
 
@@ -421,7 +414,6 @@ async function runServe(
     lab: labEndpoint,
     sshLinks,
     hostActions,
-    adapterLifecycle,
     voice,
     panelAuth: () => auth,
     threadMonitor: () => threadMonitorSource,

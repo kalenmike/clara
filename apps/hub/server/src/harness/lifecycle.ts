@@ -26,7 +26,7 @@ export type AdapterLifecycleObservation = {
 export const ADAPTER_START_TIMEOUT_MS = 60_000
 export const ADAPTER_STOP_TIMEOUT_MS = 60_000
 
-export const LIFECYCLE_MESSAGES: Record<PanelHarnessLifecycleReason, string> = {
+const LIFECYCLE_MESSAGES: Record<PanelHarnessLifecycleReason, string> = {
   start_failed: 'The start command failed.',
   start_timeout: 'The adapter did not connect in time.',
   connection_lost: 'The adapter disconnected while it should be running.',

@@ -11,15 +11,10 @@ export const SCHEMA_VERSION = 55
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
-const DIRECTORY_MODE = 0o700
 
 type Migration = (db: ClaraDatabase) => void
 
-/**
- * Migrations are append-only. `user_version` records how many have run, and
- * each one commits together with its version bump so a partial upgrade cannot
- * leave the database in an unknown shape.
- */
+/** Migrations are append-only; each commits with its version bump. */
 const MIGRATIONS: Migration[] = [
   (db) => {
     db.exec(`
@@ -1847,27 +1842,7 @@ const MIGRATIONS: Migration[] = [
   },
   migrations.migrateSavedThreadStructure,
   migrations.migrateThreadDeletions,
-  /**
-   * Requested adapter lifecycle. One record belongs to a stable local control
-   * target rather than a pairing connection, so re-pairing keeps the intent.
-   */
-  (db) => {
-    db.exec(`
-      CREATE TABLE IF NOT EXISTS adapter_lifecycle (
-        target TEXT PRIMARY KEY,
-        desired TEXT NOT NULL,
-        phase TEXT NOT NULL,
-        attempt_id TEXT,
-        requested_at INTEGER NOT NULL,
-        deadline_at INTEGER,
-        dispatch_state TEXT NOT NULL,
-        error_code TEXT,
-        error_message TEXT,
-        error_at INTEGER,
-        updated_at INTEGER NOT NULL
-      )
-    `)
-  },
+  migrations.migrateAdapterLifecycle,
 ]
 
 /** The settings seeded into every new database. */
@@ -1940,7 +1915,7 @@ export function schemaVersion(db: ClaraDatabase): number {
 }
 
 function preparePath(path: string): void {
-  mkdirSync(dirname(path), { recursive: true, mode: DIRECTORY_MODE })
+  mkdirSync(dirname(path), { recursive: true, mode: 0o700 })
   if (!existsSync(path)) {
     closeSync(openSync(path, 'a', DATABASE_MODE))
   }

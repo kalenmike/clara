@@ -2,6 +2,13 @@ import type { SqliteDatabase } from '@clara/sqlite'
 
 export { migrateThreadDeletions } from './thread-deletions-migration.ts'
 
+/** Requested lifecycle is keyed by a stable local target, not a pairing. */
+export function migrateAdapterLifecycle(db: SqliteDatabase): void {
+  db.exec(
+    'CREATE TABLE IF NOT EXISTS adapter_lifecycle (target TEXT PRIMARY KEY, desired TEXT NOT NULL, phase TEXT NOT NULL, attempt_id TEXT, requested_at INTEGER NOT NULL, deadline_at INTEGER, dispatch_state TEXT NOT NULL, error_code TEXT, error_message TEXT, error_at INTEGER, updated_at INTEGER NOT NULL)'
+  )
+}
+
 /**
  * Saved thread listings must preserve structural classification while an
  * adapter is offline: delegated children need their public parent thread ID

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { PanelHarness, PanelHarnessLifecycle } from '@clara/shared-types'
 import type { HostActionService } from '../host/actions.ts'
+import type { ClaraDatabase } from '../store/database.ts'
 import {
   ADAPTER_START_TIMEOUT_MS,
   ADAPTER_STOP_TIMEOUT_MS,
@@ -10,15 +11,27 @@ import {
   type AdapterLifecycleObservation,
   type AdapterLifecycleRecord,
 } from './lifecycle.ts'
-import type { AdapterLifecycleStore } from './lifecycle-store.ts'
+import { AdapterLifecycleStore } from './lifecycle-store.ts'
 import type { HarnessManager } from './manager.ts'
 
 export type AdapterLifecycleAction = 'start' | 'stop'
 
+export function startAdapterLifecycle(
+  options: Omit<AdapterLifecycleOptions, 'store'> & { database: ClaraDatabase }
+): AdapterLifecycleService {
+  const service = new AdapterLifecycleService({
+    ...options,
+    store: new AdapterLifecycleStore(options.database),
+  })
+  if (options.hostActions) options.hostActions.adapterLifecycle = service
+  service.start()
+  return service
+}
+
 export type AdapterLifecycleOptions = {
   store: AdapterLifecycleStore
   harness: HarnessManager
-  hostActions?: Pick<HostActionService, 'adapterAction'>
+  hostActions?: Pick<HostActionService, 'adapterAction' | 'adapterLifecycle'>
   execute?: (kind: string, action: AdapterLifecycleAction) => Promise<void>
   clock?: () => number
   intervalMs?: number
