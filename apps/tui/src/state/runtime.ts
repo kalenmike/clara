@@ -33,8 +33,9 @@ export type TuiRuntimeOptions = {
 
 /**
  * Owns one Clara connection and one supervised event stream per online
- * harness. Every event still feeds the shared chat store, so opening a thread
- * later shows what happened while it was in the background.
+ * harness, or one hub-wide public stream while every harness is offline. Every
+ * event still feeds the shared chat store, so opening a thread later shows
+ * what happened while it was in the background.
  */
 export class TuiRuntime {
   readonly #options: TuiRuntimeOptions
@@ -42,7 +43,7 @@ export class TuiRuntime {
   #unsubscribeConnection: (() => void) | null = null
   #streams = new Map<string, HarnessStreamHandle>()
   #states = new Map<string, StreamState>()
-  #harnessKey = ''
+  #harnessKey: string | null = null
   #closed = false
 
   constructor(options: TuiRuntimeOptions) {
@@ -113,6 +114,29 @@ export class TuiRuntime {
           },
           onState: (state) => {
             this.#states.set(harnessID, state)
+            this.#publishState()
+          },
+          onError: (message) => this.#options.onError(message),
+          onRecovered: (downForMs) => {
+            chatStore.resetHistories()
+            this.#options.onRecovered(downForMs)
+          },
+        })
+      )
+    }
+    if (ids.length === 0 && !this.#streams.has('__hub__')) {
+      const key = '__hub__'
+      this.#states.set(key, 'connecting')
+      this.#streams.set(
+        key,
+        superviseHarnessStream({
+          client: this.#runtime.client,
+          onEvent: (event) => {
+            chatStore.dispatch(event)
+            this.#options.onEvent(event)
+          },
+          onState: (state) => {
+            this.#states.set(key, state)
             this.#publishState()
           },
           onError: (message) => this.#options.onError(message),

@@ -8,7 +8,7 @@ export async function* subscribeEvents(
   options: ClaraEventSubscribeOptions
 ): AsyncIterable<ClaraEvent> {
   const url = new URL('/v1/events', baseUrl)
-  url.searchParams.set('harnessID', options.harnessID)
+  if (options.harnessID) url.searchParams.set('harnessID', options.harnessID)
   const response = await fetch(url, {
     method: 'GET',
     headers: {

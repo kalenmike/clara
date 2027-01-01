@@ -14,8 +14,8 @@ const STABLE_MS = 10_000
 
 export type HarnessStreamOptions = {
   client: ClaraClient
-  /** The paired harness whose events to stream. */
-  harnessID: string
+  /** The paired harness whose events to stream; omit for hub-wide public events. */
+  harnessID?: string
   onEvent: (event: ClaraEvent) => void
   onState: (state: StreamState) => void
   onError: (message: string) => void
@@ -102,7 +102,7 @@ export function superviseHarnessStream(options: HarnessStreamOptions): HarnessSt
 
       try {
         for await (const event of client.event.subscribe({
-          harnessID,
+          ...(harnessID ? { harnessID } : {}),
           signal: attempt.signal,
           onActivity: markAlive,
         })) {
