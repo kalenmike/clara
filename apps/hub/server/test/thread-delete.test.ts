@@ -2,9 +2,10 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import type { ClaraThreadMessage } from '@clara/api-contract'
+import type { ClaraEvent, ClaraThreadMessage } from '@clara/api-contract'
 import { createApiApp } from '../src/api/app.ts'
 import type { ApiDependencies } from '../src/api/context.ts'
+import type { HarnessEventHub } from '../src/harness/events.ts'
 import type { HarnessManager } from '../src/harness/manager.ts'
 import { HarnessMetadataStore } from '../src/harness/metadata.ts'
 import {
@@ -16,6 +17,7 @@ import { HistoryService } from '../src/history/service.ts'
 import { SpaceStore } from '../src/spaces/store.ts'
 import { closeDatabase, openDatabase } from '../src/store/database.ts'
 import { SettingsStore } from '../src/store/settings.ts'
+import { ThreadDeletionService } from '../src/threads/deletions.ts'
 import { ThreadNotesStore } from '../src/threads/notes.ts'
 import { ThreadStarsStore } from '../src/threads/stars.ts'
 
@@ -23,7 +25,7 @@ const HARNESS = 'harness-a'
 const NATIVE_ID = 'ses_delete_target'
 const TOKEN = 'secret'
 
-type AdapterBehavior = 'ok' | 'not-found' | 'server-error' | 'auth-error' | 'offline'
+type AdapterBehavior = 'ok' | 'not-found' | 'server-error' | 'auth-error' | 'offline' | 'missing'
 
 const cleanups: Array<() => Promise<void> | void> = []
 
@@ -58,6 +60,8 @@ function createFixture() {
   const notes = new ThreadNotesStore(db)
   const stars = new ThreadStarsStore(db)
   const requests: Array<{ method: string; path: string }> = []
+  const logs: Array<{ message: string; detail?: unknown }> = []
+  const publicEvents: ClaraEvent[] = []
   const messages: ClaraThreadMessage[] = [
     { id: 'u1', type: 'user', time: { created: 1 }, text: 'hello' },
   ]
@@ -79,9 +83,11 @@ function createFixture() {
     configured: true,
     spaces,
     metadata,
-    list: () => [{ ...connection, online: behavior !== 'offline' }],
+    list: () => (behavior === 'missing' ? [] : [{ ...connection, online: behavior !== 'offline' }]),
     connection: (harnessID: string) =>
-      harnessID === HARNESS ? { ...connection, online: behavior !== 'offline' } : undefined,
+      harnessID === HARNESS && behavior !== 'missing'
+        ? { ...connection, online: behavior !== 'offline' }
+        : undefined,
     subscribe: () => () => undefined,
     requestFor: async (harnessID: string, input: HarnessRequestInput) => {
       requests.push({ method: input.method, path: input.path })
@@ -90,6 +96,9 @@ function createFixture() {
       if (behavior === 'offline') throw new HarnessOfflineError()
       if (input.method === 'GET' && input.path === `/threads/${NATIVE_ID}/messages`) {
         return json({ data: messages, cursor: { previous: null, next: null } })
+      }
+      if (input.method === 'GET' && input.path === '/threads/active') {
+        return json({ data: { [NATIVE_ID]: { type: 'running' } } })
       }
       if (input.method === 'DELETE' && input.path === `/threads/${NATIVE_ID}`) {
         if (behavior === 'not-found') {
@@ -107,7 +116,10 @@ function createFixture() {
     },
   } as unknown as HarnessManager
 
-  const events = { subscribe: () => () => undefined }
+  const events = {
+    subscribe: () => () => undefined,
+    publishPublic: (event: ClaraEvent) => publicEvents.push(event),
+  } as unknown as HarnessEventHub
   const history = new HistoryService({
     db,
     harness: manager,
@@ -115,7 +127,7 @@ function createFixture() {
     events,
     dataDir: dir,
     canAccess: () => true,
-    log: () => undefined,
+    log: (message, detail) => logs.push({ message, ...(detail ? { detail } : {}) }),
   })
   history.start()
   let closed = false
@@ -127,6 +139,15 @@ function createFixture() {
     rmSync(dir, { recursive: true, force: true })
   })
 
+  const deletions = new ThreadDeletionService({
+    harness: manager,
+    history: () => history,
+    notes: () => notes,
+    stars: () => stars,
+    events: () => events,
+    log: (message, detail) => logs.push({ message, ...(detail !== undefined ? { detail } : {}) }),
+  })
+
   const deps: ApiDependencies = {
     harness: manager,
     info: { version: '0.1.0', protocol: 1 },
@@ -136,7 +157,8 @@ function createFixture() {
     history: () => history,
     threadNotes: () => notes,
     threadStars: () => stars,
-    log: () => undefined,
+    events: () => events,
+    log: (message, detail) => logs.push({ message, ...(detail !== undefined ? { detail } : {}) }),
   }
 
   const publicID = metadata.ensureThread(HARNESS, NATIVE_ID)
@@ -144,11 +166,14 @@ function createFixture() {
 
   return {
     api: createApiApp(deps, { token: TOKEN }),
+    deletions,
     history,
     metadata,
     notes,
     stars,
     requests,
+    logs,
+    publicEvents,
     publicID,
     logPath,
     setBehavior: (next: AdapterBehavior) => {
@@ -171,15 +196,16 @@ async function seedLocalData(fixture: Fixture): Promise<void> {
   expect(fixture.stars.list(fixture.publicID).messageIDs).toEqual(['u1'])
 }
 
+function deleteRequest(publicID: string): Request {
+  return request(`/v1/threads/${encodeURIComponent(publicID)}`, { method: 'DELETE' })
+}
+
 describe('DELETE /v1/threads/:threadID', () => {
-  it('treats an adapter 404 as already deleted and cleans up local data', async () => {
+  it('deletes locally and confirms an online adapter delete', async () => {
     const fixture = createFixture()
     await seedLocalData(fixture)
-    fixture.setBehavior('not-found')
 
-    const response = await fixture.api.fetch(
-      request(`/v1/threads/${encodeURIComponent(fixture.publicID)}`, { method: 'DELETE' })
-    )
+    const response = await fixture.api.fetch(deleteRequest(fixture.publicID))
 
     expect(response.status).toBe(204)
     expect(fixture.requests).toContainEqual({
@@ -191,11 +217,23 @@ describe('DELETE /v1/threads/:threadID', () => {
     expect(fixture.history.threadKnown(fixture.publicID)).toBe(false)
     expect(fixture.metadata.threadForPublicId(fixture.publicID)).toBeUndefined()
     expect(existsSync(fixture.logPath)).toBe(false)
-    expect(
-      fixture.history
-        .listIndexedThreads({ limit: 50 })
-        .data.some((thread) => thread.threadID === fixture.publicID)
-    ).toBe(false)
+    await expect.poll(() => fixture.metadata.threadDeletion(fixture.publicID)).toBeUndefined()
+  })
+
+  it('treats an adapter 404 as already deleted and cleans up local data', async () => {
+    const fixture = createFixture()
+    await seedLocalData(fixture)
+    fixture.setBehavior('not-found')
+
+    const response = await fixture.api.fetch(deleteRequest(fixture.publicID))
+
+    expect(response.status).toBe(204)
+    expect(fixture.notes.read(fixture.publicID).body).toBe('')
+    expect(fixture.stars.list(fixture.publicID).messageIDs).toEqual([])
+    expect(fixture.history.threadKnown(fixture.publicID)).toBe(false)
+    expect(fixture.metadata.threadForPublicId(fixture.publicID)).toBeUndefined()
+    expect(existsSync(fixture.logPath)).toBe(false)
+    await expect.poll(() => fixture.metadata.threadDeletion(fixture.publicID)).toBeUndefined()
     const detail = await fixture.api.fetch(
       request(`/v1/threads/${encodeURIComponent(fixture.publicID)}`)
     )
@@ -206,37 +244,224 @@ describe('DELETE /v1/threads/:threadID', () => {
     {
       label: 'server error',
       behavior: 'server-error' as AdapterBehavior,
-      status: 502,
       code: 'upstream_error',
+      message: 'boom',
     },
     {
       label: 'auth error',
       behavior: 'auth-error' as AdapterBehavior,
-      status: 502,
-      code: 'harness_auth',
+      code: 'unauthorized',
+      message: 'bad token',
     },
     {
       label: 'offline adapter',
       behavior: 'offline' as AdapterBehavior,
-      status: 503,
       code: 'harness_offline',
+      message: 'That harness adapter is offline.',
     },
-  ])('leaves local data intact on a non-404 $label', async ({ behavior, status, code }) => {
+    {
+      label: 'missing harness',
+      behavior: 'missing' as AdapterBehavior,
+      code: 'harness_missing',
+      message: 'That harness is no longer paired.',
+    },
+  ])(
+    'removes local data, hides the row, logs the failure, and queues it on $label',
+    async ({ behavior, code, message }) => {
+      const fixture = createFixture()
+      await seedLocalData(fixture)
+      fixture.setBehavior(behavior)
+
+      const response = await fixture.api.fetch(deleteRequest(fixture.publicID))
+
+      expect(response.status).toBe(204)
+      expect(fixture.notes.read(fixture.publicID).body).toBe('')
+      expect(fixture.stars.list(fixture.publicID).messageIDs).toEqual([])
+      expect(fixture.history.threadKnown(fixture.publicID)).toBe(false)
+      expect(fixture.metadata.threadForPublicId(fixture.publicID)).toBeUndefined()
+      expect(existsSync(fixture.logPath)).toBe(false)
+
+      const pending = fixture.metadata.threadDeletion(fixture.publicID)
+      expect(pending).toMatchObject({
+        publicID: fixture.publicID,
+        harnessID: HARNESS,
+        harnessThreadID: NATIVE_ID,
+      })
+      expect(pending?.lastError).toContain(`${code}:`)
+      expect(pending?.lastError).toContain(message)
+      expect(fixture.metadata.listThreadDeletions()).toHaveLength(1)
+
+      await expect
+        .poll(() =>
+          fixture.logs.some(
+            (entry) =>
+              entry.message.includes(fixture.publicID) &&
+              entry.message.includes(HARNESS) &&
+              entry.message.includes(NATIVE_ID) &&
+              entry.message.includes(code) &&
+              entry.message.includes(message)
+          )
+        )
+        .toBe(true)
+
+      expect(fixture.publicEvents).toContainEqual(
+        expect.objectContaining({
+          type: 'thread.deleted',
+          data: { threadID: fixture.publicID },
+        })
+      )
+      expect(fixture.history.listIndexedThreads({ limit: 50 }).data).toEqual([])
+
+      const detail = await fixture.api.fetch(
+        request(`/v1/threads/${encodeURIComponent(fixture.publicID)}`)
+      )
+      expect(detail.status).toBe(404)
+      const messages = await fixture.api.fetch(
+        request(`/v1/threads/${encodeURIComponent(fixture.publicID)}/messages`)
+      )
+      expect(messages.status).toBe(404)
+    }
+  )
+
+  it('retries a pending delete when the adapter returns and clears the tombstone', async () => {
     const fixture = createFixture()
     await seedLocalData(fixture)
-    fixture.setBehavior(behavior)
+    fixture.setBehavior('offline')
 
-    const response = await fixture.api.fetch(
-      request(`/v1/threads/${encodeURIComponent(fixture.publicID)}`, { method: 'DELETE' })
+    await fixture.api.fetch(deleteRequest(fixture.publicID))
+    expect(fixture.metadata.threadDeletion(fixture.publicID)).toBeDefined()
+
+    fixture.setBehavior('ok')
+    await fixture.deletions.retryPending(true)
+
+    expect(fixture.requests.filter((item) => item.method === 'DELETE')).toEqual([
+      { method: 'DELETE', path: `/threads/${NATIVE_ID}` },
+    ])
+    expect(fixture.metadata.threadDeletion(fixture.publicID)).toBeUndefined()
+  })
+
+  it('deletes a saved-history row whose live registry mapping is already gone', async () => {
+    const fixture = createFixture()
+    await seedLocalData(fixture)
+    fixture.metadata.removeThread(fixture.publicID)
+    fixture.setBehavior('offline')
+
+    expect(fixture.metadata.threadForPublicId(fixture.publicID)).toBeUndefined()
+    expect(fixture.history.getCapturedThread(fixture.publicID)).toBeDefined()
+
+    const response = await fixture.api.fetch(deleteRequest(fixture.publicID))
+
+    expect(response.status).toBe(204)
+    expect(fixture.notes.read(fixture.publicID).body).toBe('')
+    expect(fixture.stars.list(fixture.publicID).messageIDs).toEqual([])
+    expect(fixture.history.threadKnown(fixture.publicID)).toBe(false)
+    expect(fixture.metadata.threadDeletion(fixture.publicID)).toMatchObject({
+      publicID: fixture.publicID,
+      harnessID: HARNESS,
+      harnessThreadID: NATIVE_ID,
+    })
+  })
+
+  it('keeps a pending delete hidden from live active maps and stable IDs', async () => {
+    const fixture = createFixture()
+    await seedLocalData(fixture)
+    fixture.setBehavior('server-error')
+
+    await fixture.api.fetch(deleteRequest(fixture.publicID))
+    expect(fixture.metadata.threadDeletion(fixture.publicID)).toBeDefined()
+
+    const active = await fixture.api.fetch(
+      request(`/v1/threads/active?harnessID=${encodeURIComponent(HARNESS)}`)
     )
+    expect(active.status).toBe(200)
+    expect(await active.json()).toEqual({})
+    expect(fixture.metadata.ensureThread(HARNESS, NATIVE_ID)).toBe(fixture.publicID)
+    expect(fixture.metadata.threadForPublicId(fixture.publicID)).toBeUndefined()
+    expect(fixture.metadata.publicIdForThread(HARNESS, NATIVE_ID)).toBeUndefined()
+  })
 
-    expect(response.status).toBe(status)
-    expect(await response.json()).toMatchObject({ error: { code } })
-    expect(fixture.notes.read(fixture.publicID).body).toBe('keep me')
-    expect(fixture.stars.list(fixture.publicID).messageIDs).toEqual(['u1'])
-    expect(fixture.history.threadKnown(fixture.publicID)).toBe(true)
-    expect(fixture.metadata.threadForPublicId(fixture.publicID)).toBeDefined()
-    expect(existsSync(fixture.logPath)).toBe(true)
+  it('returns 204 for an already unknown thread idempotently', async () => {
+    const fixture = createFixture()
+
+    const response = await fixture.api.fetch(deleteRequest('thread-does-not-exist'))
+
+    expect(response.status).toBe(204)
+    expect(fixture.metadata.listThreadDeletions()).toEqual([])
+  })
+
+  it('keeps the pending delete when local cleanup fails and finishes it on retry', async () => {
+    const fixture = createFixture()
+    await seedLocalData(fixture)
+    const remove = fixture.notes.remove.bind(fixture.notes)
+    let fail = true
+    fixture.notes.remove = (threadID) => {
+      if (fail) {
+        fail = false
+        throw new Error('notes disk full')
+      }
+      remove(threadID)
+    }
+
+    const response = await fixture.api.fetch(deleteRequest(fixture.publicID))
+
+    expect(response.status).toBe(204)
+    expect(fixture.metadata.threadDeletion(fixture.publicID)).toBeDefined()
+    expect(
+      fixture.logs.some(
+        (entry) =>
+          entry.message.includes(`could not remove notes for deleted thread ${fixture.publicID}`) &&
+          entry.detail instanceof Error &&
+          entry.detail.message === 'notes disk full'
+      )
+    ).toBe(true)
+    expect(fixture.requests.some((item) => item.method === 'DELETE')).toBe(false)
+
+    await fixture.deletions.retryPending(true)
+
+    expect(fixture.requests).toContainEqual({
+      method: 'DELETE',
+      path: `/threads/${NATIVE_ID}`,
+    })
+    expect(fixture.notes.read(fixture.publicID).body).toBe('')
+    expect(fixture.metadata.threadDeletion(fixture.publicID)).toBeUndefined()
+  })
+})
+
+describe('pending thread deletion persistence', () => {
+  it('survives a database reopen until explicitly cleared', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'clara-thread-deletion-store-'))
+    const path = join(dir, 'clara.db')
+    cleanups.push(() => rmSync(dir, { recursive: true, force: true }))
+
+    const first = openDatabase(path)
+    const spaces = new SpaceStore(first)
+    const metadata = new HarnessMetadataStore(first, spaces)
+    metadata.recordThreadDeletion({
+      publicID: 'thread-pending',
+      harnessID: HARNESS,
+      harnessThreadID: NATIVE_ID,
+      now: 10,
+    })
+    closeDatabase(first)
+
+    const reopened = openDatabase(path)
+    try {
+      const store = new HarnessMetadataStore(reopened, new SpaceStore(reopened))
+      expect(store.threadDeletion('thread-pending')).toMatchObject({
+        publicID: 'thread-pending',
+        harnessID: HARNESS,
+        harnessThreadID: NATIVE_ID,
+        createdAt: 10,
+        attempts: 0,
+      })
+      expect(store.pendingThreadDeletionForHarnessThread(HARNESS, NATIVE_ID)?.publicID).toBe(
+        'thread-pending'
+      )
+      store.clearThreadDeletion('thread-pending')
+      expect(store.threadDeletion('thread-pending')).toBeUndefined()
+    } finally {
+      closeDatabase(reopened)
+    }
   })
 })
 

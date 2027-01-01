@@ -3,11 +3,11 @@ import { chmodSync, closeSync, existsSync, mkdirSync, openSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { DEFAULT_SYNC_INTERVAL_MS } from '@clara/shared-types'
 import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
-import { migrateSavedThreadStructure } from './saved-thread-structure-migration.ts'
+import * as migrations from './saved-thread-structure-migration.ts'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 53
+export const SCHEMA_VERSION = 54
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1845,7 +1845,8 @@ const MIGRATIONS: Migration[] = [
       `)
     }
   },
-  migrateSavedThreadStructure,
+  migrations.migrateSavedThreadStructure,
+  migrations.migrateThreadDeletions,
 ]
 
 /** The settings seeded into every new database. */

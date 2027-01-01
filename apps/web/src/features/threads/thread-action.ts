@@ -5,6 +5,7 @@ import type { ClaraClient } from '@clara/sdk'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
 import { runWithConcurrencySettled } from '@/lib/concurrency'
+import { errorMessage } from '@/lib/errors'
 import { clearLocalDraft, isLocalDraftID } from './local-drafts'
 import { snoozeMetadata } from './thread-snooze'
 
@@ -33,7 +34,7 @@ const ACTION_COPY: Record<ThreadAction, { past: string; present: string; pending
 }
 
 /** The present-tense verb used in error copy for a batch action. */
-export function threadActionVerb(action: ThreadAction): string {
+function threadActionVerb(action: ThreadAction): string {
   return ACTION_COPY[action].present
 }
 
@@ -121,6 +122,24 @@ export function describeFailedThreads(failed: ThreadActionResult['failed']): str
   return `${shown.slice(0, -1).join(', ')} and ${shown[shown.length - 1]}`
 }
 
+/** Distinct underlying error messages for failed threads, in first-seen order. */
+function describeFailedThreadReasons(failed: ThreadActionResult['failed']): string {
+  const reasons: string[] = []
+  for (const { error } of failed) {
+    const reason = errorMessage(error).trim()
+    if (reason && !reasons.includes(reason)) reasons.push(reason)
+  }
+  return reasons.join('; ')
+}
+
+/** Build a short failure description naming failed threads and why they failed. */
+function describeFailedThreadsWithReasons(failed: ThreadActionResult['failed']): string {
+  const names = describeFailedThreads(failed)
+  if (!names) return ''
+  const reasons = describeFailedThreadReasons(failed)
+  return reasons ? `${names}: ${reasons}` : names
+}
+
 /** Build the result toast copy, or null when nothing was attempted. */
 export function describeThreadActionOutcome(
   action: ThreadAction,
@@ -138,13 +157,27 @@ export function describeThreadActionOutcome(
     return { tone: 'success', title: `${past} ${completed} ${completedNoun}` }
   }
 
-  const description = describeFailedThreads(result.failed)
+  const description = describeFailedThreadsWithReasons(result.failed)
   const title =
     completed === 0
       ? `Could not ${present} ${failed} ${failedNoun}`
       : `${past} ${completed} ${completedNoun} and failed to ${present} ${failed} ${failedNoun}`
 
   return description ? { tone: 'error', title, description } : { tone: 'error', title }
+}
+
+/** Build the fallback toast copy when the batch request itself rejects. */
+export function describeThreadActionFailure(
+  action: ThreadAction,
+  threadCount: number,
+  cause: unknown
+): ThreadActionOutcomeCopy {
+  const noun = threadCount === 1 ? 'thread' : 'threads'
+  return {
+    tone: 'error',
+    title: `Could not ${threadActionVerb(action)} ${threadCount} ${noun}`,
+    description: errorMessage(cause),
+  }
 }
 
 export type ThreadActionInput = {

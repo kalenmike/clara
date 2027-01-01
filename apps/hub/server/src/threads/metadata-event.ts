@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import type { ClaraEvent } from '@clara/api-contract'
 import type { HarnessEventHub } from '../harness/events.ts'
 import type { HarnessMetadataStore } from '../harness/metadata.ts'
 
@@ -24,4 +25,19 @@ export function publishThreadMetadata(
       },
     },
   })
+}
+
+/** Tell every connected client that a hub-owned delete removed this thread. */
+export function publishThreadDeleted(
+  events: Pick<HarnessEventHub, 'publishPublic'> | undefined,
+  publicID: string
+): void {
+  if (!events || typeof events.publishPublic !== 'function') return
+  const event: ClaraEvent = {
+    id: `hub_${randomUUID()}`,
+    created: Date.now(),
+    type: 'thread.deleted',
+    data: { threadID: publicID },
+  }
+  events.publishPublic(event)
 }

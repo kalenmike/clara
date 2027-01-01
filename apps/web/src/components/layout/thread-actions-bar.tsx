@@ -1,11 +1,11 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { toast } from '@clara/ui/components/sonner'
 import type { ClaraThread } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import { cn } from '@clara/ui/lib/utils'
 import { DeleteThreadDialog } from '@/components/threads/delete-thread-dialog'
 import { playDoneSound } from '@/features/notifications/sounds'
 import { readNotificationSettings } from '@/features/notifications/settings'
+import { showDeleteThreadFailureToast } from '@/features/threads/delete-thread-toast'
 import { useDeleteThread } from '@/features/threads/use-threads'
 import { useToggleThreadArchive } from '@/features/threads/use-toggle-thread-archive'
 import { useToggleThreadSnooze } from '@/features/threads/use-toggle-thread-snooze'
@@ -59,8 +59,8 @@ export function ThreadActionsBar({
     // the panel closes or changes thread before the hub answers.
     try {
       await remove.mutateAsync(target.id)
-    } catch {
-      toast.error('Could not delete the thread')
+    } catch (cause) {
+      showDeleteThreadFailureToast(cause)
       return
     }
     onDeleted(target)

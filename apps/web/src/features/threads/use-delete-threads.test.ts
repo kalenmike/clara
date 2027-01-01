@@ -193,7 +193,7 @@ describe('describeDeleteOutcome', () => {
     expect(copy).toEqual({
       tone: 'error',
       title: 'Deleted 2 threads and failed to delete 1 thread',
-      description: 'Beta',
+      description: 'Beta: failed',
     })
   })
 
@@ -211,6 +211,21 @@ describe('describeDeleteOutcome', () => {
     expect(copy?.tone).toBe('error')
     expect(copy?.title).toBe('Could not delete 2 threads')
     expect(copy?.title).not.toContain('Deleted 0')
-    expect(copy?.description).toBe('Alpha and Beta')
+    expect(copy?.description).toBe('Alpha and Beta: failed')
+  })
+
+  it('includes each distinct failure reason once', async () => {
+    const { describeDeleteOutcome } = await deleteModule()
+
+    const copy = describeDeleteOutcome({
+      deleted: [],
+      failed: [
+        { thread: thread('a', 'Alpha'), error: new Error('forbidden') },
+        { thread: thread('b', 'Beta'), error: new Error('forbidden') },
+        { thread: thread('c', 'Gamma'), error: new Error('timed out') },
+      ],
+    })
+
+    expect(copy?.description).toBe('Alpha, Beta and Gamma: forbidden; timed out')
   })
 })

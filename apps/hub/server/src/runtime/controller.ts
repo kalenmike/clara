@@ -104,6 +104,7 @@ import { YoloService } from '../permissions/yolo.ts'
 import { ThreadResumeService } from '../threads/resume.ts'
 import { ThreadRunStore } from '../threads/run-store.ts'
 import { SnoozeExpiry } from '../threads/snooze-expiry.ts'
+import { createThreadDeletionService, type ThreadDeletionService } from '../threads/deletions.ts'
 import { ThreadStarsStore } from '../threads/stars.ts'
 import { ModelFavoritesStore } from '../models/favorites.ts'
 import { ScheduledJobScheduler } from '../jobs/scheduler.ts'
@@ -114,7 +115,8 @@ import { HarnessOfflineError, HarnessValidationError } from '../harness/types.ts
 import { broadcast, LocalTransport } from '../local-server.ts'
 import { PanelControlError } from '../panel/controls.ts'
 import { RoutingService } from '../routing/service.ts'
-import { harnessList, harnessState, toPanelHarnessTest } from '../panel/harness.ts'
+import { toPanelHarnessTest } from '../panel/harness.ts'
+import { harnessMutation } from './harness-mutation.ts'
 import type { InstallService } from '../panel/install-service.ts'
 import type { HostActionService } from '../host/actions.ts'
 import type { VoiceService } from '../voice/service.ts'
@@ -273,6 +275,7 @@ export class RuntimeController {
   private readonly historyService?: HistoryService
   private readonly threadNotes?: ThreadNotesStore
   private readonly threadStars?: ThreadStarsStore
+  private readonly threadDeletions?: ThreadDeletionService
   private readonly modelFavorites?: ModelFavoritesStore
   private readonly snoozeExpiry: SnoozeExpiry
   private readonly yolo: YoloService
@@ -551,6 +554,7 @@ export class RuntimeController {
         harness: options.harness,
         log: options.log,
       })
+      this.threadDeletions = createThreadDeletionService(apiDeps)
     }
     this.snoozeExpiry = new SnoozeExpiry({
       metadata: options.harness.metadata,
@@ -943,6 +947,7 @@ export class RuntimeController {
     this.usageReminders?.reconcile()
     this.jobScheduler?.start()
     this.snoozeExpiry.start()
+    this.threadDeletions?.start()
     if (settings.orchestration) void this.startOrchestrationAtBoot()
 
     if (settings.stopped) {
@@ -1901,21 +1906,21 @@ export class RuntimeController {
     enabled: boolean
   ): Promise<PanelHarnessMutationResponse> {
     await harnessCall(async () => this.options.harness.setNotifyWhenOffline(id, enabled))
-    return this.harnessMutation()
+    return harnessMutation(this.options.harness, this.controls())
   }
 
   async deleteHarness(id: string): Promise<PanelHarnessMutationResponse> {
     const adapterId = this.options.harness.adapterIdFor(id)
     await harnessCall(async () => this.options.harness.remove(id))
     if (adapterId) this.access.revoke('adapter', adapterId)
-    return this.harnessMutation()
+    return harnessMutation(this.options.harness, this.controls())
   }
 
   async forgetHarness(id: string): Promise<PanelHarnessMutationResponse> {
     const adapterId = this.options.harness.adapterIdFor(id)
     await harnessCall(async () => this.options.harness.forget(id))
     if (adapterId) this.access.revoke('adapter', adapterId)
-    return this.harnessMutation()
+    return harnessMutation(this.options.harness, this.controls())
   }
 
   async setStopped(stopped: boolean): Promise<PanelControls> {
@@ -1946,6 +1951,7 @@ export class RuntimeController {
     if (this.orchestrationTimer) clearInterval(this.orchestrationTimer)
     this.orchestrationTimer = undefined
     this.snoozeExpiry.stop()
+    this.threadDeletions?.stop()
     this.harnessUnsubscribe?.()
     this.harnessUnsubscribe = undefined
     await this.stopLocal('agent shutting down')
@@ -2142,14 +2148,6 @@ export class RuntimeController {
 
   private relayConfigured(): boolean {
     return relayUsable(this.options.config.relay)
-  }
-
-  private harnessMutation(): PanelHarnessMutationResponse {
-    const control = this.controls().features.find((feature) => feature.name === 'opencode')
-    return {
-      harnesses: harnessList(this.options.harness),
-      harness: harnessState(this.options.harness, control ?? { desired: false, effective: false }),
-    }
   }
 
   private async onHarnessChanged(): Promise<void> {

@@ -6,6 +6,9 @@ import type {
 } from '@clara/api-contract'
 import type { ClaraDatabase } from '../store/database.ts'
 import type { ProjectLocationState, ProjectState, SpaceStore } from '../spaces/store.ts'
+import { ThreadDeletionStore } from './thread-deletions.ts'
+
+export type { PendingThreadDeletion } from './thread-deletions.ts'
 
 /** A harness thread after Clara metadata and its public ID are applied. */
 export type OverlaidThread = ClaraThread & { publicID?: string; locationID?: string }
@@ -98,12 +101,11 @@ type ThreadRow = {
  * SpaceStore; this store only remembers per-thread overrides such as snooze,
  * archive, and title.
  */
-export class HarnessMetadataStore {
-  private readonly db: ClaraDatabase
+export class HarnessMetadataStore extends ThreadDeletionStore {
   private readonly spaces: SpaceStore
 
   constructor(db: ClaraDatabase, spaces: SpaceStore) {
-    this.db = db
+    super(db)
     this.spaces = spaces
   }
 
@@ -116,8 +118,9 @@ export class HarnessMetadataStore {
     const row = this.db
       .prepare(
         `SELECT harness_id
-           FROM clara_threads
+           FROM clara_threads c
           WHERE thread_id = ?
+            AND NOT EXISTS (SELECT 1 FROM thread_deletions d WHERE d.harness_id = c.harness_id AND d.harness_thread_id = c.thread_id)
           ORDER BY last_seen_at DESC, harness_id ASC
           LIMIT 1`
       )
@@ -126,6 +129,7 @@ export class HarnessMetadataStore {
   }
 
   thread(harnessId: string, threadId: string): ClaraThreadState {
+    if (this.isHarnessThreadDeletionPending(harnessId, threadId)) return { metadata: {} }
     const row = this.db
       .prepare(
         `SELECT title_override, archived_at, snoozed_at, inbox_at, idle_at, viewed_at, unread_at,
@@ -161,6 +165,8 @@ export class HarnessMetadataStore {
     locationId?: string,
     display?: ThreadDisplayInput
   ): string {
+    const pending = this.pendingThreadDeletionForHarnessThread(harnessId, threadId)
+    if (pending) return pending.publicID
     const now = Date.now()
     const adapterTitle = display?.adapterTitle?.trim() || null
     const harnessProjectID = display?.harnessProjectID?.trim() || null
@@ -261,7 +267,11 @@ export class HarnessMetadataStore {
   /** The public ID for a thread the hub already records. */
   publicIdForThread(harnessId: string, threadId: string): string | undefined {
     const row = this.db
-      .prepare('SELECT id FROM clara_threads WHERE harness_id = ? AND thread_id = ?')
+      .prepare(
+        `SELECT c.id FROM clara_threads c
+          WHERE c.harness_id = ? AND c.thread_id = ?
+            AND NOT EXISTS (SELECT 1 FROM thread_deletions d WHERE d.harness_id = c.harness_id AND d.harness_thread_id = c.thread_id)`
+      )
       .get(harnessId, threadId) as { id: string } | undefined
     return row?.id
   }
@@ -270,9 +280,10 @@ export class HarnessMetadataStore {
   childThreadIds(harnessId: string, parentThreadId: string): string[] {
     const rows = this.db
       .prepare(
-        `SELECT thread_id FROM clara_threads
-          WHERE harness_id = ? AND parent_thread_id = ?
-          ORDER BY first_seen_at DESC, thread_id ASC`
+        `SELECT c.thread_id FROM clara_threads c
+          WHERE c.harness_id = ? AND c.parent_thread_id = ?
+            AND NOT EXISTS (SELECT 1 FROM thread_deletions d WHERE d.harness_id = c.harness_id AND d.harness_thread_id = c.thread_id)
+          ORDER BY c.first_seen_at DESC, c.thread_id ASC`
       )
       .all(harnessId, parentThreadId) as Array<{ thread_id: string }>
     return rows.map((row) => row.thread_id)
@@ -280,6 +291,7 @@ export class HarnessMetadataStore {
 
   /** The recorded harness parent of one subthread. */
   parentThreadId(harnessId: string, threadId: string): string | undefined {
+    if (this.isHarnessThreadDeletionPending(harnessId, threadId)) return undefined
     const row = this.db
       .prepare('SELECT parent_thread_id FROM clara_threads WHERE harness_id = ? AND thread_id = ?')
       .get(harnessId, threadId) as { parent_thread_id: string | null } | undefined
@@ -306,6 +318,7 @@ export class HarnessMetadataStore {
         'UPDATE clara_threads SET parent_thread_id = ? WHERE harness_id = ? AND thread_id = ?'
       )
       for (const child of children) {
+        if (this.isHarnessThreadDeletionPending(harnessId, child.id)) continue
         this.ensureThread(harnessId, child.id, undefined, undefined, undefined, {
           ...(child.title ? { adapterTitle: child.title } : {}),
         })
@@ -358,6 +371,7 @@ export class HarnessMetadataStore {
            LEFT JOIN history_threads h
              ON h.thread_id = c.id AND h.deleting = 0
           WHERE h.thread_id IS NULL
+            AND NOT EXISTS (SELECT 1 FROM thread_deletions d WHERE d.public_id = c.id)
             AND COALESCE(TRIM(c.title_override), '') = ''
             AND COALESCE(TRIM(c.adapter_title), '') = ''
             AND c.signals_json IS NOT NULL`
@@ -393,9 +407,10 @@ export class HarnessMetadataStore {
     const rows = this.db
       .prepare(
         `SELECT id, harness_id, thread_id
-           FROM clara_threads
-          WHERE id IS NOT NULL
-          ORDER BY last_seen_at DESC, harness_id ASC, thread_id ASC`
+           FROM clara_threads c
+          WHERE c.id IS NOT NULL
+            AND NOT EXISTS (SELECT 1 FROM thread_deletions d WHERE d.public_id = c.id)
+          ORDER BY c.last_seen_at DESC, c.harness_id ASC, c.thread_id ASC`
       )
       .all() as Array<{ id: string; harness_id: string; thread_id: string }>
     return rows.map((row) => ({
@@ -408,7 +423,11 @@ export class HarnessMetadataStore {
   /** Resolve a public thread ID back to its harness and adapter thread ID. */
   threadForPublicId(publicId: string): { harnessID: string; threadID: string } | undefined {
     const row = this.db
-      .prepare('SELECT harness_id, thread_id FROM clara_threads WHERE id = ?')
+      .prepare(
+        `SELECT harness_id, thread_id FROM clara_threads
+          WHERE id = ?
+            AND NOT EXISTS (SELECT 1 FROM thread_deletions d WHERE d.public_id = clara_threads.id)`
+      )
       .get(publicId) as { harness_id: string; thread_id: string } | undefined
     return row ? { harnessID: row.harness_id, threadID: row.thread_id } : undefined
   }
@@ -433,7 +452,8 @@ export class HarnessMetadataStore {
             AND parent.thread_id = t.parent_thread_id
            LEFT JOIN clara_project_locations loc ON loc.id = t.location_id
            LEFT JOIN clara_projects proj ON proj.id = t.project_id
-          WHERE t.id = ?`
+          WHERE t.id = ?
+            AND NOT EXISTS (SELECT 1 FROM thread_deletions d WHERE d.public_id = t.id)`
       )
       .get(publicId) as
       | {
@@ -505,8 +525,9 @@ export class HarnessMetadataStore {
             .prepare(
               `SELECT id, harness_id, thread_id, space_id, project_id, location_id,
                       harness_project_id
-                 FROM clara_threads
+                 FROM clara_threads c
                 WHERE project_id = ? AND id IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM thread_deletions d WHERE d.public_id = c.id)
                 ORDER BY id ASC`
             )
             .all(scope.projectID)
@@ -514,8 +535,9 @@ export class HarnessMetadataStore {
             .prepare(
               `SELECT id, harness_id, thread_id, space_id, project_id, location_id,
                       harness_project_id
-                 FROM clara_threads
+                 FROM clara_threads c
                 WHERE space_id = ? AND project_id IS NOT NULL AND id IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM thread_deletions d WHERE d.public_id = c.id)
                 ORDER BY id ASC`
             )
             .all(scope.spaceID)
@@ -773,6 +795,7 @@ export class HarnessMetadataStore {
   }
 
   setSignals(harnessId: string, threadId: string, signals: ClaraThreadMailboxSignals): void {
+    if (this.isHarnessThreadDeletionPending(harnessId, threadId)) return
     const now = Date.now()
     this.db
       .prepare(
@@ -786,6 +809,7 @@ export class HarnessMetadataStore {
 
   /** Snoozing an already snoozed thread keeps its original start time. */
   setSnoozed(harnessId: string, threadId: string, snoozed: boolean): void {
+    if (this.isHarnessThreadDeletionPending(harnessId, threadId)) return
     const now = Date.now()
     this.db
       .prepare(
@@ -814,8 +838,9 @@ export class HarnessMetadataStore {
       const rows = this.db
         .prepare(
           `SELECT id, harness_id, thread_id, signals_json
-             FROM clara_threads
+             FROM clara_threads c
             WHERE snoozed_at <= ? AND archived_at IS NULL AND id IS NOT NULL
+              AND NOT EXISTS (SELECT 1 FROM thread_deletions d WHERE d.public_id = c.id)
             ORDER BY snoozed_at ASC`
         )
         .all(cutoff) as Array<{
@@ -844,6 +869,7 @@ export class HarnessMetadataStore {
   }
 
   setArchived(harnessId: string, threadId: string, archived: boolean): void {
+    if (this.isHarnessThreadDeletionPending(harnessId, threadId)) return
     const now = Date.now()
     this.db
       .prepare(
@@ -891,6 +917,7 @@ export class HarnessMetadataStore {
     threadId: string,
     update: (metadata: Record<string, unknown>) => void
   ): void {
+    if (this.isHarnessThreadDeletionPending(harnessId, threadId)) return
     const metadata: Record<string, unknown> = { ...this.thread(harnessId, threadId).metadata }
     update(metadata)
 
@@ -931,16 +958,18 @@ export class HarnessMetadataStore {
         ? this.db
             .prepare(
               `SELECT id, harness_id, thread_id, archived_at
-                 FROM clara_threads
+                 FROM clara_threads c
                 WHERE archived_at IS NOT NULL AND id IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM thread_deletions d WHERE d.public_id = c.id)
                 ORDER BY archived_at ASC, harness_id ASC, thread_id ASC`
             )
             .all()
         : this.db
             .prepare(
               `SELECT id, harness_id, thread_id, archived_at
-                 FROM clara_threads
+                 FROM clara_threads c
                 WHERE archived_at IS NOT NULL AND archived_at <= ? AND id IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM thread_deletions d WHERE d.public_id = c.id)
                 ORDER BY archived_at ASC, harness_id ASC, thread_id ASC`
             )
             .all(before)
@@ -978,6 +1007,7 @@ export class HarnessMetadataStore {
 
   /** Record when the hub saw a thread settle. The time only moves forward. */
   setIdle(harnessId: string, threadId: string, idleAt: number): void {
+    if (this.isHarnessThreadDeletionPending(harnessId, threadId)) return
     const now = Date.now()
     this.db
       .prepare(
@@ -997,6 +1027,7 @@ export class HarnessMetadataStore {
    * thread unread forever.
    */
   setViewed(harnessId: string, threadId: string, idle?: number): void {
+    if (this.isHarnessThreadDeletionPending(harnessId, threadId)) return
     const viewedAt = idle ?? Date.now()
     this.db
       .prepare(
@@ -1012,6 +1043,7 @@ export class HarnessMetadataStore {
 
   /** Mark a thread unread until the person opens it again. */
   setUnread(harnessId: string, threadId: string, unread: boolean): void {
+    if (this.isHarnessThreadDeletionPending(harnessId, threadId)) return
     this.db
       .prepare(
         `INSERT INTO clara_threads
@@ -1023,6 +1055,7 @@ export class HarnessMetadataStore {
   }
 
   setTitle(harnessId: string, threadId: string, title: string | undefined): void {
+    if (this.isHarnessThreadDeletionPending(harnessId, threadId)) return
     this.db
       .prepare(
         `INSERT INTO clara_threads

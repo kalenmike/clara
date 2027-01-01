@@ -30,7 +30,7 @@ A thread moves through the browser from a local unsent draft to running work and
 1. In a Project, New uses the Location last used, then another harness on that Device, preferring the Project's default Location and the newest thread's harness. When that Device is offline it uses the Project on another Device; when the whole Project is offline it uses the Space default, then the first Project online. Leaving the expected Project or Device turns the composer's project picker amber with the reason, until the person picks a Project, picks the same one, or sends. The last-used Project changes only then.
 2. A new thread inherits the most recent model on the chosen harness; a harness without a recent thread uses its default, and hidden models are never inherited. An unsent draft may switch harness and model; sending or saving fixes the harness while later model switches stay available. Its mode follows **Default mode**; a Plan or Act choice is staged for an empty draft and applied with its first send.
 3. Each browser keeps at most one untitled local draft with no input. **New** reopens that draft when it is already in the target Project, folder, and harness, and resets its model, mode, and staged choices to what a new thread would get. When it is elsewhere, New creates a local draft and removes the old empty one. A local draft with cached text or attachments is not empty, so New leaves it and creates another. Drafts are local to the browser that made them and never appear on another device. Sending, queuing, running a command, or **Save as draft** creates the hub thread from the local draft; Save as draft is the only explicit way to put an unsent draft on the hub. There is no background or on-leave cleanup of local drafts.
-4. **Archive** sets the archived flag without changing the title and covers the sub-agent tree. **Delete** removes a local draft immediately and deletes a hub thread on the server. Archive state comes only from the server's `archived` timestamp and
+4. **Archive** sets the archived flag without changing the title and covers the sub-agent tree. **Delete** removes a local draft immediately and deletes a hub thread on the server. The hub accepts every thread delete at once and idempotently, even when the adapter is offline, missing, or rejects its own delete. It removes the thread's registry row, saved history, notes, stars, and Case links immediately, keeps a durable pending delete, and retries the harness-side delete later. Until that pending delete clears, the thread stays hidden from lists, search, direct reads, messages, context, the monitor, activity, inbox and permissions, push, saved history, Case trees, and event streams, and late adapter events never recreate it. Archive state comes only from the server's `archived` timestamp and
    `metadata.snoozed`. Every single-thread archive shows the result before the
    hub answers. If the hub cannot archive the thread, it returns to its section
    with one toast, and the typed draft is kept. Sending and Reopen wait until
@@ -41,13 +41,14 @@ A thread moves through the browser from a local unsent draft to running work and
    Shift+Enter selects the inclusive rendered range from the anchor in section
    order (Attention, Drafts, Working, Snoozed, Archived); collapsed sections contribute
    no rows. A Space change, search change, or successful action clears the
-   selection, and a refresh prunes IDs that disappeared. No selection card shows.
+   selection, and a refresh prunes IDs that disappeared, including a
+   pending-deleted thread. No selection card shows.
 8. In Clara Desktop, right-clicking one row keeps the single-row menu. With more
    than one row selected, the menu becomes plural: **Snooze N**, **Archive N**,
    and **Delete N**. Right-clicking outside the selection resets it to that row.
    Every bulk action opens a confirmation and applies to the snapshotted rows.
    Confirming an archive closes it, clears the selection, and shows the rows in Archived at once while one request runs in the background. Success is silent. Threads the hub could not archive return to their sections with one toast, and a lost request returns them all. The pending state is in memory only, so a reload shows what the hub recorded.
-9. Delete or Backspace on a non-empty selection opens a delete confirmation unless focus is in a text-entry target or another Clara dialog, menu, popover, select, or sheet is open. Confirming closes it immediately, then writes once per thread, four at a time, in the background. Partial failure keeps failed rows selected and names them; success focuses a surviving row. Deleting the open thread returns to its Space start view only if it is still on screen after success; otherwise stay put. Thread actions never change the open Space.
+9. Delete or Backspace on a non-empty selection opens a delete confirmation unless focus is in a text-entry target or another Clara dialog, menu, popover, select, or sheet is open. Confirming closes it immediately, then writes once per thread, four at a time, in the background. A single delete shows the real hub or network failure reason in its toast. Partial failure keeps failed rows selected and names them with each distinct reason; success focuses a surviving row. Deleting the open thread returns to its Space start view only if it is still on screen after success; otherwise stay put. Thread actions never change the open Space.
 10. The mobile drawer keeps and clears its own selection when closed. With no
     Clear control, a normal row click, Space or search change, or completed
     action clears the selection.
@@ -77,8 +78,10 @@ A thread moves through the browser from a local unsent draft to running work and
 - **Snooze ends with no client open or an offline harness** — the hub still returns the thread. A hub that was off returns overdue threads when it starts.
 - **Snoozed and archived** — an archived thread stays archived when its snooze time passes; Reopen clears both.
 - **Partial bulk action failure** — successful threads move or disappear, failed
-  rows stay selected with their titles in the toast, and retrying acts only on
-  what remains.
+  rows stay selected with their titles and distinct reasons in the toast, and
+  retrying acts only on what remains.
+- **Delete while the harness is offline or missing** — Clara accepts the delete, removes the thread at once, hides it everywhere, and finishes deleting the harness copy later; late adapter events do not bring it back.
+- **Adapter rejects its delete** — Clara keeps its own delete and retries the harness delete on hub start, adapter reconnect, and capped backoff until it succeeds or the adapter reports the thread gone.
 - **Open thread deleted in a batch** — Clara returns to the Space start view on
   success; a failure leaves the chat open with the thread selected.
 - **Shift-click with no anchor** — the clicked row becomes the anchor and the only
@@ -121,9 +124,7 @@ A thread moves through the browser from a local unsent draft to running work and
 - Legacy cleanup: `useLegacyDraftMigration` converts this browser's old
   `clara.ownDrafts` rows into local drafts and deletes their empty hub rows;
   the hub also prunes untitled message-free registry rows without history.
-- Hub delete: `DELETE /v1/threads/:threadID` and adapter `thread.deleted`
-  remove the `clara_threads` registry row (`removeThread`) along with history,
-  notes, and stars so a deleted thread cannot return in the saved list.
+- Hub delete: `ThreadDeletionService` in `src/threads/deletions.ts` accepts `DELETE /v1/threads/:threadID` idempotently (`204` even for unknown or already-gone IDs) without waiting for the adapter, removes history, notes, stars, Case links, and the `clara_threads` row (`removeThread`), stores a `thread_deletions` pending row with public/harness/native IDs, broadcasts hub-originated `thread.deleted` with public IDs, and retries on hub start, reconnect, and capped backoff until success or adapter `404` clears it; failures log IDs, code/message, and cause.
 - Archive: one thread, the right panel's Archive, and a selection all use `archiveThreads` in `src/features/threads/use-archive-threads.ts`, which sends `client.thread.archiveMany`; `pending-archive.ts` holds the rows shown early. Reopen clears `archived` and any snooze metadata.
 - Mailbox state: `client.thread.update` with merged `metadata.snoozed` or the `archived` flag; `src/features/threads/engage.ts` clears both on engage.
 - Snooze time: `GET/PATCH /v1/snooze` with `{ durationMs }`, stored as `snooze.durationMs`; the lengths are `SNOOZE_DURATIONS_MS` in shared types. `SnoozeExpiry` in the hub's `src/threads/snooze-expiry.ts` checks `clara_threads.snoozed_at` at start, every minute, and after a change, then publishes `thread.metadata.updated`. That event only reaches clients while the harness is online, so `useThreads` also refetches every minute while its list holds a snoozed thread.
@@ -132,8 +133,7 @@ A thread moves through the browser from a local unsent draft to running work and
 - Bulk actions: `runThreadAction` in
   `src/features/threads/thread-action.ts` writes four at a time through
   `runWithConcurrencySettled`; `thread-action-dialog.tsx` confirms the batch.
-- Delete: both entry points dismiss before the write settles; the right panel uses
-  `useDeleteThread`, the sidebar `useDeleteThreads`.
+- Delete: both entry points dismiss before the write settles; the right panel uses `useDeleteThread`, the sidebar `useDeleteThreads`. A single failure shows `showDeleteThreadFailureToast`, and a bulk failure names failed threads and distinct reasons (`describeThreadActionOutcome`).
 - Routes: see the [routing table](../../architecture/overview.md#routing) and
   [chat](../chat/index.md) for the view that opens a thread.
 </details>

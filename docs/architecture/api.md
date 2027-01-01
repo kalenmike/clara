@@ -73,12 +73,15 @@ thread's owner, the Location that holds the directory, an explicit
 |               | `POST /v1/runners/:action` (start/stop/restart, optional `{ workspace }`)                        |
 | Voice         | `GET /v1/voice/capabilities`, `POST /v1/voice/speech`, `POST /v1/voice/speech/:utteranceId/stop` |
 
-`GET /v1/events` streams one harness and requires `?harnessID=`. A client that
-needs every harness opens one stream per online harness. The wire payloads are typed as the Clara `ClaraEvent` union from
-`@clara/api-contract`; adapters translate their harness events into that union.
-Web Push is supervised apart from the browser: while the hub runs, it keeps one
-event stream per online harness, so a closed client is still notified for
-threads on any paired harness.
+`GET /v1/events` streams one harness with `?harnessID=`. A client that needs
+every harness opens one stream per online harness. Omitting `harnessID` opens a
+hub-wide stream of public events that requires no online harness; it carries
+hub-originated events such as `thread.deleted` with public thread IDs, and it
+requires hub access to be enabled. The wire payloads are typed as the Clara
+`ClaraEvent` union from `@clara/api-contract`; adapters translate their harness
+events into that union. Web Push is supervised apart from the browser: while the
+hub runs, it keeps one event stream per online harness, so a closed client is
+still notified for threads on any paired harness.
 
 ### Hub status and logs
 
@@ -698,6 +701,30 @@ validated `base` commit hash, builds a fixed `git log <base>..HEAD -n 10`
 command with a machine-readable `--format`, resolves the harness that owns that
 directory, and forwards the command through that adapter's shell capability.
 There is no arbitrary shell endpoint.
+
+### Thread deletion
+
+`DELETE /v1/threads/:threadID` is always accepted and idempotent: it returns
+`204` for a known thread, a pending or already-deleted thread, and an unknown
+ID, and it never refuses because the harness is offline, missing, or rejects
+its own delete. The hub immediately removes the Clara copy — the
+`clara_threads` registry row, retained history and transcript, notes, stars, and
+Case links — and records a durable pending delete holding the public ID, harness
+ID, and harness thread ID. Until the adapter delete settles, the thread is
+hidden from live and saved lists, search, direct reads (`GET /v1/threads/:threadID`
+returns `404 thread_unknown`), messages and context, the monitor, activity and
+running, inbox and permissions, push notifications, saved history, Case trees,
+and event streams; late adapter events never recreate it.
+
+The hub attempts the adapter delete while that adapter is online and retries on
+hub start, adapter reconnect, and capped backoff while the pending record
+exists. A successful response or adapter `404` clears the pending record.
+Adapter failures, local cleanup failures, and retry failures are logged through
+the hub activity log (`GET /v1/logs`) with the thread/public IDs, harness/native
+IDs, failure code and message, and cause. Deleting a known thread broadcasts a
+hub-originated `thread.deleted` event carrying the public thread ID to
+connected clients, including on the hub-wide `GET /v1/events` stream without
+`harnessID`.
 
 ### Cross-harness activity
 

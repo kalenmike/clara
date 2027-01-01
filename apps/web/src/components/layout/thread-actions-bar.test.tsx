@@ -2,8 +2,18 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraThread } from '@clara/api-contract'
 import { ThreadActionsBar } from '@/components/layout/thread-actions-bar'
+import { showDeleteThreadFailureToast } from '@/features/threads/delete-thread-toast'
 
-const state = vi.hoisted(() => ({ archived: false, archiving: false, snoozed: false }))
+const state = vi.hoisted(() => ({
+  archived: false,
+  archiving: false,
+  snoozed: false,
+  toastError: vi.fn(),
+}))
+
+vi.mock('@clara/ui/components/sonner', () => ({
+  toast: { error: state.toastError },
+}))
 
 vi.mock('@/features/threads/use-threads', () => ({
   useDeleteThread: () => ({ mutateAsync: vi.fn() }),
@@ -52,6 +62,15 @@ describe('ThreadActionsBar', () => {
     state.archived = false
     state.archiving = false
     state.snoozed = false
+    state.toastError.mockReset()
+  })
+
+  it('shows the delete failure reason in the error toast', () => {
+    showDeleteThreadFailureToast(new Error('Thread is still running'))
+
+    expect(state.toastError).toHaveBeenCalledWith('Could not delete the thread', {
+      description: 'Thread is still running',
+    })
   })
 
   it('offers Fork, Snooze, and Delete, with Archive last, on an open thread', () => {

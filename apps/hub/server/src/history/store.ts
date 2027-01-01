@@ -502,6 +502,7 @@ export class HistoryMetadataStore {
            LEFT JOIN clara_project_locations loc ON loc.id = c.location_id
            LEFT JOIN clara_projects proj ON proj.id = c.project_id
            WHERE c.id IS NOT NULL
+             AND NOT EXISTS (SELECT 1 FROM thread_deletions d WHERE d.public_id = c.id)
            UNION ALL
            SELECT
              h.thread_id,
@@ -536,6 +537,9 @@ export class HistoryMetadataStore {
            WHERE h.deleting = 0
              AND NOT EXISTS (
                SELECT 1 FROM clara_threads c WHERE c.id = h.thread_id
+             )
+             AND NOT EXISTS (
+               SELECT 1 FROM thread_deletions d WHERE d.public_id = h.thread_id
              )
          )
          SELECT * FROM saved

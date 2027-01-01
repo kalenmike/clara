@@ -1,3 +1,4 @@
+import type { ClaraEvent } from '@clara/api-contract'
 import { describeRoute, validator } from 'hono-openapi'
 import type { Hono } from 'hono'
 import { z } from 'zod'
@@ -5,6 +6,7 @@ import { ApiRequestError, type ApiDependencies, type ApiVariables } from '../con
 import { createEventStream, createThreadIdMapper } from '../event-stream.ts'
 import { requireHarnessContext } from '../harness-scope.ts'
 import { errorResponse } from '../schemas.ts'
+import { isHarnessThreadDeletionPending } from '../../threads/pending-deletion.ts'
 
 export function registerEventRoutes(
   app: Hono<{ Variables: ApiVariables }>,
@@ -19,10 +21,11 @@ export function registerEventRoutes(
     describeRoute({
       tags: ['events'],
       operationId: 'subscribeEvents',
-      summary: 'Stream harness events as server-sent events',
+      summary:
+        'Stream harness events as server-sent events; omit harnessID for hub-wide public events',
       responses: {
         200: {
-          description: 'Harness event stream',
+          description: 'Harness or hub-wide event stream',
           content: {
             'text/event-stream': {
               schema: { type: 'string' },
@@ -39,7 +42,10 @@ export function registerEventRoutes(
     validator('query', z.object({ harnessID: z.string().min(1).optional() })),
     (c) => {
       const { harnessID } = c.req.valid('query')
-      const harness = requireHarnessContext(deps, harnessID)
+      if (!harnessID && !deps.canAccess()) {
+        throw new ApiRequestError(403, 'disabled', 'Harness access is disabled by an admin setting')
+      }
+      const harness = harnessID ? requireHarnessContext(deps, harnessID) : undefined
       const hub = deps.events?.()
       if (!hub) {
         throw new ApiRequestError(
@@ -50,17 +56,26 @@ export function registerEventRoutes(
       }
 
       let unsubscribe: () => void = () => undefined
+      let unsubscribePublic: () => void = () => undefined
       let removeAbortListener: () => void = () => undefined
       const stream = createEventStream({
         onClose: () => {
           unsubscribe()
+          unsubscribePublic()
           removeAbortListener()
         },
       })
 
-      unsubscribe = hub.subscribe((frame) => {
-        if (frame.harnessID !== harness) return
-        stream.send(mapThreadIds(harness, frame.event))
+      if (harness) {
+        unsubscribe = hub.subscribe((frame) => {
+          if (frame.harnessID !== harness) return
+          if (isPendingThreadEvent(deps, harness, frame.event)) return
+          const mapped = mapThreadIds(harness, frame.event)
+          if (mapped) stream.send(mapped)
+        })
+      }
+      unsubscribePublic = hub.subscribePublic((event) => {
+        stream.send(event)
       })
 
       const signal = c.req.raw.signal
@@ -73,5 +88,30 @@ export function registerEventRoutes(
 
       return stream.response
     }
+  )
+}
+
+function isPendingThreadEvent(
+  deps: ApiDependencies,
+  harnessID: string,
+  event: ClaraEvent
+): boolean {
+  const data = 'data' in event ? event.data : undefined
+  if (!data || typeof data !== 'object') return false
+  const record = data as {
+    threadID?: unknown
+    form?: { threadID?: unknown }
+    item?: { threadID?: unknown }
+  }
+  const threadID =
+    typeof record.threadID === 'string'
+      ? record.threadID
+      : typeof record.form?.threadID === 'string'
+        ? record.form.threadID
+        : typeof record.item?.threadID === 'string'
+          ? record.item.threadID
+          : undefined
+  return Boolean(
+    threadID && isHarnessThreadDeletionPending(deps.harness.metadata, harnessID, threadID)
   )
 }

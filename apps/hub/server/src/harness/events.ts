@@ -45,6 +45,7 @@ export class HarnessEventHub {
   private readonly onOpen?: (harnessID: string) => void
   private readonly log?: (message: string, detail?: unknown) => void
   private readonly listeners = new Set<HarnessEventListener>()
+  private readonly publicListeners = new Set<(event: ClaraEvent) => void>()
   private readonly streams = new Map<string, HarnessStream>()
   /** Harnesses whose last stream attempt failed, for one recovery log. */
   private readonly degraded = new Set<string>()
@@ -71,6 +72,25 @@ export class HarnessEventHub {
   /** Send a hub-originated event, naming the thread by its harness ID, to every consumer. */
   publish(frame: HarnessEvent): void {
     this.dispatch(frame.harnessID, frame.event)
+  }
+
+  /** Observe hub-originated events whose thread IDs are already public. */
+  subscribePublic(listener: (event: ClaraEvent) => void): () => void {
+    this.publicListeners.add(listener)
+    return () => {
+      this.publicListeners.delete(listener)
+    }
+  }
+
+  /** Send a hub-originated event with public IDs to every connected client. */
+  publishPublic(event: ClaraEvent): void {
+    for (const listener of this.publicListeners) {
+      try {
+        listener(event)
+      } catch (cause) {
+        this.log?.('public event listener failed', cause)
+      }
+    }
   }
 
   /** The request client for one supervised stream, when that harness is online. */

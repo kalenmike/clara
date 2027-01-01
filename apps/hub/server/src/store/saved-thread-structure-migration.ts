@@ -1,5 +1,7 @@
 import type { SqliteDatabase } from '@clara/sqlite'
 
+export { migrateThreadDeletions } from './thread-deletions-migration.ts'
+
 /**
  * Saved thread listings must preserve structural classification while an
  * adapter is offline: delegated children need their public parent thread ID

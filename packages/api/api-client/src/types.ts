@@ -183,8 +183,8 @@ export type RequestOptions = {
 }
 
 export type ClaraEventSubscribeOptions = RequestOptions & {
-  /** The paired harness whose events to stream. */
-  readonly harnessID: string
+  /** The paired harness whose events to stream; omit for hub-wide public events. */
+  readonly harnessID?: string
 }
 
 export type ClaraLocationInput = {

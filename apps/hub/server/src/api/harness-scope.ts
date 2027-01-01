@@ -2,6 +2,7 @@ import type { ApiDependencies } from './context.ts'
 import { ApiRequestError } from './context.ts'
 import { fillDeviceLocations } from './space-devices.ts'
 import { refreshScopeLocations, syncSpace } from './space-service.ts'
+import { isThreadDeletionPending } from '../threads/pending-deletion.ts'
 
 export type HarnessProjectGroup = {
   harnessID: string
@@ -57,7 +58,7 @@ export type ThreadTarget = {
  */
 export function resolveThreadTarget(deps: ApiDependencies, publicID: string): ThreadTarget {
   const target = deps.harness.metadata.threadForPublicId(publicID)
-  if (!target) {
+  if (!target || isThreadDeletionPending(deps.harness.metadata, publicID)) {
     throw new ApiRequestError(404, 'thread_unknown', 'That thread is not known to this hub.', {
       threadID: publicID,
     })

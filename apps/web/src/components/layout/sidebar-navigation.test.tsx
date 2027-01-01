@@ -328,8 +328,8 @@ vi.mock('@/features/threads/use-thread-mailbox', () => ({
 
 vi.mock('@/features/threads/thread-action', () => ({
   useThreadAction: () => ({ isPending: false, mutate: vi.fn() }),
+  describeThreadActionFailure: () => undefined,
   describeThreadActionOutcome: () => undefined,
-  threadActionVerb: () => 'move',
 }))
 
 vi.mock('@/hooks/use-debounced-value', () => ({

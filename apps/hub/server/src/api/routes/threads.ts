@@ -43,6 +43,7 @@ import {
   type ThreadArchiveDeps,
 } from '../../threads/archive.ts'
 import { publishThreadMetadata } from '../../threads/metadata-event.ts'
+import { createThreadDeletionService } from '../../threads/deletions.ts'
 import { forwardThreadInterrupt, registerClosingRoutes } from '../../threads/closing.ts'
 import {
   forwardDtoTo,
@@ -89,6 +90,10 @@ import { getSavedThread, listSavedThreads, loadScopedSavedPage } from '../saved-
 import type { HistoryReadResult } from '../../history/service.ts'
 import type { HomedThreadRow } from '../../harness/metadata.ts'
 import type { ProjectLocationState, ProjectState } from '../../spaces/store.ts'
+import {
+  isThreadDeletionPending,
+  isHarnessThreadDeletionPending,
+} from '../../threads/pending-deletion.ts'
 
 const threadParam = z.object({ threadID: z.string().min(1) })
 const threadFormParam = z.object({
@@ -613,6 +618,11 @@ export function registerThreadRoutes(
     validator('param', threadParam),
     async (c) => {
       const { threadID } = c.req.valid('param')
+      if (isThreadDeletionPending(deps.harness.metadata, threadID)) {
+        throw new ApiRequestError(404, 'thread_unknown', 'That thread is not known to this hub.', {
+          threadID,
+        })
+      }
       const targetInfo = deps.harness.metadata.threadForPublicId(threadID)
       if (!targetInfo) {
         const saved = getSavedThread(deps, threadID)
@@ -737,28 +747,14 @@ export function registerThreadRoutes(
       tags: ['threads'],
       operationId: 'deleteThread',
       summary: 'Delete a thread',
+      description:
+        'Immediately removes the thread from Clara and queues the harness delete until its adapter confirms it. Idempotent, including for threads whose adapter is offline.',
       responses: statusResponses(204, emptyResponse()),
     }),
     validator('param', threadParam),
     async (c) => {
       const { threadID } = c.req.valid('param')
-      const target = resolveThreadTarget(deps, threadID)
-      try {
-        await forwardScopedResult(
-          deps,
-          target.harnessID,
-          {
-            method: 'DELETE',
-            path: `/threads/${encodeURIComponent(target.harnessThreadID)}`,
-          },
-          c.req.raw.signal
-        )
-      } catch (cause) {
-        // A missing adapter thread is already deleted; Clara still cleans up
-        // its own notes, stars, and saved history.
-        if (!(cause instanceof ApiRequestError && cause.status === 404)) throw cause
-      }
-      await deleteThreadHistory(deps, target)
+      await createThreadDeletionService(deps).deleteThread(threadID)
       return c.body(null, 204)
     }
   )
@@ -1313,6 +1309,11 @@ export function registerThreadRoutes(
     ),
     async (c) => {
       const { threadID } = c.req.valid('param')
+      if (isThreadDeletionPending(deps.harness.metadata, threadID)) {
+        throw new ApiRequestError(404, 'thread_unknown', 'That thread is not known to this hub.', {
+          threadID,
+        })
+      }
       const params = c.req.valid('query')
       const { includeSuperseded, ...rest } = params
       const requestedView: 'current' | 'all' | undefined =
@@ -1783,6 +1784,7 @@ async function loadExplicitHomeThreads(
   const threads: ClaraThread[] = []
   for (const item of settled) {
     if (item.status !== 'fulfilled') continue
+    if (isThreadDeletionPending(deps.harness.metadata, item.value.id)) continue
     if (!matchesExplicitListFilters(item.value, params)) continue
     threads.push(item.value)
   }
@@ -1933,6 +1935,7 @@ async function loadRecord(
       const overlaid = overlayThread(deps, harnessID, thread, scope, undefined, {
         recordDisplay: false,
       })
+      if (isThreadDeletionPending(deps.harness.metadata, overlaid.id)) continue
       // Separate copies of one repository can share a harness record.
       if (scope.projectID && overlaid.projectID && overlaid.projectID !== scope.projectID) continue
       if (!rows.has(overlaid.id)) rows.set(overlaid.id, overlaid)
@@ -2068,9 +2071,11 @@ function overlayThreadListFor(
 ): ClaraThreadsResponse {
   return {
     ...value,
-    data: value.data.map((thread) =>
-      overlayThread(deps, harnessID, thread, undefined, undefined, { recordDisplay: false })
-    ),
+    data: value.data
+      .map((thread) =>
+        overlayThread(deps, harnessID, thread, undefined, undefined, { recordDisplay: false })
+      )
+      .filter((thread) => !isThreadDeletionPending(deps.harness.metadata, thread.id)),
   }
 }
 
@@ -2082,7 +2087,10 @@ function remapActiveThreads(
 ): Record<string, { type: 'running' }> {
   const remapped: Record<string, { type: 'running' }> = {}
   for (const [threadID, state] of Object.entries(active)) {
-    remapped[deps.harness.metadata.ensureThread(harnessID, threadID)] = state
+    if (isHarnessThreadDeletionPending(deps.harness.metadata, harnessID, threadID)) continue
+    const publicID = deps.harness.metadata.ensureThread(harnessID, threadID)
+    if (isThreadDeletionPending(deps.harness.metadata, publicID)) continue
+    remapped[publicID] = state
   }
   return remapped
 }
@@ -2095,11 +2103,16 @@ function remapPermissionRequests(
 ): ClaraPermissionRequestListOutput {
   return {
     ...result,
-    data: result.data.map((request) => ({
-      ...request,
-      threadID: deps.harness.metadata.ensureThread(harnessID, request.threadID),
-      harnessThreadID: request.threadID,
-    })),
+    data: result.data
+      .filter(
+        (request) =>
+          !isHarnessThreadDeletionPending(deps.harness.metadata, harnessID, request.threadID)
+      )
+      .map((request) => ({
+        ...request,
+        threadID: deps.harness.metadata.ensureThread(harnessID, request.threadID),
+        harnessThreadID: request.threadID,
+      })),
   }
 }
 
@@ -2111,6 +2124,11 @@ type LogHistoryRead = Extract<HistoryReadResult, { enabled: true }>
  * so an unknown public ID still answers thread_unknown rather than empty.
  */
 function readHistoryThread(deps: ApiDependencies, threadID: string): LogHistoryRead | undefined {
+  if (isThreadDeletionPending(deps.harness.metadata, threadID)) {
+    throw new ApiRequestError(404, 'thread_unknown', 'That thread is not known to this hub.', {
+      threadID,
+    })
+  }
   const service = deps.history?.()
   if (!service) return undefined
   const history = service.readThread(threadID)
@@ -2121,24 +2139,6 @@ function readHistoryThread(deps: ApiDependencies, threadID: string): LogHistoryR
     })
   }
   return history
-}
-
-/** A parent filter and an explicit harness must agree, or the request is ambiguous. */
-async function deleteThreadHistory(deps: ApiDependencies, target: ThreadTarget): Promise<void> {
-  deps.cases?.()?.removeThreadLinks(target.harnessID, target.harnessThreadID)
-  deps.threadNotes?.()?.remove(target.publicID)
-  deps.threadStars?.()?.removeThread(target.publicID)
-  deps.harness.metadata.removeThread(target.publicID, target.harnessID, target.harnessThreadID)
-  const history = deps.history?.()
-  if (!history) return
-  try {
-    await history.deleteThread(target.publicID, {
-      harnessID: target.harnessID,
-      harnessThreadID: target.harnessThreadID,
-    })
-  } catch (cause) {
-    deps.log(`history cleanup failed for thread ${target.publicID}`, cause)
-  }
 }
 
 function parentHarnessMismatch(harnessID: string, parent: ThreadTarget): ApiRequestError {

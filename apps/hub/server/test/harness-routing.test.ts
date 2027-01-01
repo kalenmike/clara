@@ -32,11 +32,19 @@ function createTestApi() {
   const calls: Array<{ harnessID: string; method: string; path: string; search?: string }> = []
   const connections = [connection('harness-a', true), connection('harness-b', false)]
   const listeners = new Set<(frame: HarnessEvent) => void>()
+  const publicListeners = new Set<(event: ClaraEvent) => void>()
 
   const events = {
     subscribe: (listener: (frame: HarnessEvent) => void) => {
       listeners.add(listener)
       return () => listeners.delete(listener)
+    },
+    subscribePublic: (listener: (event: ClaraEvent) => void) => {
+      publicListeners.add(listener)
+      return () => publicListeners.delete(listener)
+    },
+    publishPublic: (event: ClaraEvent) => {
+      for (const listener of publicListeners) listener(event)
     },
   } as unknown as HarnessEventHub
 
@@ -103,10 +111,14 @@ function createTestApi() {
   const publish = (harnessID: string, event: unknown): void => {
     for (const listener of listeners) listener({ harnessID, event: event as ClaraEvent })
   }
+  const publishPublic = (event: ClaraEvent): void => {
+    for (const listener of publicListeners) listener(event)
+  }
   return {
     api: createApiApp(deps, { token: 'secret' }),
     calls,
     publish,
+    publishPublic,
     subscribers: () => listeners.size,
   }
 }
@@ -163,6 +175,29 @@ describe('harness-scoped routes', () => {
       path: '/skills',
       search: '?directory=%2Frepo%2Fshared',
     })
+  })
+
+  it('streams hub-wide public events without naming a harness', async () => {
+    const { api, publish, publishPublic, subscribers } = createTestApi()
+
+    const response = await api.fetch(request('/v1/events'))
+    expect(response.status).toBe(200)
+    expect(await response.headers.get('content-type')).toContain('text/event-stream')
+    expect(subscribers()).toBe(0)
+
+    publish('harness-a', { type: 'thread.idle', data: { threadID: 'thread-a' } })
+    const publicEvent: ClaraEvent = {
+      id: 'hub_1',
+      created: 1,
+      type: 'thread.deleted',
+      data: { threadID: 'public-harness-a-deleted' },
+    }
+    publishPublic(publicEvent)
+
+    const reader = response.body!.getReader()
+    const { event } = await nextEvent(reader)
+    expect(event).toEqual(publicEvent)
+    await reader.cancel()
   })
 
   it('streams hub events for the requested harness without opening an adapter stream', async () => {

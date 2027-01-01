@@ -121,7 +121,8 @@ export function createEventStream(options: EventStreamOptions = {}): EventStream
   }
 }
 
-type ThreadIdMetadata = Pick<HarnessMetadataStore, 'ensureThread'>
+type ThreadIdMetadata = Pick<HarnessMetadataStore, 'ensureThread'> &
+  Partial<Pick<HarnessMetadataStore, 'publicIdForThread'>>
 
 /**
  * Map app-facing thread IDs on an event to public hub IDs. The hub fan-out
@@ -131,17 +132,31 @@ type ThreadIdMetadata = Pick<HarnessMetadataStore, 'ensureThread'>
  */
 export function createThreadIdMapper(
   metadata: ThreadIdMetadata
-): (harnessID: string, event: ClaraEvent) => ClaraEvent {
+): (harnessID: string, event: ClaraEvent) => ClaraEvent | undefined {
   const cache = new Map<string, Map<string, string>>()
 
-  const publicId = (harnessID: string, harnessThreadID: string): string => {
+  const existingId = (harnessID: string, harnessThreadID: string): string | undefined => {
+    const cached = cache.get(harnessID)?.get(harnessThreadID)
+    if (cached) return cached
+    const stored = metadata.publicIdForThread?.(harnessID, harnessThreadID)
+    if (!stored) return undefined
     let threads = cache.get(harnessID)
     if (!threads) {
       threads = new Map()
       cache.set(harnessID, threads)
     }
-    const known = threads.get(harnessThreadID)
+    threads.set(harnessThreadID, stored)
+    return stored
+  }
+
+  const publicId = (harnessID: string, harnessThreadID: string): string => {
+    const known = existingId(harnessID, harnessThreadID)
     if (known) return known
+    let threads = cache.get(harnessID)
+    if (!threads) {
+      threads = new Map()
+      cache.set(harnessID, threads)
+    }
     const id = metadata.ensureThread(harnessID, harnessThreadID)
     threads.set(harnessThreadID, id)
     return id
@@ -150,6 +165,15 @@ export function createThreadIdMapper(
   return (harnessID, event) => {
     const data = asRecord(event.data)
     if (!data) return event
+
+    if (event.type === 'thread.deleted' && typeof data.threadID === 'string') {
+      const threadID = existingId(harnessID, data.threadID)
+      if (!threadID) return undefined
+      return {
+        ...event,
+        data: { ...data, threadID, harnessThreadID: data.threadID },
+      } as ClaraEvent
+    }
 
     let mapped: Record<string, unknown> | undefined
     const writable = (): Record<string, unknown> => (mapped ??= { ...data })

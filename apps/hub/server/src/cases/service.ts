@@ -19,6 +19,7 @@ import type { ClaraDatabase } from '../store/database.ts'
 import { CaseAgentTokenStore, type CaseAgentTokenRecord } from './agent-tokens.ts'
 import { CaseStore, type CaseLogRecord, type CaseRecord } from './store.ts'
 import { CaseThreadTree } from './thread-tree.ts'
+import { isHarnessThreadDeletionPending } from '../threads/pending-deletion.ts'
 
 /** How long an unrecognized agent waits for its thread to be found. */
 const AGENT_LOOKUP_TIMEOUT_MS = 5_000
@@ -116,6 +117,13 @@ export class CaseService {
 
   start(events: Pick<HarnessEventHub, 'subscribe'>): void {
     this.unsubscribe ??= events.subscribe(({ harnessID, event }) => {
+      if (
+        'threadID' in event.data &&
+        typeof event.data.threadID === 'string' &&
+        isHarnessThreadDeletionPending(this.harness.metadata, harnessID, event.data.threadID)
+      ) {
+        return
+      }
       switch (event.type) {
         case 'thread.created':
           if (event.data.parentID && this.isInCaseTree(harnessID, event.data.parentID)) {

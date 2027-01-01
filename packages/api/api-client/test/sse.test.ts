@@ -58,6 +58,23 @@ describe('Clara API event stream', () => {
     expect(seen).toBe('http://clara.api/v1/events?harnessID=h1')
   })
 
+  it('subscribes to hub-wide public events without a harness query', async () => {
+    let seen: string | undefined
+    const fetch = async (input: RequestInfo | URL): Promise<Response> => {
+      seen = String(input)
+      return streamResponse([
+        'data: {"type":"thread.deleted","data":{"threadID":"public-harness-a-t1"}}\n\n',
+      ])
+    }
+    const client = createClaraClient({ fetch: fetch as typeof globalThis.fetch })
+
+    for await (const _event of client.event.subscribe({})) {
+      // Consume the stream so the request completes.
+    }
+
+    expect(seen).toBe('http://clara.api/v1/events')
+  })
+
   it('throws a typed error when the stream fails', async () => {
     const fetch = async (): Promise<Response> =>
       new Response(JSON.stringify({ error: { code: 'disabled', message: 'off' } }), {

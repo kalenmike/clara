@@ -93,6 +93,8 @@ export function ClaraEventsProvider({
     }
 
     const ids: string[] = streamTargets ? streamTargets.split('\u0000') : []
+    // A hub-wide public stream keeps hub-originated events alive when every
+    // harness is offline and no per-harness stream is open.
     const states = new Map<string, StreamState>()
     const handles: HarnessStreamHandle[] = []
     const timers = new Map<string, number>()
@@ -157,6 +159,24 @@ export function ClaraEventsProvider({
           onEvent: handleEvent,
           onState: (next) => {
             states.set(harnessID, next)
+            if (next === 'live') setLastError(null)
+            publish()
+          },
+          onError: (message) => setLastError(message),
+          onRecovered: recovered,
+        })
+      )
+    }
+    if (ids.length === 0) {
+      // With every harness offline there is no per-harness stream, but the hub
+      // still broadcasts public events such as hub-owned thread deletions.
+      states.set('__hub__', 'connecting')
+      handles.push(
+        superviseHarnessStream({
+          client,
+          onEvent: handleEvent,
+          onState: (next) => {
+            states.set('__hub__', next)
             if (next === 'live') setLastError(null)
             publish()
           },
